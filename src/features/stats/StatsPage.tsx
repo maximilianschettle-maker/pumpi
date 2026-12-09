@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { useExerciseMap, useNow, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
+import { deleteBodyWeight, saveBodyWeight } from '../../db/bodyWeight.ts'
 import { db } from '../../db/schema.ts'
 import { countsForBlock } from '../../engine/block.ts'
 import { formatKg } from '../../engine/progression.ts'
@@ -35,6 +36,8 @@ export default function StatsPage() {
   }, [])
   const [exerciseId, setExerciseId] = useState<string | null>(null)
   const [period, setPeriod] = useState<Period>('month')
+  const weights = useLiveQuery(() => db.bodyWeights.orderBy('date').toArray(), [])
+  const [kg, setKg] = useState('')
 
   // Übungen mit Historie, die am häufigsten trainierten zuerst
   const trained = useMemo(() => {
@@ -51,7 +54,7 @@ export default function StatsPage() {
       .map(([id, s]) => ({ exercise: exercises.get(id)!, sessions: s.size }))
   }, [data, exercises])
 
-  if (!data || !exercises || !targets || !templates || !settings) return null
+  if (!data || !exercises || !targets || !templates || !settings || !weights) return null
 
   const done = data.sessions.filter((s) => s.status !== 'running')
   const selected = exerciseId && exercises.has(exerciseId) ? exerciseId : trained[0]?.exercise.id
@@ -275,6 +278,55 @@ export default function StatsPage() {
                 </div>
               ))}
             </div>
+          )}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">Körpergewicht</h2>
+        <div className="karte space-y-4 p-4">
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void saveBodyWeight(db, Number.parseFloat(kg.replace(',', '.'))).then(() => setKg(''))
+            }}
+          >
+            <input className="feld flex-1" inputMode="decimal" aria-label="Körpergewicht in kg" placeholder="Heute, in kg" value={kg} onChange={(e) => setKg(e.target.value)} />
+            <button type="submit" className="taste-akzent" disabled={!(Number.parseFloat(kg.replace(',', '.')) > 0)}>
+              Eintragen
+            </button>
+          </form>
+          {weights.length === 0 ? (
+            <p className="text-sm text-gedimmt">Noch kein Eintrag. Ein Wert pro Tag; am besten immer zur selben Tageszeit wiegen.</p>
+          ) : (
+            <>
+              {weights.length > 1 && (
+                <LineChart
+                  label="Verlauf Körpergewicht"
+                  unit="kg"
+                  from={dateShort(weights[0].date)}
+                  to={dateShort(weights[weights.length - 1].date)}
+                  series={[{ label: 'Körpergewicht', color: '#4AA3FF', values: weights.map((w) => w.kg) }]}
+                />
+              )}
+              <ul className="divide-y divide-rand text-sm">
+                {[...weights]
+                  .reverse()
+                  .slice(0, 5)
+                  .map((w) => (
+                    <li key={w.id} className="flex items-center justify-between gap-3 py-1">
+                      <span className="text-gedimmt">{dateShort(w.date)}</span>
+                      <span className="flex items-center gap-2 tabular-nums">
+                        {formatKg(w.kg)} kg
+                        <button type="button" aria-label={`Eintrag vom ${dateShort(w.date)} löschen`} className="flex h-9 w-9 items-center justify-center text-gedimmt" onClick={() => void deleteBodyWeight(db, w.id)}>
+                          ×
+                        </button>
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            </>
           )}
         </div>
       </section>

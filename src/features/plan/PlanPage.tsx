@@ -1,4 +1,4 @@
-import { ChevronRight, Heart } from 'lucide-react'
+import { ChevronRight, Heart, Plus } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useExerciseMap, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
@@ -104,6 +104,9 @@ export default function PlanPage() {
 
       <section className="space-y-3">
         <h2 className="ueberschrift">Bibliothek</h2>
+        <Link to="/workout-neu" className="taste w-full">
+          <Plus size={18} aria-hidden /> Neues Workout
+        </Link>
         <div className="space-y-2">
           {library.map((t) => (
             <TemplateRow key={t.id} template={t} exercises={exercises} factor={factor} />

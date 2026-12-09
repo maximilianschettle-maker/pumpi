@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronDown, Search, Star } from 'lucide-react'
+import { ChevronDown, Plus, Search, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { defaultMinutesPerSet, deleteExercise, saveExercise, type ExerciseInput } from '../../db/exercises.ts'
 import { db } from '../../db/schema.ts'
 import { bestSet, exerciseHistory, formatKg } from '../../engine/progression.ts'
 import { MUSCLE_LABELS, MUSCLE_SHORT } from '../../seed/exercises.ts'
@@ -51,13 +52,149 @@ function History({ ex }: { ex: Exercise }) {
   )
 }
 
-function ExerciseRow({ ex, open, onToggle }: { ex: Exercise; open: boolean; onToggle: () => void }) {
+const EMPTY: ExerciseInput = {
+  name: '',
+  primaryMuscles: [],
+  secondaryMuscles: [],
+  locations: ['gym'],
+  equipment: 'dumbbell',
+  type: 'isolation',
+  repMin: 8,
+  repMax: 12,
+  minutesPerSet: 0,
+  isStaple: false,
+  unit: 'reps',
+}
+
+function MusclePicker({ label, value, onChange, disabled = [] }: { label: string; value: MuscleId[]; onChange: (v: MuscleId[]) => void; disabled?: MuscleId[] }) {
+  return (
+    <div>
+      <div className="mb-1 text-xs text-gedimmt">{label}</div>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
+        {MUSCLE_IDS.map((m) => {
+          const on = value.includes(m)
+          return (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={on}
+              disabled={disabled.includes(m)}
+              onClick={() => onChange(on ? value.filter((x) => x !== m) : [...value, m])}
+              className={`min-h-9 rounded-full border px-3 text-xs disabled:opacity-30 ${on ? 'border-akzent bg-akzent/15 text-akzent' : 'border-rand text-gedimmt'}`}
+            >
+              {MUSCLE_SHORT[m]}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** Formular für eine eigene Übung (neu oder ändern). */
+function ExerciseForm({ initial, id, onDone }: { initial: ExerciseInput; id?: string; onDone: () => void }) {
+  const [v, setV] = useState<ExerciseInput>(initial)
+  const [error, setError] = useState('')
+  const set = (patch: Partial<ExerciseInput>) => setV({ ...v, ...patch })
+  const valid = v.name.trim() && v.primaryMuscles.length > 0 && v.locations.length > 0
+
+  return (
+    <div className="karte space-y-3 border-akzent p-4">
+      <div className="font-semibold">{id ? 'Übung ändern' : 'Eigene Übung'}</div>
+      <input className="feld" aria-label="Name der Übung" placeholder="Name, z. B. Ring-Dips" value={v.name} maxLength={50} onChange={(e) => set({ name: e.target.value })} />
+      <MusclePicker label="Hauptmuskeln (zählen 1 Satz)" value={v.primaryMuscles} onChange={(primaryMuscles) => set({ primaryMuscles })} />
+      <MusclePicker label="Nebenmuskeln (zählen 0,5 Satz)" value={v.secondaryMuscles.filter((m) => !v.primaryMuscles.includes(m))} disabled={v.primaryMuscles} onChange={(secondaryMuscles) => set({ secondaryMuscles })} />
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex rounded-xl bg-hoch p-1" role="group" aria-label="Ort der Übung">
+          {(['gym', 'home'] as const).map((l) => {
+            const on = v.locations.includes(l)
+            return (
+              <button
+                key={l}
+                type="button"
+                aria-pressed={on}
+                onClick={() => set({ locations: on ? v.locations.filter((x) => x !== l) : [...v.locations, l] })}
+                className={`min-h-10 flex-1 rounded-lg text-sm font-semibold ${on ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+              >
+                {LOCATION_LABEL[l]}
+              </button>
+            )
+          })}
+        </div>
+        <select aria-label="Equipment der Übung" className="feld" value={v.equipment} onChange={(e) => set({ equipment: e.target.value as Equipment })}>
+          {(Object.keys(EQUIPMENT_LABEL) as Equipment[]).map((eq) => (
+            <option key={eq} value={eq}>
+              {EQUIPMENT_LABEL[eq]}
+            </option>
+          ))}
+        </select>
+        <select aria-label="Typ" className="feld" value={v.type} onChange={(e) => set({ type: e.target.value as Exercise['type'] })}>
+          <option value="compound">Grundübung</option>
+          <option value="isolation">Isolationsübung</option>
+        </select>
+        <select aria-label="Einheit" className="feld" value={v.unit} onChange={(e) => set({ unit: e.target.value as Exercise['unit'] })}>
+          <option value="reps">Wiederholungen</option>
+          <option value="seconds">Sekunden (Halten)</option>
+        </select>
+        <label className="text-xs text-gedimmt">
+          von
+          <input type="number" inputMode="numeric" min={1} className="feld mt-1" value={v.repMin} onChange={(e) => set({ repMin: Number(e.target.value) })} />
+        </label>
+        <label className="text-xs text-gedimmt">
+          bis
+          <input type="number" inputMode="numeric" min={1} className="feld mt-1" value={v.repMax} onChange={(e) => set({ repMax: Number(e.target.value) })} />
+        </label>
+      </div>
+      <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+        Stammübung (taucht bevorzugt auf)
+        <input type="checkbox" checked={v.isStaple} onChange={(e) => set({ isStaple: e.target.checked })} className="h-6 w-6 accent-akzent" />
+      </label>
+      <p className="text-xs text-gedimmt">
+        Dauer wird mit {defaultMinutesPerSet(v.type).toString().replace('.', ',')} Min. pro Satz inklusive Pause angesetzt.
+      </p>
+      {error && <p className="text-sm text-rot">{error}</p>}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          className="taste-akzent"
+          disabled={!valid}
+          onClick={async () => {
+            const saved = await saveExercise(db, { ...v, minutesPerSet: 0 }, id)
+            if (saved) onDone()
+            else setError('Speichern hat nicht geklappt.')
+          }}
+        >
+          Speichern
+        </button>
+        <button type="button" className="taste" onClick={onDone}>
+          Abbrechen
+        </button>
+      </div>
+      {id && (
+        <button
+          type="button"
+          className="min-h-10 w-full text-sm text-gedimmt"
+          onClick={async () => {
+            const result = await deleteExercise(db, id)
+            if (result.deleted) onDone()
+            else setError(`Noch in Vorlagen: ${result.usedIn.join(', ')}. Dort zuerst entfernen oder ersetzen.`)
+          }}
+        >
+          Übung löschen
+        </button>
+      )}
+    </div>
+  )
+}
+
+function ExerciseRow({ ex, open, onToggle, onEdit }: { ex: Exercise; open: boolean; onToggle: () => void; onEdit: () => void }) {
   return (
     <li className="karte">
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 font-medium">
             <span className="truncate">{ex.name}</span>
+            {ex.source === 'user' && <span className="shrink-0 rounded bg-hoch px-1.5 py-0.5 text-[10px] text-gedimmt">eigene</span>}
             {ex.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
           </div>
           <div className="mt-0.5 truncate text-xs text-gedimmt">
@@ -83,6 +220,13 @@ function ExerciseRow({ ex, open, onToggle }: { ex: Exercise; open: boolean; onTo
           <dd>{ex.minutesPerSet.toString().replace('.', ',')} Min. pro Satz inkl. Pause</dd>
         </dl>
       )}
+      {open && ex.source === 'user' && (
+        <div className="border-t border-rand px-4 py-2">
+          <button type="button" className="min-h-10 text-sm text-akzent" onClick={onEdit}>
+            Eigene Übung ändern oder löschen
+          </button>
+        </div>
+      )}
       {open && <History ex={ex} />}
     </li>
   )
@@ -95,6 +239,8 @@ export default function ExercisesPage() {
   const [muscle, setMuscle] = useState<MuscleId | ''>('')
   const [equipment, setEquipment] = useState<Equipment | ''>('')
   const [openId, setOpenId] = useState<string | null>(null)
+  // 'neu' oder die ID der Übung, die geändert wird
+  const [formFor, setFormFor] = useState<string | null>(null)
 
   const list = useMemo(() => {
     const needle = text.trim().toLowerCase()
@@ -156,6 +302,19 @@ export default function ExercisesPage() {
         </div>
       </div>
 
+      {formFor === null ? (
+        <button type="button" className="taste w-full" onClick={() => setFormFor('neu')}>
+          <Plus size={18} aria-hidden /> Eigene Übung anlegen
+        </button>
+      ) : (
+        <ExerciseForm
+          key={formFor}
+          id={formFor === 'neu' ? undefined : formFor}
+          initial={formFor === 'neu' ? EMPTY : (all.find((e) => e.id === formFor) ?? EMPTY)}
+          onDone={() => setFormFor(null)}
+        />
+      )}
+
       <p className="text-xs text-gedimmt">
         {list.length} von {all.length} Übungen
       </p>
@@ -165,7 +324,10 @@ export default function ExercisesPage() {
       ) : (
         <ul className="space-y-2">
           {list.map((ex) => (
-            <ExerciseRow key={ex.id} ex={ex} open={openId === ex.id} onToggle={() => setOpenId(openId === ex.id ? null : ex.id)} />
+            <ExerciseRow key={ex.id} ex={ex} open={openId === ex.id} onToggle={() => setOpenId(openId === ex.id ? null : ex.id)} onEdit={() => {
+              setFormFor(ex.id)
+              document.querySelector('main')?.scrollTo({ top: 0 })
+            }} />
           ))}
         </ul>
       )}

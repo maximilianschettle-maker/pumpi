@@ -1,4 +1,4 @@
-import type { Exercise, Preference, TemplateExercise } from '../types.ts'
+import type { Exercise, Location, Preference, TemplateExercise, WorkoutTemplate } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
 
 async function change(db: PumpiDB, templateId: string, fn: (exercises: TemplateExercise[]) => TemplateExercise[]): Promise<void> {
@@ -53,4 +53,50 @@ export function addTemplateExercise(db: PumpiDB, templateId: string, exercise: E
 
 export async function setTemplatePreference(db: PumpiDB, templateId: string, preference: Preference): Promise<void> {
   await db.templates.update(templateId, { preference })
+}
+
+/** Ersetzt die ganze Übungsliste (Sortieren, Verschieben, Supersätze, Ein-Tap-Lösungen). */
+export function setTemplateExercises(db: PumpiDB, templateId: string, exercises: TemplateExercise[]): Promise<void> {
+  return change(db, templateId, () => exercises)
+}
+
+/** Legt ein eigenes Workout an. */
+export async function createTemplate(db: PumpiDB, input: { name: string; location: Location; exercises: TemplateExercise[] }): Promise<WorkoutTemplate> {
+  const template: WorkoutTemplate = {
+    id: `user-${crypto.randomUUID()}`,
+    name: input.name.trim() || 'Mein Workout',
+    location: input.location,
+    isStandard: false,
+    preference: 'neutral',
+    source: 'user',
+    exercises: input.exercises,
+  }
+  await db.templates.add(template)
+  return template
+}
+
+/** Kopie zum Abändern. Die Kopie gehört nie zum Standardplan. */
+export async function duplicateTemplate(db: PumpiDB, templateId: string): Promise<WorkoutTemplate | undefined> {
+  const original = await db.templates.get(templateId)
+  if (!original) return undefined
+  const copy = await createTemplate(db, { name: `${original.name} (Kopie)`, location: original.location, exercises: original.exercises.map((te) => ({ ...te })) })
+  if (original.note) await db.templates.update(copy.id, { note: original.note })
+  return copy
+}
+
+export async function renameTemplate(db: PumpiDB, templateId: string, name: string): Promise<void> {
+  if (name.trim()) await db.templates.update(templateId, { name: name.trim() })
+}
+
+/** Löscht eine Vorlage. Der Standardplan bleibt; Termine, auf denen sie fest lag, plant die App wieder selbst. */
+export async function deleteTemplate(db: PumpiDB, templateId: string): Promise<boolean> {
+  return db.transaction('rw', db.templates, db.slots, async () => {
+    const template = await db.templates.get(templateId)
+    if (!template || template.isStandard) return false
+    await db.templates.delete(templateId)
+    await db.slots.filter((s) => s.assignedTemplateId === templateId).modify((s) => {
+      delete s.assignedTemplateId
+    })
+    return true
+  })
 }

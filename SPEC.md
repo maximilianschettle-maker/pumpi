@@ -302,3 +302,49 @@ Technik:
 - Termine als .ics in den Kalender
 - Apple Health / Google Fit
 - **Garmin anbinden** (Wunsch vom 09.12.2026): Wir tracken alle Workouts mit Garmin-Uhren. Idee: Trainings mit Garmin abgleichen (Dauer, Puls, Kalorien übernehmen bzw. Workouts an die Uhr schicken). Vorher klären, welche Garmin-API für Privatnutzer zugänglich ist und ob dafür ein Backend nötig wird.
+
+## 12. Konzept: Mehrere Sportarten und Profil (Wunsch vom 09.12.2026, noch nicht gebaut)
+
+**Ziel:** Jede Person wählt am Anfang ihre Sportarten (Kraftsport, Calisthenics, Stretching, Pole Dance, Tanzen) und kann das Profil jederzeit ändern. Plan, Ziele und Vorschläge richten sich danach.
+
+### Grundgedanke: drei Arten von Sport
+
+Die App rechnet bisher in harten Sätzen je Muskelgruppe. Das passt nicht auf jede Sportart, deshalb bekommt jede eine Art:
+
+| Art | Sportarten | Was geloggt wird | Ziel |
+|---|---|---|---|
+| Kraft | Kraftsport, Calisthenics | Sätze, Wdh, Gewicht (wie heute) | Sätze je Muskelgruppe; bei Calisthenics zusätzlich Skills |
+| Beweglichkeit | Stretching | gehaltene Sekunden je Position | Minuten pro Woche je Körperregion |
+| Einheit | Pole Dance, Tanzen | Dauer und Anstrengung (1–5), optional geübte Figuren | Einheiten pro Woche |
+
+- **Kraftsport und Calisthenics teilen sich einen Topf:** Ein Klimmzug ist ein Klimmzug. Beide zählen in dieselben Muskel-Ziele, die Ziele werden also nicht doppelt geführt. Calisthenics bringt eigene Übungen und Vorlagen mit (viele Körpergewichts-Übungen gibt es schon).
+- **Skills (Calisthenics, Pole):** Ein Skill ist eine Leiter von Stufen, z. B. Front Lever: Tuck → Advanced Tuck → eine Bein gestreckt → voll. Die aktuelle Stufe ist eine normale Übung im Plan; wer sie sicher hält, steigt eine Stufe auf.
+- **Einheiten belasten Muskeln mit:** Eine Stunde Pole belastet Griff, Schultern, Lat und Core. Jede Einheiten-Sportart bekommt ein Belastungsprofil (Satz-Äquivalente je Muskel und Stunde, mal Anstrengung). So legt der Planer kein schweres Zieh-Training auf den Morgen nach dem Pole-Kurs, und die Heatmap zeigt die Belastung mit.
+- **Stretching blockiert nichts:** Es zählt weder als Volumen noch für die Erholung. Es wird als eigene kurze Einheit geplant oder an ein Workout angehängt (5–10 Min. für die gerade trainierten Muskeln).
+
+### Profil
+
+- Beim ersten Start: 1. Sportarten wählen, 2. je Sportart das Ziel (Kraft: Ziel je Muskelgruppe wie heute; Stretching: Regionen und Minuten; Pole/Tanzen: Einheiten pro Woche, feste Kurszeiten), 3. Verfügbarkeit. Daraus entsteht der erste Wochenplan.
+- Jederzeit änderbar unter „Profil". Kommt eine Sportart dazu, fragt die App nach deren Ziel und zeigt, was das für die Woche heißt (Zeit-Check wie bei den Zielen). Fällt eine weg, bleiben ihre Daten erhalten, sie wird nur nicht mehr geplant.
+- Kommt Calisthenics zu Kraftsport dazu, ändern sich die Muskel-Ziele nicht von selbst. Die App fragt: Gym-Übungen teilweise ersetzen (gleiche Ziele, andere Übungen) oder zusätzlich trainieren (Ziele anheben)?
+
+### Datenmodell
+
+- `Sport { id, name, kind: 'strength' | 'mobility' | 'activity', load?: Record<MuscleId, number> }` (fest in der App, später eigene möglich)
+- `Settings.profile: { sportId, sessionsPerWeek?, minutesPerWeek? }[]`
+- `Exercise.sports: SportId[]`, `WorkoutTemplate.sport`, `Session.sport`, bei Einheiten zusätzlich `Session.effort`
+- Termine (`Slot`) bekommen optional eine Sportart: feste Kurse (Pole Di 19:00) sind gesetzt, freie Termine belegt der Planer.
+- Der Standardplan wird je Profil erzeugt statt fest hinterlegt zu sein. Das ist der größte Umbau.
+
+### Reihenfolge
+
+1. Profil und Sportarten-Feld an Übungen und Vorlagen, Filter in Übungen/Plan, Calisthenics-Übungen und -Vorlagen. Standardplan je Profil erzeugen.
+2. Einheiten (Pole, Tanzen): loggen, Belastungsprofil in Erholung, Heatmap und Wochenplan, feste Kurstermine.
+3. Stretching: Positionen, Routinen, Minuten-Ziele, Anhängen an Workouts.
+4. Skills mit Stufen.
+
+### Offen
+
+- Inhalte: Stretching-Positionen und Pole-Figuren müssen als Startbestand angelegt und von jemandem geprüft werden, der die Sportart kennt. Bei Pole-Figuren kann die App keine sichere Lernreihenfolge garantieren.
+- Belastungsprofile für Pole und Tanzen sind Schätzwerte und sollten einstellbar sein.
+- Garmin (Abschnitt 11) passt gut zu den Einheiten: Dauer und Puls kämen von der Uhr.

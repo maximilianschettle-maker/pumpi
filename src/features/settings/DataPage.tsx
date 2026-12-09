@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Download, RotateCcw, ShieldCheck, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { backupFileName, exportBackup, importBackup, parseBackup, type ParseResult } from '../../db/backup.ts'
+import { logsToCsv } from '../../db/csv.ts'
 import { useNow, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { resetToSeed } from '../../db/seed.ts'
@@ -49,6 +50,17 @@ export default function DataPage() {
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
     await db.settings.update('main', { lastBackupAt: now.toISOString() })
     setMessage({ kind: 'ok', text: `Backup gespeichert als ${a.download}.` })
+  }
+
+  async function doCsv() {
+    const csv = logsToCsv(await db.setLogs.toArray(), await db.sessions.toArray(), new Map((await db.exercises.toArray()).map((e) => [e.id, e])))
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = backupFileName(new Date()).replace('backup', 'saetze').replace('.json', '.csv')
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    setMessage({ kind: 'ok', text: `Sätze gespeichert als ${a.download}.` })
   }
 
   async function onFile(file: File | undefined) {
@@ -173,6 +185,9 @@ export default function DataPage() {
               <Upload size={18} aria-hidden /> Importieren
             </button>
           </div>
+          <button type="button" onClick={() => void doCsv()} className="taste w-full">
+            <Download size={18} aria-hidden /> Alle Sätze als CSV (für Excel)
+          </button>
           <input
             ref={fileInput}
             type="file"

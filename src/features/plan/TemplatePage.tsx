@@ -1,11 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Pencil, Play, Plus, Star } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Link2, Pencil, Play, Plus, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { backfillSession, startSession } from '../../db/sessions.ts'
-import { addTemplateExercise, patchTemplateExercise, removeTemplateExercise, replaceTemplateExercise, setTemplatePreference } from '../../db/templates.ts'
+import {
+  addTemplateExercise,
+  deleteTemplate,
+  duplicateTemplate,
+  patchTemplateExercise,
+  removeTemplateExercise,
+  renameTemplate,
+  replaceTemplateExercise,
+  setTemplateExercises,
+  setTemplatePreference,
+} from '../../db/templates.ts'
+import { checkTemplate, moveExercise, toggleSuperset } from '../../engine/editor.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
 import { blockedMuscles, lastLoads, type Blocked } from '../../engine/recovery.ts'
 import { GOALS, repMismatches } from '../../engine/goals.ts'
@@ -34,7 +45,14 @@ export default function TemplatePage() {
   const now = useNow()
   const history = useHistory(now)
   const running = useLiveQuery(() => db.sessions.where('status').equals('running').first(), [])
-  const [editing, setEditing] = useState(false)
+  const [params] = useSearchParams()
+  const [editing, setEditing] = useState(params.get('bearbeiten') === '1')
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  // längster Termin der Standardwoche an diesem Ort: da soll das Workout hineinpassen
+  const slotMinutes = useLiveQuery(async () => {
+    const standard = (await db.availabilityTemplates.toArray()).find((a) => a.isDefault)
+    return standard?.slots ?? []
+  }, [])
   // Übung, die ersetzt wird; 'neu' = eine hinzufügen
   const [picking, setPicking] = useState<string | null>(null)
   // Datum eines vergessenen Trainings ('YYYY-MM-DD'); null = Eingabe zu
@@ -79,6 +97,9 @@ export default function TemplatePage() {
   }
 
   const blocks = groupBySuperset(template.exercises)
+  const maxMinutes = Math.max(0, ...(slotMinutes ?? []).filter((s) => s.location === template.location).map((s) => s.maxMinutes)) || undefined
+  const checks = editing ? checkTemplate(template.exercises, template.location, exercises, { maxMinutes, factor: settings?.durationFactor ?? 1 }) : []
+  const setList = (list: TemplateExercise[]) => void setTemplateExercises(db, template.id, list)
 
   return (
     <div className="space-y-6">
@@ -105,6 +126,7 @@ export default function TemplatePage() {
         <button
           type="button"
           className="taste-akzent w-full text-base"
+          disabled={template.exercises.length === 0}
           onClick={async () => {
             const session = await startSession(db, template, exercises)
             navigate(`/training/${session.id}`)
@@ -155,6 +177,12 @@ export default function TemplatePage() {
           </button>
         </div>
         {editing && (
+          <label className="block">
+            <span className="sr-only">Name des Workouts</span>
+            <input key={template.id} className="feld" defaultValue={template.name} maxLength={40} onBlur={(e) => void renameTemplate(db, template.id, e.target.value)} />
+          </label>
+        )}
+        {editing && (
           <label className="karte flex items-center justify-between gap-3 px-4 py-2 text-sm">
             Wie gern machst du dieses Workout?
             <select
@@ -190,7 +218,27 @@ export default function TemplatePage() {
                 if (editing) {
                   return (
                     <li key={j} className="space-y-2 px-4 py-3">
-                      <div className="font-medium">{ex.name}</div>
+                      <div className="flex items-center gap-1">
+                        <div className="min-w-0 flex-1 font-medium">{ex.name}</div>
+                        {(
+                          [
+                            [ArrowUp, 'nach oben', () => setList(moveExercise(template.exercises, te.exerciseId, -1)), template.exercises[0] === te],
+                            [ArrowDown, 'nach unten', () => setList(moveExercise(template.exercises, te.exerciseId, 1)), template.exercises[template.exercises.length - 1] === te],
+                            [Link2, te.supersetGroup ? 'aus dem Supersatz lösen' : 'mit der nächsten Übung zum Supersatz verbinden', () => setList(toggleSuperset(template.exercises, te.exerciseId)), !te.supersetGroup && template.exercises[template.exercises.length - 1] === te],
+                          ] as const
+                        ).map(([Icon, label, onClick, disabled]) => (
+                          <button
+                            key={label}
+                            type="button"
+                            aria-label={`${ex.name} ${label}`}
+                            disabled={disabled}
+                            onClick={onClick}
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-hoch disabled:opacity-30 ${Icon === Link2 && te.supersetGroup ? 'text-akzent' : 'text-gedimmt'}`}
+                          >
+                            <Icon size={17} aria-hidden />
+                          </button>
+                        ))}
+                      </div>
                       <div className="grid grid-cols-3 gap-2 text-xs text-gedimmt">
                         {(
                           [
@@ -244,10 +292,58 @@ export default function TemplatePage() {
             </ul>
           </div>
         ))}
+        {template.exercises.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Noch leer. Füge die erste Übung hinzu.</p>}
         {editing ? (
-          <button type="button" className="taste w-full" onClick={() => setPicking('neu')}>
-            <Plus size={18} aria-hidden /> Übung hinzufügen
-          </button>
+          <>
+            <button type="button" className="taste w-full" onClick={() => setPicking('neu')}>
+              <Plus size={18} aria-hidden /> Übung hinzufügen
+            </button>
+            {checks.length > 0 && (
+              <div className="karte divide-y divide-rand border-gelb/40">
+                <div className="px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-gelb">Hinweise</div>
+                {checks.map((c) => (
+                  <div key={c.id} className="space-y-2 px-4 py-3 text-sm">
+                    <p>{c.text}</p>
+                    {c.fix && (
+                      <button type="button" className="taste w-full text-left text-akzent" onClick={() => setList(c.fix!.apply())}>
+                        {c.fix.label}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="taste"
+                onClick={async () => {
+                  const copy = await duplicateTemplate(db, template.id)
+                  if (copy) navigate(`/vorlage/${copy.id}?bearbeiten=1`)
+                }}
+              >
+                Duplizieren
+              </button>
+              {template.isStandard ? (
+                <span className="flex items-center justify-center text-center text-xs text-gedimmt">Standardplan: nicht löschbar</span>
+              ) : confirmDelete ? (
+                <button
+                  type="button"
+                  className="taste-gefahr"
+                  onClick={async () => {
+                    await deleteTemplate(db, template.id)
+                    navigate('/plan', { replace: true })
+                  }}
+                >
+                  Wirklich löschen
+                </button>
+              ) : (
+                <button type="button" className="taste text-gedimmt" onClick={() => setConfirmDelete(true)}>
+                  Löschen
+                </button>
+              )}
+            </div>
+          </>
         ) : (
           <p className="flex items-center gap-1 text-xs text-gedimmt">
             <Star size={12} className="fill-akzent text-akzent" aria-hidden /> Stammübung

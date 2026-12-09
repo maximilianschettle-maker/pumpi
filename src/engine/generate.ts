@@ -8,7 +8,7 @@ const SETS = 2
 const MAX_EXERCISES = 8
 
 // Reihenfolge im Workout: große Muskeln vor kleinen
-const MUSCLE_ORDER: MuscleId[] = [
+export const MUSCLE_ORDER: MuscleId[] = [
   'quads',
   'hamstrings',
   'glutes',

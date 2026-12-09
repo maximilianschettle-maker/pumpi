@@ -6,6 +6,7 @@ import { ensureSeeded } from './db/seed.ts'
 import ExercisesPage from './features/exercises/ExercisesPage.tsx'
 import StartPage from './features/home/StartPage.tsx'
 import GoalsPage from './features/goals/GoalsPage.tsx'
+import NewWorkoutPage from './features/plan/NewWorkoutPage.tsx'
 import PlanPage from './features/plan/PlanPage.tsx'
 import TemplatePage from './features/plan/TemplatePage.tsx'
 import SessionPage from './features/session/SessionPage.tsx'
@@ -26,7 +27,7 @@ export default function App() {
   const [state, setState] = useState<'laden' | 'bereit' | 'fehler'>('laden')
   const { pathname } = useLocation()
   // Die Vorlagen-Detailseite gehört zum Tab „Plan".
-  const inPlan = pathname.startsWith('/vorlage/')
+  const inPlan = pathname.startsWith('/vorlage/') || pathname === '/workout-neu' || pathname === '/ziele'
   // Im Training bleibt die Leiste weg: mehr Platz und keine versehentlichen Tab-Wechsel.
   const inSession = pathname.startsWith('/training/')
 
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="/woche" element={<WeekPage />} />
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/vorlage/:id" element={<TemplatePage />} />
+          <Route path="/workout-neu" element={<NewWorkoutPage />} />
           <Route path="/ziele" element={<GoalsPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/uebungen" element={<ExercisesPage />} />
