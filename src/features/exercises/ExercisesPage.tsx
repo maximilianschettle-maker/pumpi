@@ -2,8 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, Search, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { db } from '../../db/schema.ts'
+import { bestSet, exerciseHistory, formatKg } from '../../engine/progression.ts'
 import { MUSCLE_LABELS, MUSCLE_SHORT } from '../../seed/exercises.ts'
-import { MUSCLE_IDS, type Equipment, type Exercise, type Location, type MuscleId } from '../../types.ts'
+import { MUSCLE_IDS, type Equipment, type Exercise, type Location, type MuscleId, type SetLog } from '../../types.ts'
 import { EQUIPMENT_LABEL, LOCATION_LABEL } from '../../ui/labels.ts'
 
 type LocationFilter = 'alle' | Location
@@ -14,6 +15,40 @@ function matches(ex: Exercise, text: string, location: LocationFilter, muscle: M
   if (equipment && ex.equipment !== equipment) return false
   if (text && !ex.name.toLowerCase().includes(text)) return false
   return true
+}
+
+function setText(l: SetLog, seconds: boolean): string {
+  const reps = `${l.reps}${seconds ? ' Sek.' : ''}`
+  return l.weightKg > 0 ? `${formatKg(l.weightKg)} kg × ${reps}` : `${reps}${seconds ? '' : ' Wdh'}`
+}
+
+/** Eigene Historie und Bestleistung einer Übung. */
+function History({ ex }: { ex: Exercise }) {
+  const logs = useLiveQuery(() => db.setLogs.where('exerciseId').equals(ex.id).toArray(), [ex.id])
+  if (!logs) return null
+  const seconds = ex.unit === 'seconds'
+  const history = exerciseHistory(logs, ex.id)
+  const best = bestSet(logs, ex.id)
+  return (
+    <div className="border-t border-rand px-4 py-3 text-sm">
+      <div className="ueberschrift mb-1.5">Verlauf</div>
+      {history.length === 0 ? (
+        <p className="text-gedimmt">Noch nicht geloggt.</p>
+      ) : (
+        <>
+          {best && <p className="mb-1.5">Bestleistung: <span className="font-semibold">{setText(best, seconds)}</span></p>}
+          <ul className="space-y-1 tabular-nums text-gedimmt">
+            {history.slice(0, 5).map((h) => (
+              <li key={h.sessionId} className="flex gap-3">
+                <span className="w-16 shrink-0">{new Date(h.date).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
+                <span className="text-schrift">{h.sets.map((l) => setText(l, seconds)).join(' · ')}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
 }
 
 function ExerciseRow({ ex, open, onToggle }: { ex: Exercise; open: boolean; onToggle: () => void }) {
@@ -48,6 +83,7 @@ function ExerciseRow({ ex, open, onToggle }: { ex: Exercise; open: boolean; onTo
           <dd>{ex.minutesPerSet.toString().replace('.', ',')} Min. pro Satz inkl. Pause</dd>
         </dl>
       )}
+      {open && <History ex={ex} />}
     </li>
   )
 }

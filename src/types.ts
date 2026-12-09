@@ -90,6 +90,8 @@ export interface VolumeTarget {
 
 export interface PlannedExercise extends TemplateExercise {
   name: string
+  /** gesetzt, wenn die Übung im Training spontan ersetzt wurde: ID der ursprünglich geplanten Übung */
+  substitutedFrom?: string
 }
 
 export interface Session {
@@ -181,6 +183,8 @@ export interface Settings {
   id: 'main'
   seedVersion: number
   restSeconds: number
+  /** Ton am Ende der Pause. Fehlt der Wert, ist der Ton an. */
+  restSound?: boolean
   blockLengthSessions: number
   legRecoveryHours: number
   upperRecoveryHours: number

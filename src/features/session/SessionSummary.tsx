@@ -1,0 +1,97 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ArrowLeft, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useExerciseMap } from '../../db/hooks.ts'
+import { db } from '../../db/schema.ts'
+import { deleteSession } from '../../db/sessions.ts'
+import { formatKg } from '../../engine/progression.ts'
+import { sessionMinutes } from '../../engine/sessionStats.ts'
+import type { Session, SetLog } from '../../types.ts'
+import { LOCATION_LABEL } from '../../ui/labels.ts'
+
+function setText(l: SetLog, seconds: boolean): string {
+  const reps = `${l.reps}${seconds ? ' Sek.' : ''}`
+  const base = l.weightKg > 0 ? `${formatKg(l.weightKg)} kg × ${reps}` : `${reps}${seconds ? '' : ' Wdh'}`
+  return l.rir === undefined ? base : `${base} (RIR ${l.rir === 3 ? '3+' : l.rir})`
+}
+
+/** Ansicht eines beendeten oder abgebrochenen Trainings. */
+export default function SessionSummary({ session }: { session: Session }) {
+  const navigate = useNavigate()
+  const exercises = useExerciseMap()
+  const logs = useLiveQuery(() => db.setLogs.where('sessionId').equals(session.id).toArray(), [session.id])
+  const [confirmDelete, setConfirmDelete] = useState(false)
+
+  if (!exercises || !logs) return null
+
+  const skipped = new Set(session.skippedExerciseIds ?? [])
+  const date = new Date(session.startedAt).toLocaleString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <Link to="/" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
+          <ArrowLeft size={18} aria-hidden /> Start
+        </Link>
+        <h1 className="text-2xl font-bold">{session.templateName ?? 'Freies Workout'}</h1>
+        <p className="mt-1 text-sm text-gedimmt">{date}</p>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <span className="chip">{LOCATION_LABEL[session.location]}</span>
+          <span className="chip">{sessionMinutes(session)} Min.</span>
+          <span className="chip">{logs.length} Sätze</span>
+          {session.status === 'aborted' && <span className="chip text-gelb">Abgebrochen</span>}
+        </div>
+      </div>
+
+      <ul className="karte divide-y divide-rand">
+        {session.plannedExercises.map((p) => {
+          const ex = exercises.get(p.exerciseId)
+          const sets = logs.filter((l) => l.exerciseId === p.exerciseId).sort((a, b) => a.setNumber - b.setNumber)
+          const original = p.substitutedFrom ? exercises.get(p.substitutedFrom) : undefined
+          return (
+            <li key={p.exerciseId} className="px-4 py-3">
+              <div className="font-medium">{ex?.name ?? p.name}</div>
+              {original && <div className="text-xs text-gedimmt">statt {original.name}</div>}
+              <div className={`mt-0.5 text-sm tabular-nums ${sets.length ? '' : 'text-gedimmt'}`}>
+                {sets.length ? sets.map((l) => setText(l, ex?.unit === 'seconds')).join(' · ') : skipped.has(p.exerciseId) ? 'Übersprungen' : 'Nicht gemacht'}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+
+      {session.notes && (
+        <section className="space-y-1.5">
+          <h2 className="ueberschrift">Notiz</h2>
+          <p className="karte whitespace-pre-wrap p-4 text-sm">{session.notes}</p>
+        </section>
+      )}
+
+      {confirmDelete ? (
+        <div className="karte space-y-3 p-3">
+          <p className="text-sm text-gedimmt">Das Training und seine {logs.length} Sätze werden endgültig gelöscht.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              className="taste-gefahr"
+              onClick={async () => {
+                await deleteSession(db, session.id)
+                navigate('/', { replace: true })
+              }}
+            >
+              Löschen
+            </button>
+            <button type="button" className="taste" onClick={() => setConfirmDelete(false)}>
+              Behalten
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="taste w-full text-gedimmt" onClick={() => setConfirmDelete(true)}>
+          <Trash2 size={16} aria-hidden /> Training löschen
+        </button>
+      )}
+    </div>
+  )
+}

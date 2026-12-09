@@ -1,0 +1,89 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
+import { STANDARD_TEMPLATES } from '../seed/templates.seed.ts'
+import { PumpiDB } from './schema.ts'
+import { ensureSeeded } from './seed.ts'
+import {
+  abortSession,
+  addSet,
+  deleteSession,
+  finishSession,
+  logSet,
+  replaceExercise,
+  runningSession,
+  skipExercise,
+  startSession,
+  unlogSet,
+} from './sessions.ts'
+
+let n = 0
+let db: PumpiDB
+const start = () => startSession(db, STANDARD_TEMPLATES[2], SEED_EXERCISE_BY_ID, new Date('2026-12-09T07:00:00Z'))
+
+beforeEach(async () => {
+  db = new PumpiDB(`sessions-${n++}`)
+  await ensureSeeded(db)
+})
+
+describe('Workout', () => {
+  it('startet mit einem Schnappschuss der Vorlage und läuft nur einmal gleichzeitig', async () => {
+    const s = await start()
+    expect(s.plannedExercises.map((p) => p.name).slice(0, 2)).toEqual(['Kniebeuge (Langhantel)', 'Rumänisches Kreuzheben (Langhantel)'])
+    const again = await startSession(db, STANDARD_TEMPLATES[0], SEED_EXERCISE_BY_ID)
+    expect(again.id).toBe(s.id)
+    expect(await db.sessions.count()).toBe(1)
+  })
+
+  it('loggt Sätze, überschreibt denselben Satz und nimmt ihn zurück', async () => {
+    const s = await start()
+    const a = await logSet(db, s, 'kniebeuge-langhantel', 1, { weightKg: 100, reps: 6 })
+    await logSet(db, s, 'kniebeuge-langhantel', 1, { weightKg: 100, reps: 7 })
+    expect(await db.setLogs.count()).toBe(1)
+    expect((await db.setLogs.get(a.id))?.reps).toBe(7)
+    await unlogSet(db, a.id)
+    expect(await db.setLogs.count()).toBe(0)
+  })
+
+  it('überspringen, Zusatzsatz und ersetzen verändern nur diese Einheit', async () => {
+    const s = await start()
+    await skipExercise(db, s.id, 'beinstrecker', true)
+    await addSet(db, s.id, 'kniebeuge-langhantel')
+    await replaceExercise(db, s.id, 'bankdruecken-langhantel', SEED_EXERCISE_BY_ID.get('brustpresse-maschine')!)
+    const now = (await db.sessions.get(s.id))!
+    expect(now.skippedExerciseIds).toEqual(['beinstrecker'])
+    expect(now.plannedExercises[0].sets).toBe(3)
+    const replaced = now.plannedExercises[2]
+    expect(replaced).toMatchObject({ exerciseId: 'brustpresse-maschine', substitutedFrom: 'bankdruecken-langhantel', repMin: 8, repMax: 12, supersetGroup: 'A' })
+    const logged = await logSet(db, now, 'brustpresse-maschine', 1, { weightKg: 60, reps: 10 })
+    expect(logged.substitutedFrom).toBe('bankdruecken-langhantel')
+    expect((await db.templates.get('std-3'))!.exercises[2].exerciseId).toBe('bankdruecken-langhantel')
+  })
+
+  it('ersetzt nicht durch eine Übung, die schon im Workout ist', async () => {
+    const s = await start()
+    await replaceExercise(db, s.id, 'bankdruecken-langhantel', SEED_EXERCISE_BY_ID.get('beinstrecker')!)
+    expect((await db.sessions.get(s.id))!.plannedExercises[2].exerciseId).toBe('bankdruecken-langhantel')
+  })
+
+  it('beenden speichert die Endzeit', async () => {
+    const s = await start()
+    await finishSession(db, s.id, new Date('2026-12-09T07:35:00Z'))
+    expect(await db.sessions.get(s.id)).toMatchObject({ status: 'completed', endedAt: '2026-12-09T07:35:00.000Z' })
+    expect(await runningSession(db)).toBeUndefined()
+  })
+
+  it('abbrechen ohne Sätze löscht, mit Sätzen bleibt die Einheit als abgebrochen', async () => {
+    const empty = await start()
+    expect(await abortSession(db, empty.id)).toBe('deleted')
+    expect(await db.sessions.count()).toBe(0)
+
+    const s = await start()
+    await logSet(db, s, 'kniebeuge-langhantel', 1, { weightKg: 100, reps: 6 })
+    expect(await abortSession(db, s.id)).toBe('aborted')
+    expect((await db.sessions.get(s.id))?.status).toBe('aborted')
+
+    await deleteSession(db, s.id)
+    expect(await db.setLogs.count()).toBe(0)
+  })
+})

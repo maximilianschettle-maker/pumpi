@@ -1,0 +1,376 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ArrowLeft, Check, MoreVertical, Plus, Star } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useExerciseMap, useSettings } from '../../db/hooks.ts'
+import { db } from '../../db/schema.ts'
+import {
+  abortSession,
+  addSet,
+  finishSession,
+  logSet,
+  replaceExercise,
+  saveNotes,
+  setLogId,
+  setRir,
+  skipExercise,
+  unlogSet,
+} from '../../db/sessions.ts'
+import { formatKg, hint, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
+import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
+import type { Exercise, PlannedExercise, Session, SetLog } from '../../types.ts'
+import { cancelBeep, scheduleBeep } from '../../ui/beep.ts'
+import Stepper from '../../ui/Stepper.tsx'
+import { useWakeLock } from '../../ui/useWakeLock.ts'
+import ReplaceSheet from './ReplaceSheet.tsx'
+import RestTimer from './RestTimer.tsx'
+import SessionSummary from './SessionSummary.tsx'
+
+const RIR_CHOICES = [0, 1, 2, 3]
+
+function weightLabel(ex: Exercise): string {
+  if (ex.equipment === 'vest') return 'Weste kg'
+  if (ex.equipment === 'bodyweight') return 'Zusatz kg'
+  return 'kg'
+}
+
+function repText(p: PlannedExercise, ex: Exercise): string {
+  if (p.amrap) return `${p.sets}×max`
+  return `${p.sets}×${p.repMin}–${p.repMax}${ex.unit === 'seconds' ? ' Sek.' : ''}`
+}
+
+function Elapsed({ startedAt }: { startedAt: string }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const i = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(i)
+  }, [])
+  const total = Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000))
+  return (
+    <span className="tabular-nums">
+      {Math.floor(total / 60)}:{String(total % 60).padStart(2, '0')}
+    </span>
+  )
+}
+
+export default function SessionPage() {
+  const { id } = useParams()
+  const session = useLiveQuery(() => (id ? db.sessions.get(id).then((s) => s ?? null) : null), [id])
+  if (session === undefined) return null
+  if (session === null) {
+    return (
+      <div className="space-y-4">
+        <Link to="/" className="taste">
+          <ArrowLeft size={18} /> Start
+        </Link>
+        <p className="text-sm text-gedimmt">Dieses Training gibt es nicht.</p>
+      </div>
+    )
+  }
+  return session.status === 'running' ? <RunningSession session={session} /> : <SessionSummary session={session} />
+}
+
+function RunningSession({ session }: { session: Session }) {
+  const navigate = useNavigate()
+  const exercises = useExerciseMap()
+  const settings = useSettings()
+  const logs = useLiveQuery(() => db.setLogs.where('sessionId').equals(session.id).toArray(), [session.id])
+  const idsKey = session.plannedExercises.map((p) => p.exerciseId).join('|')
+  const history = useLiveQuery(
+    () => db.setLogs.where('exerciseId').anyOf(session.plannedExercises.map((p) => p.exerciseId)).toArray(),
+    [idsKey],
+  )
+
+  const [drafts, setDrafts] = useState<Record<string, SetValues>>({})
+  const [rest, setRest] = useState<number | null>(null)
+  const [menuFor, setMenuFor] = useState<string | null>(null)
+  const [replaceFor, setReplaceFor] = useState<string | null>(null)
+  const [confirmAbort, setConfirmAbort] = useState(false)
+  const [notes, setNotes] = useState(session.notes ?? '')
+
+  useWakeLock(true)
+  useEffect(() => cancelBeep, [])
+
+  const skipped = useMemo(() => new Set(session.skippedExerciseIds ?? []), [session.skippedExerciseIds])
+  const blocks = useMemo(() => groupBySuperset(session.plannedExercises), [session.plannedExercises])
+  const logById = useMemo(() => new Map((logs ?? []).map((l) => [l.id, l])), [logs])
+  const lastLog = useMemo(() => (logs ?? []).reduce<SetLog | undefined>((a, l) => (!a || l.loggedAt > a.loggedAt ? l : a), undefined), [logs])
+
+  if (!exercises || !logs || !history) return null
+
+  const restSeconds = settings?.restSeconds ?? 75
+  const todayFor = (exerciseId: string) => logs.filter((l) => l.exerciseId === exerciseId)
+  const lastFor = (exerciseId: string) => lastPerformance(history, exerciseId, session.id)
+  const allDone = session.plannedExercises
+    .filter((p) => !skipped.has(p.exerciseId))
+    .every((p) => todayFor(p.exerciseId).length >= p.sets)
+
+  function startRest(seconds: number) {
+    setRest(Date.now() + seconds * 1000)
+    if (settings?.restSound !== false) scheduleBeep(seconds)
+  }
+  function stopRest() {
+    setRest(null)
+    cancelBeep()
+  }
+
+  async function toggleSet(block: PlannedExercise[], p: PlannedExercise, setNumber: number, values: SetValues) {
+    const logId = setLogId(session.id, p.exerciseId, setNumber)
+    if (logById.has(logId)) {
+      await unlogSet(db, logId)
+      return
+    }
+    await logSet(db, session, p.exerciseId, setNumber, values)
+    const done = new Map<string, number>()
+    for (const l of logs ?? []) done.set(l.exerciseId, (done.get(l.exerciseId) ?? 0) + 1)
+    done.set(p.exerciseId, (done.get(p.exerciseId) ?? 0) + 1)
+    const active = block.filter((e) => !skipped.has(e.exerciseId))
+    const workoutDone = session.plannedExercises
+      .filter((e) => !skipped.has(e.exerciseId))
+      .every((e) => (done.get(e.exerciseId) ?? 0) >= e.sets)
+    if (!workoutDone && roundComplete(active, done, setNumber)) startRest(restSeconds)
+    else stopRest()
+  }
+
+  async function finish() {
+    await saveNotes(db, session.id, notes)
+    await finishSession(db, session.id)
+    stopRest()
+  }
+
+  async function abort() {
+    stopRest()
+    const result = await abortSession(db, session.id)
+    if (result === 'deleted') navigate('/', { replace: true })
+  }
+
+  const replaceOriginal = replaceFor ? exercises.get(replaceFor) : undefined
+
+  return (
+    <div className={`space-y-4 ${rest ? 'pb-24' : ''}`}>
+      <div className="flex items-center justify-between gap-3">
+        <Link to="/" aria-label="Zur Startseite, das Training läuft weiter" className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-gedimmt">
+          <ArrowLeft size={22} aria-hidden />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-bold">{session.templateName ?? 'Freies Workout'}</h1>
+          <div className="text-xs text-gedimmt">
+            Läuft seit <Elapsed startedAt={session.startedAt} /> · {logs.length} Sätze
+          </div>
+        </div>
+      </div>
+
+      {blocks.map((block, i) => (
+        <div key={i} className={`karte ${block.length > 1 ? 'border-l-4 border-l-akzent' : ''}`}>
+          {block.length > 1 && (
+            <div className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wider text-akzent">Supersatz {block[0].supersetGroup}</div>
+          )}
+          <div className="divide-y divide-rand">
+            {block.map((p) => {
+              const ex = exercises.get(p.exerciseId)
+              if (!ex) return null
+              const today = todayFor(p.exerciseId)
+              const last = lastFor(p.exerciseId)
+              const isSkipped = skipped.has(p.exerciseId)
+              const rows = Math.max(p.sets, ...today.map((l) => l.setNumber))
+              const original = p.substitutedFrom ? exercises.get(p.substitutedFrom) : undefined
+              return (
+                <section key={p.exerciseId} className="p-2.5" aria-label={ex.name}>
+                  <div className="flex items-start gap-2">
+                    <div className={`min-w-0 flex-1 ${isSkipped ? 'opacity-50' : ''}`}>
+                      <h2 className="font-semibold leading-snug">
+                        <span className={isSkipped ? 'line-through' : ''}>{ex.name}</span>
+                        {ex.isStaple && <Star size={13} className="mb-0.5 ml-1.5 inline fill-gelb text-gelb" aria-label="Stammübung" />}
+                      </h2>
+                      {original && <p className="text-xs text-gedimmt">statt {original.name}</p>}
+                      <p className="mt-0.5 text-xs text-gedimmt">
+                        <span className="font-semibold tabular-nums text-schrift">{repText(p, ex)}</span>
+                        {' · '}
+                        {isSkipped ? 'Übersprungen' : hint(p, ex, last).text}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`Aktionen für ${ex.name}`}
+                      aria-expanded={menuFor === p.exerciseId}
+                      onClick={() => setMenuFor(menuFor === p.exerciseId ? null : p.exerciseId)}
+                      className="-mr-1 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center text-gedimmt"
+                    >
+                      <MoreVertical size={18} aria-hidden />
+                    </button>
+                  </div>
+
+                  {menuFor === p.exerciseId && (
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        className="taste"
+                        onClick={() => {
+                          void skipExercise(db, session.id, p.exerciseId, !isSkipped)
+                          setMenuFor(null)
+                        }}
+                      >
+                        {isSkipped ? 'Doch machen' : 'Überspringen'}
+                      </button>
+                      <button
+                        type="button"
+                        className="taste"
+                        disabled={today.length > 0}
+                        onClick={() => {
+                          setReplaceFor(p.exerciseId)
+                          setMenuFor(null)
+                        }}
+                      >
+                        Ersetzen
+                      </button>
+                      {today.length > 0 && <p className="col-span-2 text-xs text-gedimmt">Ersetzen geht nur, solange noch kein Satz geloggt ist.</p>}
+                    </div>
+                  )}
+
+                  {!isSkipped && (
+                    <div className="mt-3 space-y-2">
+                      <div className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-gedimmt">
+                        <span className="w-4" />
+                        <span className="flex-[1.4] text-center">{weightLabel(ex)}</span>
+                        <span className="flex-1 text-center">{ex.unit === 'seconds' ? 'Sek.' : 'Wdh'}</span>
+                        <span className="w-12" />
+                      </div>
+                      {Array.from({ length: rows }, (_, k) => k + 1).map((setNumber) => {
+                        const logId = setLogId(session.id, p.exerciseId, setNumber)
+                        const logged = logById.get(logId)
+                        const key = `${p.exerciseId}:${setNumber}`
+                        const values = drafts[key] ?? prefill(p, last, today, setNumber)
+                        const change = (patch: Partial<SetValues>) => setDrafts((d) => ({ ...d, [key]: { ...values, ...patch } }))
+                        return (
+                          <div key={setNumber}>
+                            <div className="flex items-center gap-1">
+                              <span className="w-4 text-center text-sm font-semibold text-gedimmt">{setNumber}</span>
+                              {logged ? (
+                                <div className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gruen/10 text-lg font-semibold tabular-nums text-gruen">
+                                  {logged.weightKg > 0 && <span>{formatKg(logged.weightKg)} kg ×</span>}
+                                  <span>
+                                    {logged.reps}
+                                    {ex.unit === 'seconds' ? ' Sek.' : logged.weightKg > 0 ? '' : ' Wdh'}
+                                  </span>
+                                  {logged.rir !== undefined && <span className="text-xs font-normal">RIR {logged.rir === 3 ? '3+' : logged.rir}</span>}
+                                </div>
+                              ) : (
+                                <>
+                                  <Stepper grow="flex-[1.4]" value={values.weightKg} step={weightStep(ex)} label={`${ex.name} Satz ${setNumber} Gewicht`} onChange={(weightKg) => change({ weightKg })} />
+                                  <Stepper
+                                    value={values.reps}
+                                    step={ex.unit === 'seconds' ? 5 : 1}
+                                    label={`${ex.name} Satz ${setNumber} ${ex.unit === 'seconds' ? 'Sekunden' : 'Wiederholungen'}`}
+                                    onChange={(reps) => change({ reps: Math.round(reps) })}
+                                  />
+                                </>
+                              )}
+                              <button
+                                type="button"
+                                aria-label={`${ex.name} Satz ${setNumber} ${logged ? 'zurücknehmen' : 'fertig'}`}
+                                aria-pressed={Boolean(logged)}
+                                onClick={() => void toggleSet(block, p, setNumber, values)}
+                                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${logged ? 'bg-gruen text-grund' : 'bg-akzent text-grund'} active:opacity-70`}
+                              >
+                                <Check size={22} strokeWidth={3} aria-hidden />
+                              </button>
+                            </div>
+                            {logged && lastLog?.id === logged.id && (
+                              <div className="ml-5 mt-1.5 flex items-center gap-1.5" role="group" aria-label="Wiederholungen in Reserve">
+                                <span className="text-xs text-gedimmt">RIR</span>
+                                {RIR_CHOICES.map((r) => (
+                                  <button
+                                    key={r}
+                                    type="button"
+                                    aria-pressed={logged.rir === r}
+                                    onClick={() => void setRir(db, logged.id, logged.rir === r ? undefined : r)}
+                                    className={`h-9 min-w-11 rounded-lg px-2 text-sm font-semibold ${logged.rir === r ? 'bg-akzent text-grund' : 'bg-hoch text-gedimmt'}`}
+                                  >
+                                    {r === 3 ? '3+' : r}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })}
+                      <button type="button" onClick={() => void addSet(db, session.id, p.exerciseId)} className="ml-5 inline-flex min-h-9 items-center gap-1 text-xs text-gedimmt">
+                        <Plus size={14} aria-hidden /> Satz
+                      </button>
+                    </div>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+
+      <label className="block space-y-1.5">
+        <span className="ueberschrift">Notiz</span>
+        <textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          onBlur={() => void saveNotes(db, session.id, notes)}
+          rows={2}
+          placeholder="Wie lief es?"
+          className="feld py-3"
+        />
+      </label>
+
+      <div className="space-y-2">
+        <button type="button" onClick={() => void finish()} disabled={logs.length === 0} className="taste-akzent w-full text-base">
+          {allDone ? 'Workout beenden' : 'Workout vorzeitig beenden'}
+        </button>
+        {confirmAbort ? (
+          <div className="karte space-y-3 p-3">
+            <p className="text-sm text-gedimmt">
+              {logs.length === 0
+                ? 'Das Workout wird verworfen.'
+                : `Die ${logs.length} geloggten Sätze bleiben gespeichert und zählen weiter, das Workout gilt als abgebrochen.`}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => void abort()} className="taste-gefahr">
+                Abbrechen
+              </button>
+              <button type="button" onClick={() => setConfirmAbort(false)} className="taste">
+                Weiter trainieren
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setConfirmAbort(true)} className="taste w-full text-gedimmt">
+            Workout abbrechen
+          </button>
+        )}
+      </div>
+
+      {rest !== null && (
+        <RestTimer
+          key={rest}
+          endsAt={rest}
+          onAdd={(s) => {
+            const next = rest + s * 1000
+            setRest(next)
+            if (settings?.restSound !== false) scheduleBeep((next - Date.now()) / 1000)
+          }}
+          onClose={stopRest}
+        />
+      )}
+
+      {replaceOriginal && (
+        <ReplaceSheet
+          original={replaceOriginal}
+          all={[...exercises.values()]}
+          location={session.location}
+          excludeIds={session.plannedExercises.map((p) => p.exerciseId)}
+          onPick={(e) => {
+            void replaceExercise(db, session.id, replaceOriginal.id, e)
+            setReplaceFor(null)
+          }}
+          onClose={() => setReplaceFor(null)}
+        />
+      )}
+    </div>
+  )
+}

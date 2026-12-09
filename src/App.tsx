@@ -1,14 +1,17 @@
-import { ClipboardList, Database, Dumbbell } from 'lucide-react'
+import { ClipboardList, Database, Dumbbell, Home } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { db } from './db/schema.ts'
 import { ensureSeeded } from './db/seed.ts'
 import ExercisesPage from './features/exercises/ExercisesPage.tsx'
+import StartPage from './features/home/StartPage.tsx'
 import PlanPage from './features/plan/PlanPage.tsx'
 import TemplatePage from './features/plan/TemplatePage.tsx'
+import SessionPage from './features/session/SessionPage.tsx'
 import DataPage from './features/settings/DataPage.tsx'
 
 const TABS = [
+  { to: '/', label: 'Start', icon: Home },
   { to: '/plan', label: 'Plan', icon: ClipboardList },
   { to: '/uebungen', label: 'Übungen', icon: Dumbbell },
   { to: '/daten', label: 'Daten', icon: Database },
@@ -19,6 +22,8 @@ export default function App() {
   const { pathname } = useLocation()
   // Die Vorlagen-Detailseite gehört zum Tab „Plan".
   const inPlan = pathname.startsWith('/vorlage/')
+  // Im Training bleibt die Leiste weg: mehr Platz und keine versehentlichen Tab-Wechsel.
+  const inSession = pathname.startsWith('/training/')
 
   useEffect(() => {
     ensureSeeded(db)
@@ -44,19 +49,21 @@ export default function App() {
     <div className="mx-auto flex h-full max-w-xl flex-col">
       <main className="flex-1 overflow-y-auto px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))]">
         <Routes>
-          <Route path="/" element={<Navigate to="/plan" replace />} />
+          <Route path="/" element={<StartPage />} />
+          <Route path="/training/:id" element={<SessionPage />} />
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/vorlage/:id" element={<TemplatePage />} />
           <Route path="/uebungen" element={<ExercisesPage />} />
           <Route path="/daten" element={<DataPage />} />
-          <Route path="*" element={<Navigate to="/plan" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <nav className="flex border-t border-rand bg-flaeche pb-[env(safe-area-inset-bottom)]">
+      <nav className={`border-t border-rand bg-flaeche pb-[env(safe-area-inset-bottom)] ${inSession ? 'hidden' : 'flex'}`}>
         {TABS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
+            end={to === '/'}
             className={({ isActive }) =>
               `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs ${
                 isActive || (to === '/plan' && inPlan) ? 'text-akzent' : 'text-gedimmt'

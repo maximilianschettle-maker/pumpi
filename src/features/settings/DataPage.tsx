@@ -5,6 +5,7 @@ import { backupFileName, exportBackup, importBackup, parseBackup, type ParseResu
 import { useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { resetToSeed } from '../../db/seed.ts'
+import Stepper from '../../ui/Stepper.tsx'
 
 type Parsed = Extract<ParseResult, { ok: true }>
 
@@ -91,6 +92,27 @@ export default function DataPage() {
         <p role="status" className={`karte p-3 text-sm ${message.kind === 'ok' ? 'text-gruen' : 'text-rot'}`}>
           {message.text}
         </p>
+      )}
+
+      {settings && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Training</h2>
+          <div className="karte space-y-4 p-4">
+            <div>
+              <div className="mb-1.5 text-sm">Pause nach einem Satz bzw. Supersatz (Sekunden)</div>
+              <Stepper value={settings.restSeconds} step={15} label="Pause in Sekunden" onChange={(v) => void db.settings.update('main', { restSeconds: Math.max(15, Math.round(v)) })} />
+            </div>
+            <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+              Ton am Ende der Pause
+              <input
+                type="checkbox"
+                checked={settings.restSound !== false}
+                onChange={(e) => void db.settings.update('main', { restSound: e.target.checked })}
+                className="h-6 w-6 accent-akzent"
+              />
+            </label>
+          </div>
+        </section>
       )}
 
       <section className="space-y-3">

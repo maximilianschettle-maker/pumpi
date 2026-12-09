@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Star } from 'lucide-react'
+import { ArrowLeft, Play, Star } from 'lucide-react'
 import { useMemo } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useExerciseMap, useSettings, useTargets } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
+import { startSession } from '../../db/sessions.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
+import { groupBySuperset } from '../../engine/superset.ts'
 import { templateVolume } from '../../engine/volume.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Exercise, TemplateExercise } from '../../types.ts'
@@ -16,23 +18,14 @@ function repText(te: TemplateExercise, ex: Exercise): string {
   return `${te.sets}×${te.repMin}–${te.repMax}${ex.unit === 'seconds' ? ' Sek.' : ''}`
 }
 
-/** Aufeinanderfolgende Übungen mit gleicher Supersatz-Gruppe werden zusammengefasst. */
-function groupBySuperset(list: TemplateExercise[]): TemplateExercise[][] {
-  const blocks: TemplateExercise[][] = []
-  for (const te of list) {
-    const last = blocks[blocks.length - 1]
-    if (te.supersetGroup && last && last[0].supersetGroup === te.supersetGroup) last.push(te)
-    else blocks.push([te])
-  }
-  return blocks
-}
-
 export default function TemplatePage() {
   const { id } = useParams()
   const template = useLiveQuery(() => (id ? db.templates.get(id) : undefined), [id])
   const exercises = useExerciseMap()
   const targets = useTargets()
   const settings = useSettings()
+  const navigate = useNavigate()
+  const running = useLiveQuery(() => db.sessions.where('status').equals('running').first(), [])
 
   const volume = useMemo(
     () => (template && exercises && targets ? templateVolume([template], exercises, targets) : undefined),
@@ -69,6 +62,23 @@ export default function TemplatePage() {
         </div>
         {template.note && <p className="mt-2 text-sm text-gedimmt">{template.note}</p>}
       </div>
+
+      {running ? (
+        <Link to={`/training/${running.id}`} className="taste w-full">
+          Es läuft schon ein Training: {running.templateName ?? 'Freies Workout'}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          className="taste-akzent w-full text-base"
+          onClick={async () => {
+            const session = await startSession(db, template, exercises)
+            navigate(`/training/${session.id}`)
+          }}
+        >
+          <Play size={18} className="fill-grund" aria-hidden /> Workout starten
+        </button>
+      )}
 
       <section className="space-y-2">
         <h2 className="ueberschrift">Übungen</h2>

@@ -1,0 +1,54 @@
+import { useEffect, useRef, useState } from 'react'
+
+interface Props {
+  endsAt: number
+  onAdd: (seconds: number) => void
+  onClose: () => void
+}
+
+/** Pausen-Leiste am unteren Rand. Rechnet mit Zeitstempeln, läuft also auch nach einem App-Wechsel richtig. */
+export default function RestTimer({ endsAt, onAdd, onClose }: Props) {
+  const [now, setNow] = useState(() => Date.now())
+  const fired = useRef(false)
+
+  useEffect(() => {
+    const i = setInterval(() => setNow(Date.now()), 250)
+    return () => clearInterval(i)
+  }, [])
+
+  const left = Math.ceil((endsAt - now) / 1000)
+  const over = left <= 0
+
+  useEffect(() => {
+    if (over && !fired.current) {
+      fired.current = true
+      navigator.vibrate?.([200, 100, 200])
+    }
+  }, [over])
+
+  const mm = Math.floor(Math.max(0, left) / 60)
+  const ss = String(Math.max(0, left) % 60).padStart(2, '0')
+
+  return (
+    <div
+      role="timer"
+      aria-label="Pause"
+      className={`fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] ${over ? 'border-gruen bg-gruen text-grund' : 'border-rand bg-flaeche'}`}
+    >
+      <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-3">
+        <div className="flex-1">
+          <div className={`text-xs ${over ? 'text-grund/80' : 'text-gedimmt'}`}>{over ? 'Pause vorbei' : 'Pause'}</div>
+          <div className="text-3xl font-bold tabular-nums leading-none">{over ? 'Weiter' : `${mm}:${ss}`}</div>
+        </div>
+        {!over && (
+          <button type="button" onClick={() => onAdd(15)} className="taste">
+            +15 s
+          </button>
+        )}
+        <button type="button" onClick={onClose} className={over ? 'taste bg-grund/20 text-grund' : 'taste'}>
+          {over ? 'OK' : 'Überspringen'}
+        </button>
+      </div>
+    </div>
+  )
+}
