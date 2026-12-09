@@ -1,0 +1,323 @@
+import { MUSCLE_SHORT } from '../seed/exercises.ts'
+import type { Exercise, Location, Session, SetLog, Settings, SkipEvent, VolumeTarget, WorkoutTemplate } from '../types.ts'
+import { fitToMinutes } from './duration.ts'
+import { scoreCandidate, type PlanState, type Scored } from './score.ts'
+import { LEGS_FALLBACK_TEMPLATE_ID, legsHomeAllowed, rankCandidates, reasonFor, stateFromHistory, type Option } from './suggest.ts'
+import { addDays, dayKey, formatDayTime, isoWeekday, startOfDay, weekStartOf } from './time.ts'
+import { groupWeight, loggedVolume, type VolumeCount } from './volume.ts'
+
+/** Gewichte der Wochenbewertung: Was am Ende der Woche zählt, über die Einzelbewertung der Termine hinaus. */
+export const W_WEEK = {
+  /** Abzug für den Anteil, der einer Gruppe am Wochenende zum Ziel fehlt */
+  shortfall: 24,
+  /** zusätzlicher Abzug, wenn eine Gruppe unter ihrem Minimum bleibt */
+  belowMinimum: 8,
+  /** Bonus je Gruppe, die an mindestens zwei Tagen der Woche trainiert wird */
+  twicePerWeek: 0.5,
+  /** Abzug, wenn dieselbe Vorlage in einer Woche zweimal drankommt */
+  repeatInWeek: 6,
+}
+
+const BEAM_WIDTH = 12
+const BRANCH = 4
+
+export interface PlanSlot {
+  id: string
+  start: Date
+  location: Location
+  maxMinutes: number
+  /** vom Nutzer fest gewählte Vorlage */
+  pinnedTemplateId?: string
+  /** false: erledigt, abgesagt oder verpasst. Zählt nur noch für die Wochen-Hinweise. */
+  open: boolean
+}
+
+export interface PlanInput {
+  now: Date
+  slots: PlanSlot[]
+  exercises: Map<string, Exercise>
+  templates: WorkoutTemplate[]
+  targets: VolumeTarget[]
+  settings: Settings
+  logs: SetLog[]
+  sessions: Pick<Session, 'startedAt' | 'templateId'>[]
+}
+
+export interface Assignment {
+  slot: PlanSlot
+  /** fehlt, wenn der Termin frei bleibt (siehe `note`) */
+  option?: Option
+  pinned: boolean
+  /** was sonst an diesem Termin ginge, bestes zuerst */
+  alternatives: Option[]
+  note?: string
+}
+
+export interface WeekSummary {
+  /** Montag der Woche, 'YYYY-MM-DD' */
+  weekStart: string
+  /** Sätze der Woche: geloggte plus geplante */
+  volume: VolumeCount
+  warnings: string[]
+}
+
+export interface Plan {
+  assignments: Assignment[]
+  weeks: WeekSummary[]
+}
+
+interface Step {
+  slot: PlanSlot
+  at: Date
+  state: PlanState
+  chosen?: Scored
+  ranked: Scored[]
+  pinned: boolean
+  note?: string
+}
+
+interface Node {
+  synthetic: SetLog[]
+  steps: Step[]
+  score: number
+  lastTemplateIds: (string | undefined)[]
+}
+
+const weekKey = (d: Date) => dayKey(weekStartOf(d))
+
+/** Die geplanten Sätze eines Workouts als Logs, damit Fenster und Erholung wie bei echten Trainings rechnen. */
+function syntheticLogs(slot: PlanSlot, at: Date, template: WorkoutTemplate): SetLog[] {
+  const logs: SetLog[] = []
+  let minute = 2
+  for (const te of template.exercises) {
+    for (let set = 1; set <= te.sets; set++) {
+      logs.push({
+        id: `plan:${slot.id}:${te.exerciseId}:${set}`,
+        sessionId: `plan:${slot.id}`,
+        exerciseId: te.exerciseId,
+        setNumber: set,
+        weightKg: 0,
+        reps: te.repMin,
+        loggedAt: new Date(at.getTime() + minute++ * 60_000).toISOString(),
+      })
+    }
+  }
+  return logs
+}
+
+/**
+ * Belegt die offenen Termine mit Workouts. Derselbe Bewertungskern wie die Empfehlung auf dem
+ * Startbildschirm, Termin für Termin vorwärts gerechnet; eine Beam Search hält mehrere Varianten
+ * offen, damit ein früher Termin nicht verbaut, was die Woche als Ganzes braucht.
+ */
+export function planSlots(input: PlanInput): Plan {
+  const { now, exercises, templates, targets, settings } = input
+  const open = input.slots.filter((s) => s.open).sort((a, b) => a.start.getTime() - b.start.getTime())
+  const gymWeeks = new Set(input.slots.filter((s) => s.location === 'gym').map((s) => weekKey(s.start)))
+  const trainedDays = new Set(input.sessions.map((s) => dayKey(new Date(s.startedAt))))
+  const forced = standardWeeks(input, trainedDays)
+  const allLogs = (node: Node) => (node.synthetic.length ? input.logs.concat(node.synthetic) : input.logs)
+
+  function expand(node: Node, slot: PlanSlot, at: Date): Step[] {
+    const state = stateFromHistory({ now: at, logs: allLogs(node), exercises, targets, settings })
+    const base = { slot, at, state, ranked: [] as Scored[], pinned: false }
+    const day = dayKey(slot.start)
+    if (trainedDays.has(day) || node.steps.some((s) => s.chosen && dayKey(s.slot.start) === day)) {
+      return [{ ...base, note: 'An diesem Tag ist schon ein Training geplant.' }]
+    }
+    const week = weekKey(slot.start)
+    const legsPlanned = node.steps.some((s) => s.chosen?.template.id === LEGS_FALLBACK_TEMPLATE_ID && weekKey(s.slot.start) === week)
+    const ctx = {
+      at,
+      location: slot.location,
+      maxMinutes: slot.maxMinutes,
+      // Beine zu Hause nur in Wochen ganz ohne Gym-Termin, und dann höchstens einmal
+      legsHomeAllowed: !gymWeeks.has(week) && !legsPlanned && legsHomeAllowed(state),
+      lastTemplateIds: node.lastTemplateIds,
+      slotMatch: 'weekday' as const,
+    }
+    const ranked = rankCandidates(state, templates, ctx)
+
+    const forcedTemplate = slot.pinnedTemplateId ? undefined : forced.get(slot.id)
+    if (forcedTemplate) {
+      return [{ ...base, chosen: scoreCandidate({ template: forcedTemplate, trimmed: [] }, state, ctx), ranked }]
+    }
+
+    const pinnedTemplate = slot.pinnedTemplateId ? templates.find((t) => t.id === slot.pinnedTemplateId) : undefined
+    if (pinnedTemplate) {
+      const fitted = fitToMinutes(pinnedTemplate, exercises, slot.maxMinutes, settings.durationFactor)
+      const chosen = scoreCandidate(fitted ?? { template: pinnedTemplate, trimmed: [] }, state, { ...ctx, location: pinnedTemplate.location })
+      const notes: string[] = []
+      if (!fitted) notes.push(`dauert ca. ${chosen.minutes} Min., der Termin hat ${slot.maxMinutes}`)
+      if (pinnedTemplate.location !== slot.location) notes.push('ist für den anderen Ort gedacht')
+      return [{ ...base, chosen, ranked, pinned: true, note: notes.length ? `Selbst gewählt: ${notes.join(' und ')}.` : undefined }]
+    }
+
+    const isGenerated = (r: Scored) => r.template.source === 'generated'
+    const fromTemplates = ranked.filter((r) => !isGenerated(r))
+    const useful = fromTemplates.filter((r) => r.gains.length > 0)
+    let choices = useful.slice(0, BRANCH)
+    if (choices.length === 0) {
+      const generated = ranked.find((r) => isGenerated(r) && r.gains.length > 0)
+      choices = generated ? [generated] : fromTemplates.slice(0, 1)
+    }
+    if (choices.length === 0) return [{ ...base, note: `In ${slot.maxMinutes} Minuten passt hier kein Workout.` }]
+    return choices.map((chosen) => ({ ...base, chosen, ranked }))
+  }
+
+  function weekObjective(node: Node, weekStart: Date): number {
+    const end = addDays(weekStart, 7)
+    const logs = allLogs(node)
+    const volume = loggedVolume(logs, exercises, targets, weekStart, end)
+    const from = weekStart.toISOString()
+    const to = end.toISOString()
+    const days = new Map<string, Set<string>>()
+    for (const l of logs) {
+      if (l.isDeload || l.loggedAt < from || l.loggedAt >= to) continue
+      const ex = exercises.get(l.exerciseId)
+      if (!ex) continue
+      for (const t of targets) {
+        if (groupWeight(ex, t.muscles) <= 0) continue
+        if (!days.has(t.id)) days.set(t.id, new Set())
+        days.get(t.id)!.add(dayKey(new Date(l.loggedAt)))
+      }
+    }
+    let score = 0
+    for (const t of targets) {
+      const sets = volume.groups[t.id] ?? 0
+      score -= (Math.max(0, t.targetMin - sets) / Math.max(1, t.targetMin)) * W_WEEK.shortfall
+      if (sets < t.minimum) score -= W_WEEK.belowMinimum
+      if ((days.get(t.id)?.size ?? 0) >= 2) score += W_WEEK.twicePerWeek
+    }
+    return score
+  }
+
+  let beam: Node[] = [
+    {
+      synthetic: [],
+      steps: [],
+      score: 0,
+      lastTemplateIds: [...input.sessions].sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)).map((s) => s.templateId),
+    },
+  ]
+  open.forEach((slot, i) => {
+    const at = slot.start < now ? now : slot.start
+    const next: Node[] = []
+    for (const node of beam) {
+      for (const step of expand(node, slot, at)) {
+        const t = step.chosen?.template
+        next.push({
+          synthetic: t ? node.synthetic.concat(syntheticLogs(slot, at, t)) : node.synthetic,
+          steps: [...node.steps, step],
+          score:
+            node.score +
+            (step.chosen?.score ?? 0) -
+            (t && t.source !== 'generated' && node.steps.some((s) => s.chosen?.template.id === t.id && weekKey(s.slot.start) === weekKey(slot.start))
+              ? W_WEEK.repeatInWeek
+              : 0),
+          lastTemplateIds: t ? [t.source === 'generated' ? undefined : t.id, ...node.lastTemplateIds] : node.lastTemplateIds,
+        })
+      }
+    }
+    const following = open[i + 1]
+    if (!following || weekKey(following.start) !== weekKey(slot.start)) {
+      const weekStart = weekStartOf(slot.start)
+      for (const node of next) node.score += weekObjective(node, weekStart)
+    }
+    beam = next.sort((a, b) => b.score - a.score).slice(0, BEAM_WIDTH)
+  })
+
+  const best = beam[0]
+  const assignments: Assignment[] = best.steps.map((s) => ({
+    slot: s.slot,
+    option: s.chosen ? { ...s.chosen, reason: reasonFor(s.chosen, s.state, s.at) } : undefined,
+    pinned: s.pinned,
+    alternatives: s.ranked
+      .filter((r) => r.template.id !== s.chosen?.template.id)
+      .slice(0, 6)
+      .map((r) => ({ ...r, reason: reasonFor(r, s.state, s.at) })),
+    note: s.note,
+  }))
+
+  const weeks: WeekSummary[] = [...new Set(input.slots.map((s) => weekKey(s.start)))].sort().map((key) => {
+    const weekStart = startOfDay(new Date(`${key}T00:00:00`))
+    const volume = loggedVolume(allLogs(best), exercises, targets, weekStart, addDays(weekStart, 7))
+    const mine = assignments.filter((a) => weekKey(a.slot.start) === key)
+    return { weekStart: key, volume, warnings: weekWarnings(key, mine, volume, input, gymWeeks.has(key)) }
+  })
+
+  return { assignments, weeks }
+}
+
+/**
+ * Eine unberührte Woche, deren Termine genau zur Standardwoche passen, bekommt den Standardplan,
+ * unabhängig davon, wie die Woche davor lief. Erst wenn Termine fehlen, dazukommen, abgesagt
+ * oder schon trainiert sind, verteilt der Planer frei.
+ */
+function standardWeeks(input: PlanInput, trainedDays: Set<string>): Map<string, WorkoutTemplate> {
+  const forced = new Map<string, WorkoutTemplate>()
+  const standard = input.templates.filter((t) => t.isStandard && t.preferredSlot)
+  if (standard.length === 0) return forced
+  const byWeek = new Map<string, PlanSlot[]>()
+  for (const s of input.slots) byWeek.set(weekKey(s.start), [...(byWeek.get(weekKey(s.start)) ?? []), s])
+  for (const [key, slots] of byWeek) {
+    if (slots.length !== standard.length || slots.some((s) => !s.open || s.start < input.now)) continue
+    const weekStart = new Date(`${key}T00:00:00`)
+    if ([0, 1, 2, 3, 4, 5, 6].some((d) => trainedDays.has(dayKey(addDays(weekStart, d))))) continue
+    const pairs: [PlanSlot, WorkoutTemplate][] = []
+    for (const t of standard) {
+      const slot = slots.find((s) => isoWeekday(s.start) === t.preferredSlot!.weekday && s.location === t.location && !pairs.some(([p]) => p === s))
+      const fitted = slot && fitToMinutes(t, input.exercises, slot.maxMinutes, input.settings.durationFactor)
+      if (!slot || !fitted || fitted.trimmed.length > 0) break
+      pairs.push([slot, t])
+    }
+    if (pairs.length === standard.length) for (const [slot, t] of pairs) forced.set(slot.id, t)
+  }
+  return forced
+}
+
+function weekWarnings(key: string, assignments: Assignment[], volume: VolumeCount, input: PlanInput, hasGym: boolean): string[] {
+  const warnings: string[] = []
+  const slotsInWeek = input.slots.filter((s) => weekKey(s.start) === key)
+  const anyOpen = slotsInWeek.some((s) => s.open)
+  if (!hasGym && slotsInWeek.length > 0) {
+    warnings.push(
+      assignments.some((a) => a.option?.template.id === LEGS_FALLBACK_TEMPLATE_ID)
+        ? 'Kein Gym-Termin: Die Beine werden mit „Beine Home" nur gehalten, nicht aufgebaut.'
+        : 'Kein Gym-Termin: Die Beine kommen diese Woche zu kurz.',
+    )
+  }
+  for (const a of assignments) {
+    if (a.note) warnings.push(`${formatDayTime(a.slot.start)}: ${a.note}`)
+    if (a.option && a.option.blocked.length > 0) {
+      const muscles = [...new Set(a.option.blocked.map((b) => MUSCLE_SHORT[b.muscle]))].join(', ')
+      warnings.push(`${formatDayTime(a.slot.start)}: ${muscles} noch nicht erholt vom Training davor.`)
+    }
+  }
+  if (anyOpen || slotsInWeek.length === 0) {
+    const fmt = (n: number) => (Math.round(n * 10) / 10).toString().replace('.', ',')
+    const under = input.targets.filter((t) => (volume.groups[t.id] ?? 0) < t.targetMin)
+    if (under.length > 0) {
+      const count = slotsInWeek.filter((s) => s.open).length + new Set(input.sessions.filter((s) => weekKey(new Date(s.startedAt)) === key).map((s) => dayKey(new Date(s.startedAt)))).size
+      const list = under.map((t) => `${t.label} (${fmt(volume.groups[t.id] ?? 0)} von ${t.targetMin})`).join(', ')
+      warnings.push(`Mit ${count} ${count === 1 ? 'Termin' : 'Terminen'} bleiben unter Ziel: ${list}.`)
+    }
+  }
+  return warnings
+}
+
+export type SlotStatus = 'open' | 'done' | 'skipped' | 'missed'
+
+/** Stand eines Termins, abgeleitet aus Trainings und Absagen: nichts davon wird doppelt gespeichert. */
+export function slotStatus(
+  slot: { id: string; start: Date },
+  sessions: Pick<Session, 'startedAt'>[],
+  skips: Pick<SkipEvent, 'date' | 'slotId'>[],
+  now: Date,
+): SlotStatus {
+  const day = dayKey(slot.start)
+  if (sessions.some((s) => dayKey(new Date(s.startedAt)) === day)) return 'done'
+  if (skips.some((s) => s.slotId === slot.id || (!s.slotId && dayKey(new Date(s.date)) === day))) return 'skipped'
+  if (slot.start < startOfDay(now)) return 'missed'
+  return 'open'
+}

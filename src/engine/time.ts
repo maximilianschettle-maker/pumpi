@@ -44,3 +44,21 @@ const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
 export function formatDayTime(d: Date): string {
   return `${WEEKDAYS[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
+
+/** Montag 00:00 der Woche, in der `d` liegt. */
+export function weekStartOf(d: Date): Date {
+  return addDays(startOfDay(d), 1 - isoWeekday(d))
+}
+
+/** Zeitpunkt eines Termins: Wochentag (1 = Montag) und 'HH:MM' in der Woche ab `weekStart`. */
+export function slotDate(weekStart: Date, weekday: number, time: string): Date {
+  const [h, m] = time.split(':').map(Number)
+  const d = addDays(weekStart, weekday - 1)
+  d.setHours(h || 0, m || 0, 0, 0)
+  return d
+}
+
+/** 'HH:MM' */
+export function timeOf(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}

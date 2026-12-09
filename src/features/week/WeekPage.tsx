@@ -1,0 +1,382 @@
+import { Check, ChevronRight, Pin, Plus, X } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useExerciseMap, useNow, useTargets } from '../../db/hooks.ts'
+import { db } from '../../db/schema.ts'
+import { startSession } from '../../db/sessions.ts'
+import { addSlot, cancelSlot, deleteSlot, pinSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from '../../db/week.ts'
+import { addDays, dayKey, isoWeekday, slotDate, timeOf } from '../../engine/time.ts'
+import type { Location } from '../../types.ts'
+import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL, WEEKDAY_SHORT, formatSets } from '../../ui/labels.ts'
+import VolumeBars from '../../ui/VolumeBars.tsx'
+import { useWeekPlan, type WeekSlot } from './useWeekPlan.ts'
+
+const MINUTE_CHOICES = [15, 20, 25, 30, 40, 45, 50, 60, 75, 90]
+const dateText = (d: Date) => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })
+
+interface FormState {
+  weekday: number
+  time: string
+  location: Location
+  minutes: number
+}
+
+function SlotForm({ value, onChange }: { value: FormState; onChange: (v: FormState) => void }) {
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        <select aria-label="Wochentag" className="feld" value={value.weekday} onChange={(e) => onChange({ ...value, weekday: Number(e.target.value) })}>
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+            <option key={d} value={d}>
+              {['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][d - 1]}
+            </option>
+          ))}
+        </select>
+        <input aria-label="Uhrzeit" type="time" className="feld" value={value.time} onChange={(e) => onChange({ ...value, time: e.target.value || value.time })} />
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="flex rounded-xl bg-hoch p-1" role="group" aria-label="Ort">
+          {(['gym', 'home'] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              aria-pressed={value.location === l}
+              onClick={() => onChange({ ...value, location: l })}
+              className={`min-h-10 flex-1 rounded-lg text-sm font-semibold ${value.location === l ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+            >
+              {LOCATION_LABEL[l]}
+            </button>
+          ))}
+        </div>
+        <select aria-label="Dauer" className="feld" value={value.minutes} onChange={(e) => onChange({ ...value, minutes: Number(e.target.value) })}>
+          {[...new Set([...MINUTE_CHOICES, value.minutes])]
+            .sort((a, b) => a - b)
+            .map((m) => (
+              <option key={m} value={m}>
+                max. {m} Min.
+              </option>
+            ))}
+        </select>
+      </div>
+    </div>
+  )
+}
+
+function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-0 z-30 flex flex-col justify-end bg-black/60" role="dialog" aria-modal="true" aria-label={title}>
+      <div className="mx-auto flex max-h-[88%] w-full max-w-xl flex-col rounded-t-2xl border-t border-rand bg-grund">
+        <div className="flex items-center justify-between px-4 pt-3">
+          <div className="font-semibold">{title}</div>
+          <button type="button" onClick={onClose} aria-label="Schließen" className="flex h-11 w-11 items-center justify-center text-gedimmt">
+            <X size={22} aria-hidden />
+          </button>
+        </div>
+        <div className="space-y-5 overflow-y-auto px-4 pb-6">{children}</div>
+      </div>
+    </div>
+  )
+}
+
+function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date; onClose: () => void }) {
+  const { slot, assignment, status } = row
+  const [form, setForm] = useState<FormState>({ weekday: isoWeekday(row.start), time: timeOf(row.start), location: slot.location, minutes: slot.maxMinutes })
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const changed = form.weekday !== isoWeekday(row.start) || form.time !== timeOf(row.start) || form.location !== slot.location || form.minutes !== slot.maxMinutes
+  const choices = (assignment?.alternatives ?? []).filter((o) => o.template.source !== 'generated')
+
+  return (
+    <Sheet title={`${WEEKDAY_SHORT[isoWeekday(row.start)]} ${dateText(row.start)} · ${timeOf(row.start)}`} onClose={onClose}>
+      {status === 'open' && assignment && (
+        <section className="space-y-2">
+          <h3 className="ueberschrift">Workout</h3>
+          {slot.assignedTemplateId && (
+            <button type="button" className="taste w-full" onClick={() => void pinSlot(db, slot.id, undefined).then(onClose)}>
+              Wieder automatisch planen
+            </button>
+          )}
+          {assignment.option && (
+            <div className="karte border-akzent px-4 py-3">
+              <div className="text-xs text-akzent">{assignment.pinned ? 'Selbst gewählt' : 'Geplant'}</div>
+              <div className="font-semibold">{assignment.option.template.name}</div>
+              <div className="text-xs text-gedimmt">{assignment.option.reason}</div>
+            </div>
+          )}
+          {choices.length > 0 && <p className="text-xs text-gedimmt">Stattdessen festlegen:</p>}
+          {choices.map((o) => (
+            <button
+              key={o.template.id}
+              type="button"
+              className="karte flex w-full items-center gap-3 px-4 py-3 text-left active:opacity-70"
+              onClick={() => void pinSlot(db, slot.id, o.template.id).then(onClose)}
+            >
+              <div className="min-w-0 flex-1">
+                <div className="font-medium">
+                  {o.template.name}
+                  {o.trimmed.length > 0 && <span className="font-normal text-gedimmt"> (gekürzt)</span>}
+                </div>
+                <div className="text-xs text-gedimmt">
+                  ca. {o.minutes} Min.
+                  {o.gains.length > 0 && ` · ${o.gains.slice(0, 3).map((g) => `${g.target.label} +${formatSets(o.added[g.target.id])}`).join(', ')}`}
+                  {o.blocked.length > 0 && ' · nicht alles erholt'}
+                </div>
+              </div>
+              <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+            </button>
+          ))}
+        </section>
+      )}
+
+      {status === 'open' && (
+        <section className="space-y-2">
+          <h3 className="ueberschrift">Termin absagen</h3>
+          <div className="flex flex-wrap gap-2">
+            {SKIP_REASONS.map(([reason, label]) => (
+              <button key={reason} type="button" className="taste" onClick={() => void cancelSlot(db, slot, reason, assignment?.option?.template.id).then(onClose)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs text-gedimmt">Die übrigen Termine der Woche werden danach neu belegt.</p>
+        </section>
+      )}
+
+      {status === 'skipped' && (
+        <button type="button" className="taste w-full" onClick={() => void uncancelSlot(db, slot).then(onClose)}>
+          Absage zurücknehmen
+        </button>
+      )}
+
+      {(status === 'open' || status === 'skipped') && (
+        <section className="space-y-2">
+          <h3 className="ueberschrift">Termin ändern</h3>
+          <SlotForm value={form} onChange={setForm} />
+          <button
+            type="button"
+            className="taste-akzent w-full"
+            disabled={!changed}
+            onClick={() => void updateSlot(db, slot, { start: slotDate(weekStart, form.weekday, form.time), location: form.location, maxMinutes: form.minutes }).then(onClose)}
+          >
+            Speichern
+          </button>
+        </section>
+      )}
+
+      {confirmDelete ? (
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="taste-gefahr" onClick={() => void deleteSlot(db, slot.id).then(onClose)}>
+            Löschen
+          </button>
+          <button type="button" className="taste" onClick={() => setConfirmDelete(false)}>
+            Behalten
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="taste w-full text-gedimmt" onClick={() => setConfirmDelete(true)}>
+          Termin löschen
+        </button>
+      )}
+    </Sheet>
+  )
+}
+
+function SlotCard({
+  row,
+  labels,
+  today,
+  onOpen,
+  onStart,
+}: {
+  row: WeekSlot
+  labels: Map<string, string>
+  today: boolean
+  onOpen: () => void
+  onStart: () => void
+}) {
+  const { slot, status, assignment } = row
+  const option = assignment?.option
+  const head = (
+    <div className="flex items-baseline gap-2 text-xs text-gedimmt">
+      <span className={`text-sm font-semibold ${today ? 'text-akzent' : 'text-schrift'}`}>
+        {WEEKDAY_SHORT[isoWeekday(row.start)]} {dateText(row.start)}
+      </span>
+      <span>
+        {timeOf(row.start)} · {LOCATION_LABEL[slot.location]} · {slot.maxMinutes} Min.
+      </span>
+    </div>
+  )
+  return (
+    <li className={`karte ${status === 'open' ? '' : 'opacity-70'} ${today && status === 'open' ? 'border-akzent' : ''}`}>
+      <button type="button" onClick={onOpen} className="block w-full px-4 py-3 text-left active:opacity-70" aria-label={`Termin ${WEEKDAY_SHORT[isoWeekday(row.start)]} ${timeOf(row.start)} bearbeiten`}>
+        {head}
+        {status === 'done' && (
+          <div className="mt-1 flex items-center gap-1.5 text-sm text-gruen">
+            <Check size={16} aria-hidden /> {row.session?.templateName ?? 'Freies Workout'}
+          </div>
+        )}
+        {status === 'skipped' && <div className="mt-1 text-sm text-gedimmt">Abgesagt{row.skip ? ` (${SKIP_REASON_LABEL[row.skip.reason]})` : ''}</div>}
+        {status === 'missed' && <div className="mt-1 text-sm text-gedimmt">Nicht trainiert</div>}
+        {status === 'open' && option && (
+          <>
+            <div className="mt-1 flex items-center gap-1.5 font-semibold">
+              {assignment.pinned && <Pin size={14} className="shrink-0 text-akzent" aria-label="Selbst gewählt" />}
+              {option.template.name}
+              {option.trimmed.length > 0 && <span className="font-normal text-gedimmt">(gekürzt)</span>}
+            </div>
+            <div className="mt-0.5 text-xs text-gedimmt">
+              ca. {option.minutes} Min. · {option.template.exercises.length} Übungen
+            </div>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {Object.entries(option.added)
+                .filter(([, sets]) => sets > 0)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 5)
+                .map(([id, sets]) => (
+                  <span key={id} className="chip">
+                    {labels.get(id) ?? id} +{formatSets(sets)}
+                  </span>
+                ))}
+            </div>
+          </>
+        )}
+        {status === 'open' && !option && <div className="mt-1 text-sm text-gedimmt">{assignment?.note ?? 'Frei'}</div>}
+      </button>
+      {today && status === 'open' && option && (
+        <div className="border-t border-rand p-3">
+          <button type="button" className="taste-akzent w-full" onClick={onStart}>
+            Jetzt starten
+          </button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+export default function WeekPage() {
+  const now = useNow()
+  const navigate = useNavigate()
+  const data = useWeekPlan(now)
+  const targets = useTargets()
+  const exercises = useExerciseMap()
+  const [which, setWhich] = useState<'this' | 'next'>('this')
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [adding, setAdding] = useState<FormState | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  if (!data || !targets || !exercises) return null
+
+  const weekStart = which === 'this' ? data.thisWeek : data.nextWeek
+  const key = dayKey(weekStart)
+  const rows = data.slots.filter((r) => r.slot.weekStart === key)
+  const summary = data.plan.weeks.find((w) => w.weekStart === key)
+  const openRow = rows.find((r) => r.slot.id === openId)
+  const today = dayKey(now)
+  const labelById = new Map(targets.map((t) => [t.id, t.label]))
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Woche</h1>
+        <div className="mt-3 flex rounded-xl bg-hoch p-1" role="group" aria-label="Woche wählen">
+          {(
+            [
+              ['this', 'Diese Woche', data.thisWeek],
+              ['next', 'Nächste Woche', data.nextWeek],
+            ] as const
+          ).map(([id, label, start]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={which === id}
+              onClick={() => setWhich(id)}
+              className={`min-h-11 flex-1 rounded-lg text-sm font-semibold ${which === id ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+            >
+              {label}
+              <span className="block text-[11px] font-normal">
+                {dateText(start)} – {dateText(addDays(start, 6))}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {summary && summary.warnings.length > 0 && (
+        <ul className="karte space-y-2 border-gelb/40 bg-gelb/10 p-4 text-sm">
+          {summary.warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
+
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Termine</h2>
+        {rows.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Keine Termine in dieser Woche.</p>}
+        <ul className="space-y-2">
+          {rows.map((r) => (
+            <SlotCard
+              key={r.slot.id}
+              row={r}
+              labels={labelById}
+              today={dayKey(r.start) === today}
+              onOpen={() => setOpenId(r.slot.id)}
+              onStart={async () => {
+                const session = await startSession(db, r.assignment!.option!.template, exercises)
+                navigate(`/training/${session.id}`)
+              }}
+            />
+          ))}
+        </ul>
+        <button type="button" className="taste w-full" onClick={() => setAdding({ weekday: 6, time: '10:00', location: 'gym', minutes: 40 })}>
+          <Plus size={18} aria-hidden /> Termin hinzufügen
+        </button>
+      </section>
+
+      {summary && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Volumen am Ende der Woche</h2>
+          <div className="karte p-4">
+            <VolumeBars targets={targets} groups={summary.volume.groups} />
+            <p className="mt-4 text-xs text-gedimmt">Geloggte Sätze dieser Woche plus das, was die offenen Termine bringen.</p>
+          </div>
+        </section>
+      )}
+
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Standardwoche</h2>
+        <button
+          type="button"
+          className="taste w-full"
+          onClick={() =>
+            void saveWeekAsDefault(db, weekStart).then(() => {
+              setSaved(true)
+              setTimeout(() => setSaved(false), 2500)
+            })
+          }
+        >
+          {saved ? 'Gespeichert' : 'Diese Termine als Standardwoche speichern'}
+        </button>
+        <button type="button" className="taste w-full text-gedimmt" onClick={() => void resetWeek(db, weekStart)}>
+          Auf Standardwoche zurücksetzen
+        </button>
+        <p className="text-xs text-gedimmt">Neue Wochen starten mit der Standardwoche. Vergangene Tage bleiben beim Zurücksetzen unverändert.</p>
+      </section>
+
+      {openRow && <SlotSheet key={openRow.slot.id} row={openRow} weekStart={weekStart} onClose={() => setOpenId(null)} />}
+
+      {adding && (
+        <Sheet title="Termin hinzufügen" onClose={() => setAdding(null)}>
+          <SlotForm value={adding} onChange={setAdding} />
+          <button
+            type="button"
+            className="taste-akzent w-full"
+            onClick={() =>
+              void addSlot(db, weekStart, { start: slotDate(weekStart, adding.weekday, adding.time), location: adding.location, maxMinutes: adding.minutes }).then(() => setAdding(null))
+            }
+          >
+            Hinzufügen
+          </button>
+        </Sheet>
+      )}
+    </div>
+  )
+}

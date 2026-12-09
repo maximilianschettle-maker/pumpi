@@ -7,23 +7,14 @@ import { db } from '../../db/schema.ts'
 import { skipToday, startFreeSession, startSession, unskipToday } from '../../db/sessions.ts'
 import { backupDue, sessionMinutes } from '../../engine/sessionStats.ts'
 import { blockProgress, suggest, type Option } from '../../engine/suggest.ts'
-import { dayKey, isoWeekday } from '../../engine/time.ts'
-import type { Exercise, Location, SkipReason } from '../../types.ts'
-import { LOCATION_LABEL, formatSets, setsLabel } from '../../ui/labels.ts'
+import { dayKey } from '../../engine/time.ts'
+import type { Exercise, Location } from '../../types.ts'
+import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL as REASON_LABEL, formatSets, setsLabel } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
+import { useWeekPlan } from '../week/useWeekPlan.ts'
 
 const MINUTE_CHOICES = [15, 20, 30, 40, 60]
 
-const SKIP_REASONS: [SkipReason, string][] = [
-  ['zeit', 'Zeit'],
-  ['muede', 'Müde'],
-  ['krank', 'Krank'],
-  ['arbeit', 'Arbeit'],
-  ['unterwegs', 'Unterwegs'],
-  ['keine_lust', 'Keine Lust'],
-  ['sonstiges', 'Sonstiges'],
-]
-const REASON_LABEL = Object.fromEntries(SKIP_REASONS) as Record<SkipReason, string>
 
 const CHOICE_KEY = 'pumpi.start'
 
@@ -122,7 +113,7 @@ export default function StartPage() {
   const targets = useTargets()
   const settings = useSettings()
   const history = useHistory(now)
-  const availability = useLiveQuery(() => db.availabilityTemplates.toArray(), [])
+  const week = useWeekPlan(now)
   const setCounts = useLiveQuery(async () => {
     const counts = new Map<string, number>()
     await db.setLogs.each((l) => counts.set(l.sessionId, (counts.get(l.sessionId) ?? 0) + 1))
@@ -134,12 +125,12 @@ export default function StartPage() {
   const [skipOpen, setSkipOpen] = useState(false)
   const [forceTrain, setForceTrain] = useState(false)
 
-  // Vorgabe: der heutige Termin aus der Standard-Verfügbarkeit, sonst Gym mit 40 Minuten
+  // Der heutige Termin aus dem Wochenplan gibt Ort und Zeit vor, sonst Gym mit 40 Minuten
+  const todaysSlot = useMemo(() => week?.slots.find((s) => dayKey(s.start) === today && s.status !== 'missed'), [week, today])
   const choice: Choice = useMemo(() => {
     if (override) return override
-    const slot = (availability ?? []).find((a) => a.isDefault)?.slots.find((s) => s.weekday === isoWeekday(now))
-    return slot ? { location: slot.location, minutes: slot.maxMinutes } : { location: 'gym', minutes: 40 }
-  }, [override, availability, now])
+    return todaysSlot ? { location: todaysSlot.slot.location, minutes: todaysSlot.slot.maxMinutes } : { location: 'gym', minutes: 40 }
+  }, [override, todaysSlot])
 
   const suggestion = useMemo(() => {
     if (!exercises || !templates || !targets || !settings || !history) return undefined
@@ -157,7 +148,14 @@ export default function StartPage() {
     })
   }, [now, choice, exercises, templates, targets, settings, history])
 
-  if (!exercises || !templates || !targets || !settings || !history || !suggestion || !setCounts) return null
+  if (!exercises || !templates || !targets || !settings || !history || !suggestion || !setCounts || !week) return null
+
+  // Passt die Wahl zum heutigen Termin, steht dessen Workout aus dem Wochenplan vorn: Start und Woche sagen dasselbe.
+  const planned =
+    todaysSlot?.status === 'open' && todaysSlot.slot.location === choice.location && todaysSlot.slot.maxMinutes === choice.minutes
+      ? todaysSlot.assignment?.option
+      : undefined
+  const options = planned ? [planned, ...suggestion.options.filter((o) => o.template.id !== planned.template.id)].slice(0, 3) : suggestion.options
 
   const running = history.running
   const past = [...history.sessions].sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)).slice(0, 10)
@@ -287,13 +285,15 @@ export default function StartPage() {
 
               {suggestion.status === 'train' && suggestion.note && <p className="text-sm text-gedimmt">{suggestion.note}</p>}
 
-              {suggestion.options.length === 0 ? (
+              {planned && <p className="text-xs text-gedimmt">Die Empfehlung kommt aus deinem Wochenplan.</p>}
+
+              {options.length === 0 ? (
                 <p className="karte p-4 text-sm text-gedimmt">
                   Für {LOCATION_LABEL[choice.location]} und {choice.minutes} Minuten passt keine Vorlage. Gib mehr Zeit an oder starte
                   ein freies Workout.
                 </p>
               ) : (
-                suggestion.options.map((o, i) => (
+                options.map((o, i) => (
                   <OptionCard key={o.template.id} option={o} exercises={exercises} primary={i === 0} disabled={false} onStart={() => void start(o)} />
                 ))
               )}
@@ -309,7 +309,7 @@ export default function StartPage() {
                           type="button"
                           className="taste"
                           onClick={() => {
-                            void skipToday(db, reason, suggestion.options[0]?.template.id)
+                            void skipToday(db, reason, options[0]?.template.id)
                             setSkipOpen(false)
                           }}
                         >

@@ -200,7 +200,10 @@ export async function skipToday(db: PumpiDB, reason: SkipReason, plannedTemplate
 export async function unskipToday(db: PumpiDB, now = new Date()): Promise<void> {
   const start = new Date(now)
   start.setHours(0, 0, 0, 0)
-  await db.skipEvents.where('date').aboveOrEqual(start.toISOString()).delete()
+  const end = new Date(start)
+  end.setDate(end.getDate() + 1)
+  // nur heute: abgesagte Termine der nächsten Tage bleiben abgesagt
+  await db.skipEvents.where('date').between(start.toISOString(), end.toISOString(), true, false).delete()
 }
 
 /**

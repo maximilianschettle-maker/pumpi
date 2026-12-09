@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Play, Star } from 'lucide-react'
-import { useMemo } from 'react'
+import { ArrowLeft, Pencil, Play, Plus, Star } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { startSession } from '../../db/sessions.ts'
+import { addTemplateExercise, patchTemplateExercise, removeTemplateExercise, replaceTemplateExercise, setTemplatePreference } from '../../db/templates.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
 import { blockedMuscles, lastLoads, type Blocked } from '../../engine/recovery.ts'
 import { GOALS, repMismatches } from '../../engine/goals.ts'
@@ -12,7 +13,9 @@ import { groupBySuperset } from '../../engine/superset.ts'
 import { formatDayTime, windowStart } from '../../engine/time.ts'
 import { loggedVolume, templateVolume } from '../../engine/volume.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
-import type { Exercise, TemplateExercise } from '../../types.ts'
+import type { Exercise, Preference, TemplateExercise } from '../../types.ts'
+import ReplaceSheet from '../session/ReplaceSheet.tsx'
+import Stepper from '../../ui/Stepper.tsx'
 import { LOCATION_LABEL, PREFERENCE_LABEL, slotLabel } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 
@@ -31,6 +34,9 @@ export default function TemplatePage() {
   const now = useNow()
   const history = useHistory(now)
   const running = useLiveQuery(() => db.sessions.where('status').equals('running').first(), [])
+  const [editing, setEditing] = useState(false)
+  // Übung, die ersetzt wird; 'neu' = eine hinzufügen
+  const [picking, setPicking] = useState<string | null>(null)
 
   const volume = useMemo(
     () => (template && exercises && targets ? templateVolume([template], exercises, targets) : undefined),
@@ -107,7 +113,28 @@ export default function TemplatePage() {
       )}
 
       <section className="space-y-2">
-        <h2 className="ueberschrift">Übungen</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="ueberschrift">Übungen</h2>
+          <button type="button" onClick={() => setEditing(!editing)} aria-pressed={editing} className="-mr-2 inline-flex min-h-11 items-center gap-1.5 px-2 text-sm text-akzent">
+            <Pencil size={15} aria-hidden /> {editing ? 'Fertig' : 'Bearbeiten'}
+          </button>
+        </div>
+        {editing && (
+          <label className="karte flex items-center justify-between gap-3 px-4 py-2 text-sm">
+            Wie gern machst du dieses Workout?
+            <select
+              className="feld w-32"
+              value={template.preference}
+              onChange={(e) => void setTemplatePreference(db, template.id, e.target.value as Preference)}
+            >
+              {(Object.keys(PREFERENCE_LABEL) as Preference[]).map((p) => (
+                <option key={p} value={p}>
+                  {PREFERENCE_LABEL[p]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {blocks.map((block, i) => (
           <div key={i} className={`karte overflow-hidden ${block.length > 1 ? 'border-l-4 border-l-akzent' : ''}`}>
             {block.length > 1 && (
@@ -122,6 +149,44 @@ export default function TemplatePage() {
                   return (
                     <li key={j} className="px-4 py-3 text-sm text-rot">
                       Unbekannte Übung: {te.exerciseId}
+                    </li>
+                  )
+                }
+                if (editing) {
+                  return (
+                    <li key={j} className="space-y-2 px-4 py-3">
+                      <div className="font-medium">{ex.name}</div>
+                      <div className="grid grid-cols-3 gap-2 text-xs text-gedimmt">
+                        {(
+                          [
+                            ['sets', 'Sätze'],
+                            ['repMin', te.amrap ? '' : ex.unit === 'seconds' ? 'Sek. von' : 'Wdh von'],
+                            ['repMax', te.amrap ? '' : ex.unit === 'seconds' ? 'Sek. bis' : 'Wdh bis'],
+                          ] as const
+                        ).map(([key, label]) =>
+                          label ? (
+                            <div key={key}>
+                              <div className="mb-1">{label}</div>
+                              <div className="flex">
+                                <Stepper value={te[key]} step={1} label={`${ex.name} ${label}`} onChange={(v) => void patchTemplateExercise(db, template.id, te.exerciseId, { [key]: v })} />
+                              </div>
+                            </div>
+                          ) : null,
+                        )}
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button type="button" className="taste" onClick={() => setPicking(te.exerciseId)}>
+                          Ersetzen
+                        </button>
+                        <button
+                          type="button"
+                          className="taste text-gedimmt"
+                          disabled={template.exercises.length <= 1}
+                          onClick={() => void removeTemplateExercise(db, template.id, te.exerciseId)}
+                        >
+                          Entfernen
+                        </button>
+                      </div>
                     </li>
                   )
                 }
@@ -144,9 +209,28 @@ export default function TemplatePage() {
             </ul>
           </div>
         ))}
-        <p className="flex items-center gap-1 text-xs text-gedimmt">
-          <Star size={12} className="fill-akzent text-akzent" aria-hidden /> Stammübung
-        </p>
+        {editing ? (
+          <button type="button" className="taste w-full" onClick={() => setPicking('neu')}>
+            <Plus size={18} aria-hidden /> Übung hinzufügen
+          </button>
+        ) : (
+          <p className="flex items-center gap-1 text-xs text-gedimmt">
+            <Star size={12} className="fill-akzent text-akzent" aria-hidden /> Stammübung
+          </p>
+        )}
+        {picking && (
+          <ReplaceSheet
+            original={picking === 'neu' ? undefined : exercises.get(picking)}
+            all={[...exercises.values()]}
+            location={template.location}
+            excludeIds={template.exercises.map((te) => te.exerciseId)}
+            onPick={(e) => {
+              void (picking === 'neu' ? addTemplateExercise(db, template.id, e) : replaceTemplateExercise(db, template.id, picking, e))
+              setPicking(null)
+            }}
+            onClose={() => setPicking(null)}
+          />
+        )}
       </section>
 
       {mismatches.length > 0 && (

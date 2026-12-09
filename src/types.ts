@@ -202,4 +202,6 @@ export interface Settings {
   lastBackupAt?: string
   /** gesetzt, sobald die Ziele je Muskelgruppe gewählt oder bewusst beim Standard belassen wurden */
   goalsReviewed?: boolean
+  /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */
+  initializedWeeks?: string[]
 }

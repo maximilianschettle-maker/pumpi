@@ -1,4 +1,4 @@
-import { ClipboardList, Database, Dumbbell, Home } from 'lucide-react'
+import { CalendarDays, ClipboardList, Database, Dumbbell, Home } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { db } from './db/schema.ts'
@@ -10,9 +10,11 @@ import PlanPage from './features/plan/PlanPage.tsx'
 import TemplatePage from './features/plan/TemplatePage.tsx'
 import SessionPage from './features/session/SessionPage.tsx'
 import DataPage from './features/settings/DataPage.tsx'
+import WeekPage from './features/week/WeekPage.tsx'
 
 const TABS = [
   { to: '/', label: 'Start', icon: Home },
+  { to: '/woche', label: 'Woche', icon: CalendarDays },
   { to: '/plan', label: 'Plan', icon: ClipboardList },
   { to: '/uebungen', label: 'Übungen', icon: Dumbbell },
   { to: '/daten', label: 'Daten', icon: Database },
@@ -52,6 +54,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<StartPage />} />
           <Route path="/training/:id" element={<SessionPage />} />
+          <Route path="/woche" element={<WeekPage />} />
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/vorlage/:id" element={<TemplatePage />} />
           <Route path="/ziele" element={<GoalsPage />} />

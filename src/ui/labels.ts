@@ -1,4 +1,4 @@
-import type { Daypart, Equipment, Location, Preference, PreferredSlot } from '../types.ts'
+import type { Daypart, Equipment, Location, Preference, PreferredSlot, SkipReason } from '../types.ts'
 
 export const LOCATION_LABEL: Record<Location, string> = { gym: 'Gym', home: 'Home' }
 
@@ -30,3 +30,14 @@ export function formatSets(n: number): string {
 export function setsLabel(n: number): string {
   return n === 1 ? '1 Satz' : `${n} Sätze`
 }
+
+export const SKIP_REASONS: [SkipReason, string][] = [
+  ['zeit', 'Zeit'],
+  ['muede', 'Müde'],
+  ['krank', 'Krank'],
+  ['arbeit', 'Arbeit'],
+  ['unterwegs', 'Unterwegs'],
+  ['keine_lust', 'Keine Lust'],
+  ['sonstiges', 'Sonstiges'],
+]
+export const SKIP_REASON_LABEL = Object.fromEntries(SKIP_REASONS) as Record<SkipReason, string>
