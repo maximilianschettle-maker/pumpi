@@ -90,7 +90,7 @@ export async function acceptTip(db: PumpiDB, tip: Tip, now = new Date()): Promis
       const from = trainedToday ? addDays(new Date(today), 1) : new Date(today)
       const cancelled = new Set((await db.skipEvents.toArray()).map((s) => s.slotId))
       const slot = (await db.slots.where('start').aboveOrEqual(from.toISOString()).sortBy('start')).find(
-        (s) => s.location === template.location && s.maxMinutes >= minutes && !s.assignedTemplateId && !cancelled.has(s.id),
+        (s) => !s.sport && s.location === template.location && s.maxMinutes >= minutes && !s.assignedTemplateId && !cancelled.has(s.id),
       )
       if (slot) {
         await db.slots.update(slot.id, { assignedTemplateId: template.id })

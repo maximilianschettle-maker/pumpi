@@ -1,13 +1,16 @@
 import { Check, ChevronRight, Pin, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useExerciseMap, useNow, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
+import { logActivity } from '../../db/activity.ts'
+import { useExerciseMap, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
+import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
+import EffortPicker from '../../ui/EffortPicker.tsx'
 import { deloadActive } from '../../engine/block.ts'
 import { db } from '../../db/schema.ts'
 import { backfillSession, startSession } from '../../db/sessions.ts'
 import { addSlot, cancelSlot, deleteSlot, pinSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from '../../db/week.ts'
 import { addDays, dayKey, isoWeekday, slotDate, timeOf } from '../../engine/time.ts'
-import type { Location } from '../../types.ts'
+import type { Location, ProfileEntry, SportId } from '../../types.ts'
 import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL, WEEKDAY_SHORT, formatSets } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 import { useWeekPlan, type WeekSlot } from './useWeekPlan.ts'
@@ -15,7 +18,13 @@ import { useWeekPlan, type WeekSlot } from './useWeekPlan.ts'
 const MINUTE_CHOICES = [15, 20, 25, 30, 40, 45, 50, 60, 75, 90]
 const dateText = (d: Date) => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })
 
+/** Einheiten-Sportarten aus dem Profil: für sie gibt es feste Termine (Kurse). */
+function activityModules(profile: ProfileEntry[] | undefined): SportModule[] {
+  return (profile ?? []).map((p) => MODULE_BY_ID.get(p.sport)).filter((m): m is SportModule => !!m?.activity)
+}
+
 interface FormState {
+  sport: SportId | ''
   weekday: number
   time: string
   location: Location
@@ -23,8 +32,19 @@ interface FormState {
 }
 
 function SlotForm({ value, onChange }: { value: FormState; onChange: (v: FormState) => void }) {
+  const activities = activityModules(useProfile())
   return (
     <div className="space-y-2">
+      {(activities.length > 0 || value.sport) && (
+        <select aria-label="Art des Termins" className="feld" value={value.sport} onChange={(e) => onChange({ ...value, sport: e.target.value as SportId | '' })}>
+          <option value="">Training (die App wählt das Workout)</option>
+          {activities.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name} (fester Termin)
+            </option>
+          ))}
+        </select>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <select aria-label="Wochentag" className="feld" value={value.weekday} onChange={(e) => onChange({ ...value, weekday: Number(e.target.value) })}>
           {[1, 2, 3, 4, 5, 6, 7].map((d) => (
@@ -35,8 +55,8 @@ function SlotForm({ value, onChange }: { value: FormState; onChange: (v: FormSta
         </select>
         <input aria-label="Uhrzeit" type="time" className="feld" value={value.time} onChange={(e) => onChange({ ...value, time: e.target.value || value.time })} />
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="flex rounded-xl bg-hoch p-1" role="group" aria-label="Ort">
+      <div className={`grid gap-2 ${value.sport ? '' : 'grid-cols-2'}`}>
+        <div className={`rounded-xl bg-hoch p-1 ${value.sport ? 'hidden' : 'flex'}`} role="group" aria-label="Ort">
           {(['gym', 'home'] as const).map((l) => (
             <button
               key={l}
@@ -54,7 +74,8 @@ function SlotForm({ value, onChange }: { value: FormState; onChange: (v: FormSta
             .sort((a, b) => a - b)
             .map((m) => (
               <option key={m} value={m}>
-                max. {m} Min.
+                {value.sport ? '' : 'max. '}
+                {m} Min.
               </option>
             ))}
         </select>
@@ -81,15 +102,19 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 
 function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date; onClose: () => void }) {
   const { slot, assignment, status } = row
-  const [form, setForm] = useState<FormState>({ weekday: isoWeekday(row.start), time: timeOf(row.start), location: slot.location, minutes: slot.maxMinutes })
+  const [form, setForm] = useState<FormState>({ sport: slot.sport ?? '', weekday: isoWeekday(row.start), time: timeOf(row.start), location: slot.location, minutes: slot.maxMinutes })
+  const [effort, setEffort] = useState(3)
+  const module = slot.sport ? MODULE_BY_ID.get(slot.sport) : undefined
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const changed = form.weekday !== isoWeekday(row.start) || form.time !== timeOf(row.start) || form.location !== slot.location || form.minutes !== slot.maxMinutes
+  const changed = form.weekday !== isoWeekday(row.start) || form.time !== timeOf(row.start) || form.location !== slot.location || form.minutes !== slot.maxMinutes || form.sport !== (slot.sport ?? '')
   const choices = (assignment?.alternatives ?? []).filter((o) => o.template.source !== 'generated')
   const exercises = useExerciseMap()
   const templates = useTemplates()
   const now = useNow()
   // Vergangener Termin ohne Training: nachtragen. Der Standardplan steht vorn.
-  const canBackfill = status === 'missed' || (status === 'open' && row.start < now)
+  const canBackfill = !slot.sport && (status === 'missed' || (status === 'open' && row.start < now))
+  // eine Einheit lässt sich eintragen, sobald ihr Tag da ist
+  const canLog = !!module && (status === 'missed' || (status === 'open' && dayKey(row.start) <= dayKey(now)))
   const backfillChoices = (templates ?? [])
     .filter((t) => t.location === slot.location && t.source !== 'generated')
     .sort((a, b) => Number(b.isStandard) - Number(a.isStandard) || (a.standardPos ?? 0) - (b.standardPos ?? 0) || a.name.localeCompare(b.name, 'de'))
@@ -150,6 +175,26 @@ function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date
         </section>
       )}
 
+      {module && status === 'done' && (
+        <p className="text-sm text-gruen">
+          {module.name} eingetragen{row.session?.activity ? `: ${row.session.activity.minutes} Min., Anstrengung ${row.session.activity.effort} von 5` : ''}.
+        </p>
+      )}
+      {module && status === 'open' && !canLog && <p className="text-sm text-gedimmt">Fester Termin. Am Tag selbst kannst du ihn hier als gemacht eintragen.</p>}
+      {canLog && (
+        <section className="space-y-2">
+          <h3 className="ueberschrift">{module.name} eintragen</h3>
+          <EffortPicker value={effort} onChange={setEffort} />
+          <button
+            type="button"
+            className="taste-akzent w-full"
+            onClick={() => void logActivity(db, module.id, { start: row.start, minutes: slot.maxMinutes, effort, slotId: slot.id }).then(onClose)}
+          >
+            {slot.maxMinutes} Min. als gemacht eintragen
+          </button>
+        </section>
+      )}
+
       {canBackfill && exercises && (
         <section className="space-y-2">
           <h3 className="ueberschrift">Training nachtragen</h3>
@@ -181,7 +226,7 @@ function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date
             type="button"
             className="taste-akzent w-full"
             disabled={!changed}
-            onClick={() => void updateSlot(db, slot, { start: slotDate(weekStart, form.weekday, form.time), location: form.location, maxMinutes: form.minutes }).then(onClose)}
+            onClick={() => void updateSlot(db, slot, { start: slotDate(weekStart, form.weekday, form.time), location: form.location, maxMinutes: form.minutes, sport: form.sport || undefined }).then(onClose)}
           >
             Speichern
           </button>
@@ -221,13 +266,14 @@ function SlotCard({
 }) {
   const { slot, status, assignment } = row
   const option = assignment?.option
+  const module = slot.sport ? MODULE_BY_ID.get(slot.sport) : undefined
   const head = (
     <div className="flex items-baseline gap-2 text-xs text-gedimmt">
       <span className={`text-sm font-semibold ${today ? 'text-akzent' : 'text-schrift'}`}>
         {WEEKDAY_SHORT[isoWeekday(row.start)]} {dateText(row.start)}
       </span>
       <span>
-        {timeOf(row.start)} · {LOCATION_LABEL[slot.location]} · {slot.maxMinutes} Min.
+        {timeOf(row.start)} · {module ? 'fester Termin' : LOCATION_LABEL[slot.location]} · {slot.maxMinutes} Min.
       </span>
     </div>
   )
@@ -237,7 +283,7 @@ function SlotCard({
         {head}
         {status === 'done' && (
           <div className="mt-1 flex items-center gap-1.5 text-sm text-gruen">
-            <Check size={16} aria-hidden /> {row.session?.templateName ?? 'Freies Workout'}
+            <Check size={16} aria-hidden /> {row.session?.templateName ?? module?.name ?? 'Freies Workout'}
           </div>
         )}
         {status === 'skipped' && <div className="mt-1 text-sm text-gedimmt">Abgesagt{row.skip ? ` (${SKIP_REASON_LABEL[row.skip.reason]})` : ''}</div>}
@@ -265,7 +311,8 @@ function SlotCard({
             </div>
           </>
         )}
-        {status === 'open' && !option && <div className="mt-1 text-sm text-gedimmt">{assignment?.note ?? 'Frei'}</div>}
+        {status === 'open' && module && <div className="mt-1 font-semibold">{module.name}</div>}
+        {status === 'open' && !module && !option && <div className="mt-1 text-sm text-gedimmt">{assignment?.note ?? 'Frei'}</div>}
       </button>
       {today && status === 'open' && option && (
         <div className="border-t border-rand p-3">
@@ -362,7 +409,7 @@ export default function WeekPage() {
             />
           ))}
         </ul>
-        <button type="button" className="taste w-full" onClick={() => setAdding({ weekday: 6, time: '10:00', location: 'gym', minutes: 40 })}>
+        <button type="button" className="taste w-full" onClick={() => setAdding({ sport: '', weekday: 6, time: '10:00', location: 'gym', minutes: 40 })}>
           <Plus size={18} aria-hidden /> Termin hinzufügen
         </button>
       </section>
@@ -406,7 +453,7 @@ export default function WeekPage() {
             type="button"
             className="taste-akzent w-full"
             onClick={() =>
-              void addSlot(db, weekStart, { start: slotDate(weekStart, adding.weekday, adding.time), location: adding.location, maxMinutes: adding.minutes }).then(() => setAdding(null))
+              void addSlot(db, weekStart, { start: slotDate(weekStart, adding.weekday, adding.time), location: adding.sport ? 'home' : adding.location, maxMinutes: adding.minutes, sport: adding.sport || undefined }).then(() => setAdding(null))
             }
           >
             Hinzufügen

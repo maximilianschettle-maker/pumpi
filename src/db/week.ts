@@ -1,5 +1,5 @@
 import { addDays, dayKey, slotDate, startOfDay, timeOf, isoWeekday } from '../engine/time.ts'
-import type { Location, SkipReason, Slot } from '../types.ts'
+import type { Location, SkipReason, Slot, SportId } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
 
 /** Legt die Termine einer Woche aus der Standard-Verfügbarkeit an, genau einmal je Woche. */
@@ -23,11 +23,14 @@ async function createFromDefault(db: PumpiDB, weekStart: Date, notBefore?: Date)
     location: s.location,
     maxMinutes: s.maxMinutes,
     status: 'planned',
+    ...(s.sport ? { sport: s.sport } : {}),
   }))
   await db.slots.bulkAdd(notBefore ? slots.filter((s) => s.start >= notBefore.toISOString()) : slots)
 }
 
 export interface SlotInput {
+  /** fester Termin einer Einheiten-Sportart; fehlt bei Trainingsterminen */
+  sport?: SportId
   start: Date
   location: Location
   maxMinutes: number
@@ -41,6 +44,7 @@ export async function addSlot(db: PumpiDB, weekStart: Date, input: SlotInput): P
     location: input.location,
     maxMinutes: input.maxMinutes,
     status: 'planned',
+    ...(input.sport ? { sport: input.sport } : {}),
   })
 }
 
@@ -50,7 +54,8 @@ export async function updateSlot(db: PumpiDB, slot: Slot, input: SlotInput): Pro
     start: input.start.toISOString(),
     location: input.location,
     maxMinutes: input.maxMinutes,
-    assignedTemplateId: input.location === slot.location ? slot.assignedTemplateId : undefined,
+    assignedTemplateId: input.location === slot.location && !input.sport ? slot.assignedTemplateId : undefined,
+    sport: input.sport,
   })
 }
 
@@ -84,7 +89,7 @@ export async function saveWeekAsDefault(db: PumpiDB, weekStart: Date): Promise<v
     const template = (await db.availabilityTemplates.toArray()).find((a) => a.isDefault)
     const mapped = slots.map((s) => {
       const d = new Date(s.start)
-      return { weekday: isoWeekday(d), time: timeOf(d), location: s.location, maxMinutes: s.maxMinutes }
+      return { weekday: isoWeekday(d), time: timeOf(d), location: s.location, maxMinutes: s.maxMinutes, ...(s.sport ? { sport: s.sport } : {}) }
     })
     await db.availabilityTemplates.put({ id: template?.id ?? 'standard', name: template?.name ?? 'Standardwoche', isDefault: true, slots: mapped })
   })

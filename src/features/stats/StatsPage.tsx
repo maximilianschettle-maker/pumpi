@@ -49,7 +49,7 @@ export default function StatsPage() {
       sessions.set(l.exerciseId, set.add(l.sessionId))
     }
     return [...sessions.entries()]
-      .filter(([id]) => exercises.has(id))
+      .filter(([id]) => exercises.has(id) && !exercises.get(id)!.hidden)
       .sort((a, b) => b[1].size - a[1].size || exercises.get(a[0])!.name.localeCompare(exercises.get(b[0])!.name, 'de'))
       .map(([id, s]) => ({ exercise: exercises.get(id)!, sessions: s.size }))
   }, [data, exercises])

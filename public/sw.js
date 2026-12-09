@@ -1,6 +1,6 @@
 // Pumpi Service Worker: App-Shell und Assets offline. Alle Trainingsdaten liegen in IndexedDB,
 // hier wird nur der Programmcode gecacht.
-const VERSION = 'pumpi-v9'
+const VERSION = 'pumpi-v10'
 const SHELL = ['./', './manifest.webmanifest']
 
 // Beim Installieren die Startseite laden und alle dort verlinkten Dateien (Skript, Styles, Icons)

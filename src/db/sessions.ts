@@ -257,7 +257,7 @@ export async function updateDurationFactor(db: PumpiDB): Promise<void> {
   const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
   const samples = []
   for (const s of recent) {
-    if (s.backfilled) continue
+    if (s.backfilled || s.activity) continue
     const logs = await db.setLogs.where('sessionId').equals(s.id).toArray()
     const estimatedMinutes = logs.reduce((sum, l) => sum + (exercises.get(l.exerciseId)?.minutesPerSet ?? 0), 0)
     samples.push({ actualMinutes: sessionMinutes(s), estimatedMinutes })

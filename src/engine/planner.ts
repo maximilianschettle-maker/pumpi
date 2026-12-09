@@ -310,13 +310,15 @@ export type SlotStatus = 'open' | 'done' | 'skipped' | 'missed'
 
 /** Stand eines Termins, abgeleitet aus Trainings und Absagen: nichts davon wird doppelt gespeichert. */
 export function slotStatus(
-  slot: { id: string; start: Date },
-  sessions: Pick<Session, 'startedAt'>[],
+  slot: { id: string; start: Date; sport?: string },
+  sessions: Pick<Session, 'startedAt' | 'sport' | 'activity'>[],
   skips: Pick<SkipEvent, 'date' | 'slotId'>[],
   now: Date,
 ): SlotStatus {
   const day = dayKey(slot.start)
-  if (sessions.some((s) => dayKey(new Date(s.startedAt)) === day)) return 'done'
+  // ein Kurs-Termin ist durch eine Einheit derselben Sportart erledigt, ein Trainingstermin durch ein Krafttraining
+  const counts = (s: Pick<Session, 'sport' | 'activity'>) => (slot.sport ? s.sport === slot.sport : !s.activity)
+  if (sessions.some((s) => counts(s) && dayKey(new Date(s.startedAt)) === day)) return 'done'
   if (skips.some((s) => s.slotId === slot.id || (!s.slotId && dayKey(new Date(s.date)) === day))) return 'skipped'
   if (slot.start < startOfDay(now)) return 'missed'
   return 'open'

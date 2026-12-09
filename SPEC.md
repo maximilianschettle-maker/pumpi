@@ -359,4 +359,8 @@ Jede Sportart ist ein Modul in `src/sports/`. Ein Modul bringt alles mit, was es
 - **Der Kern kennt keine Sportart.** Er fragt nur `activeTemplates` und `exerciseActive` (`src/sports/profile.ts`). Ein neues Modul ist eine Datei plus ein Eintrag in `src/sports/index.ts`.
 - **Ein Modul sagt selbst, wie es in den Plan greift** (Calisthenics: „zur Auswahl" oder „statt der Home-Workouts").
 
-Stand: Kraftsport und Calisthenics sind Module, Profil unter Daten → Profil. Stretching, Pole Dance und Tanzen folgen in den Schritten 2 und 3; für sie braucht der Kern zwei Erweiterungen (Einheiten ohne Sätze loggen, Ziele in Minuten bzw. Einheiten).
+Stand 10.12.2026: Kraftsport, Calisthenics, Pole Dance und Tanzen sind Module, Profil unter Daten → Profil.
+
+- **Einheiten (Pole Dance, Tanzen):** eintragen mit Dauer und Anstrengung 1–5 (Startseite oder fester Termin in der Woche). Jedes Modul hat eine versteckte Belastungs-Übung mit Muskelprofil; die Einheit wird als geschätzte Sätze dieser Übung gespeichert (Satz-Äquivalente je Stunde × Anstrengung ÷ 3). Dadurch rechnen Volumen, Erholung, Heatmap und Planer sie ohne Sonderfall mit. Einheiten zählen nicht für Block und Progression und sperren keinen Trainingstermin.
+- **Feste Termine:** Ein Termin kann einer Einheiten-Sportart gehören (Kurs). Der Planer belegt ihn nicht, rechnet seine Belastung aber voraus.
+- **Noch offen:** Ziel „Einheiten pro Woche", geübte Figuren, Warnung bei Zieh-Training am selben Tag wie Pole, Stretching (Schritt 3), Skill-Stufen (Schritt 4).

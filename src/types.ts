@@ -27,7 +27,7 @@ export type Preference = 'gern' | 'neutral' | 'selten'
 export type Daypart = 'morning' | 'evening'
 
 /** Sportarten-Module. Weitere (Stretching, Pole Dance, Tanzen) sind in SPEC.md Abschnitt 12 beschrieben. */
-export type SportId = 'kraft' | 'calisthenics'
+export type SportId = 'kraft' | 'calisthenics' | 'pole' | 'tanzen'
 
 export interface ProfileEntry {
   sport: SportId
@@ -54,6 +54,8 @@ export interface Exercise {
   source: 'seed' | 'user'
   /** fehlt bei Kraftsport-Übungen aus dem Startbestand und bei eigenen Übungen */
   sports?: SportId[]
+  /** Belastungs-Übung eines Einheiten-Moduls: nie auswählbar */
+  hidden?: boolean
 }
 
 export interface TemplateExercise {
@@ -130,6 +132,10 @@ export interface Session {
   skippedExerciseIds?: string[]
   /** nachträglich eingetragen: die Sätze sind vom letzten Mal übernommen, nicht gemessen */
   backfilled?: boolean
+  /** gesetzt bei Einheiten (Pole Dance, Tanzen); fehlt bei Krafttraining */
+  sport?: SportId
+  /** Einheit ohne Sätze: Dauer in Minuten und Anstrengung 1–5 */
+  activity?: { minutes: number; effort: number }
 }
 
 export interface SetLog {
@@ -150,6 +156,8 @@ export interface SetLog {
 }
 
 export interface AvailabilitySlot {
+  /** fester Termin einer Einheiten-Sportart (Kurs); fehlt bei Trainingsterminen */
+  sport?: SportId
   weekday: number
   /** 'HH:MM' */
   time: string
@@ -173,6 +181,8 @@ export interface Slot {
   location: Location
   maxMinutes: number
   assignedTemplateId?: string
+  /** fester Termin einer Einheiten-Sportart (Kurs); der Planer belegt ihn nicht */
+  sport?: SportId
   status: 'planned' | 'done' | 'skipped'
 }
 

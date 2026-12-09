@@ -166,7 +166,7 @@ function tally<T>(items: T[], id: (t: T) => string): { key: T; count: number }[]
 }
 
 /** Welche Termine fallen aus, wann, wo und warum (SPEC.md Abschnitt 7.4). Betrachtet die letzten `weeks` Wochen. */
-export function skipAnalysis(slots: Slot[], sessions: Pick<Session, 'startedAt'>[], skips: SkipEvent[], now: Date, weeks = 12): SkipAnalysis {
+export function skipAnalysis(slots: Slot[], sessions: Pick<Session, 'startedAt' | 'sport' | 'activity'>[], skips: SkipEvent[], now: Date, weeks = 12): SkipAnalysis {
   const since = addDays(weekStartOf(now), -7 * (weeks - 1)).toISOString()
   const today = startOfDay(now)
   const past = slots.filter((s) => s.start >= since && new Date(s.start) < today)
@@ -179,7 +179,7 @@ export function skipAnalysis(slots: Slot[], sessions: Pick<Session, 'startedAt'>
   const usedSkips = new Set<string>()
   for (const slot of past) {
     const start = new Date(slot.start)
-    const status = slotStatus({ id: slot.id, start }, sessions, skips, now)
+    const status = slotStatus({ id: slot.id, start, sport: slot.sport }, sessions, skips, now)
     if (status !== 'skipped' && status !== 'missed') continue
     failedSlots.push(slot)
     const day = dayKey(start)

@@ -128,6 +128,8 @@ function skipTip(input: TipInput): TipDraft[] {
   const groups = new Map<string, { weekday: number; time: string; location: Slot['location']; total: number; failed: number; reasons: SkipReason[] }>()
   for (const slot of input.slots) {
     const start = new Date(slot.start)
+    // Kurse sind fest: kürzen ergibt dort keinen Sinn
+    if (slot.sport) continue
     if (slot.start < since || start >= weekStartOf(input.now)) continue
     const key = `${isoWeekday(start)}:${daypartOf(start)}:${slot.location}`
     const g = groups.get(key) ?? { weekday: isoWeekday(start), time: timeOf(start), location: slot.location, total: 0, failed: 0, reasons: [] }

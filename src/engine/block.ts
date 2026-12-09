@@ -10,9 +10,9 @@ export function deloadActive(settings: Pick<Settings, 'deloadUntil'> | undefined
   return !!settings?.deloadUntil && now.toISOString() < settings.deloadUntil
 }
 
-/** Für den Block zählen nur beendete Trainings außerhalb der Deload-Woche. */
-export function countsForBlock(s: Pick<Session, 'status' | 'isDeload'>): boolean {
-  return s.status === 'completed' && !s.isDeload
+/** Für den Block zählen nur beendete Krafttrainings außerhalb der Deload-Woche, keine Einheiten wie Pole oder Tanzen. */
+export function countsForBlock(s: Pick<Session, 'status' | 'isDeload' | 'activity'>): boolean {
+  return s.status === 'completed' && !s.isDeload && !s.activity
 }
 
 /**

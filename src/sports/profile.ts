@@ -18,7 +18,8 @@ export function exerciseSports(ex: Pick<Exercise, 'sports' | 'source' | 'equipme
 }
 
 /** Steht die Übung im aktuellen Profil zur Auswahl? Geloggte Sätze zählen unabhängig davon immer. */
-export function exerciseActive(ex: Pick<Exercise, 'sports' | 'source' | 'equipment'>, profile: ProfileEntry[]): boolean {
+export function exerciseActive(ex: Pick<Exercise, 'sports' | 'source' | 'equipment' | 'hidden'>, profile: ProfileEntry[]): boolean {
+  if (ex.hidden) return false
   const sports = exerciseSports(ex)
   return sports === 'alle' || profile.some((p) => sports.includes(p.sport))
 }

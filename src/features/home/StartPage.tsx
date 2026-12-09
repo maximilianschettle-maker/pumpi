@@ -2,7 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, ChevronRight, Lightbulb, Play } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useExerciseMap, useHistory, useNow, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
+import { logActivity } from '../../db/activity.ts'
+import { useExerciseMap, useHistory, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
+import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
+import EffortPicker from '../../ui/EffortPicker.tsx'
+import Stepper from '../../ui/Stepper.tsx'
 import { db } from '../../db/schema.ts'
 import { setDeload, skipToday, startFreeSession, startSession, unskipToday } from '../../db/sessions.ts'
 import { acceptTip, dismissTip, ensureTip } from '../../db/tips.ts'
@@ -133,6 +137,10 @@ export default function StartPage() {
   }, [today, sessionCount])
   const [override, setOverride] = useState<Choice | undefined>(() => storedChoice(today))
   const [skipOpen, setSkipOpen] = useState(false)
+  const profile = useProfile()
+  const activities = (profile ?? []).map((p) => MODULE_BY_ID.get(p.sport)).filter((m): m is SportModule => !!m?.activity)
+  // Einheit, die gerade eingetragen wird
+  const [unit, setUnit] = useState<{ module: SportModule; minutes: number; effort: number; day: string } | null>(null)
   const [volumeView, setVolumeView] = useState<'body' | 'bars'>(() => (localStorage.getItem('pumpi.volumen') === 'bars' ? 'bars' : 'body'))
   const [forceTrain, setForceTrain] = useState(false)
 
@@ -154,7 +162,8 @@ export default function StartPage() {
       targets,
       settings,
       logs: history.logs,
-      sessions: history.sessions,
+      // Einheiten wie Pole oder Tanzen sind kein Workout: sie sperren den Tag nicht
+      sessions: history.sessions.filter((s) => !s.activity),
       skips: history.skips,
     })
   }, [now, choice, exercises, templates, targets, settings, history])
@@ -396,6 +405,51 @@ export default function StartPage() {
         </section>
       )}
 
+      {activities.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Einheit eintragen</h2>
+          {unit ? (
+            <div className="karte space-y-3 border-akzent p-4">
+              <div className="font-semibold">{unit.module.name}</div>
+              <div>
+                <div className="mb-1 text-xs text-gedimmt">Dauer in Minuten</div>
+                <div className="flex">
+                  <Stepper value={unit.minutes} step={15} label="Dauer in Minuten" onChange={(v) => setUnit({ ...unit, minutes: Math.max(5, Math.round(v)) })} />
+                </div>
+              </div>
+              <EffortPicker value={unit.effort} onChange={(effort) => setUnit({ ...unit, effort })} />
+              <input type="date" aria-label="Tag der Einheit" className="feld" max={today} value={unit.day} onChange={(e) => setUnit({ ...unit, day: e.target.value || unit.day })} />
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  className="taste-akzent"
+                  disabled={unit.day > today}
+                  onClick={async () => {
+                    // heute: gerade zu Ende gegangen; an früheren Tagen: abends
+                    const start = unit.day === today ? new Date(now.getTime() - unit.minutes * 60_000) : new Date(`${unit.day}T19:00:00`)
+                    await logActivity(db, unit.module.id, { start, minutes: unit.minutes, effort: unit.effort })
+                    setUnit(null)
+                  }}
+                >
+                  Eintragen
+                </button>
+                <button type="button" className="taste" onClick={() => setUnit(null)}>
+                  Abbrechen
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              {activities.map((m) => (
+                <button key={m.id} type="button" className="taste" onClick={() => setUnit({ module: m, minutes: m.activity!.defaultMinutes, effort: 3, day: today })}>
+                  {m.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="ueberschrift">Volumen, letzte 7 Tage</h2>
@@ -444,7 +498,7 @@ export default function StartPage() {
                     <div className="truncate font-medium">{s.templateName ?? 'Freies Workout'}</div>
                     <div className="mt-0.5 text-xs text-gedimmt">
                       {new Date(s.startedAt).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })} · {sessionMinutes(s)} Min. ·{' '}
-                      {setsLabel(setCounts.get(s.id) ?? 0)}
+                      {s.activity ? `Anstrengung ${s.activity.effort} von 5` : setsLabel(setCounts.get(s.id) ?? 0)}
                       {s.status === 'aborted' && ' · abgebrochen'}
                     </div>
                   </div>
