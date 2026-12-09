@@ -1,0 +1,192 @@
+// Datenmodell der App. Angelehnt an SPEC.md Abschnitt 9, mit den im Plan festgehaltenen Ergänzungen.
+
+export const MUSCLE_IDS = [
+  'brust',
+  'ruecken_lat',
+  'ruecken_oben',
+  'schulter_vorne',
+  'schulter_seite',
+  'schulter_hinten',
+  'bizeps',
+  'trizeps',
+  'unterarme',
+  'quads',
+  'hamstrings',
+  'glutes',
+  'adduktoren',
+  'waden',
+  'unterer_ruecken',
+  'core',
+] as const
+export type MuscleId = (typeof MUSCLE_IDS)[number]
+
+export type Location = 'gym' | 'home'
+export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'vest'
+export type ExerciseType = 'compound' | 'isolation'
+export type Preference = 'gern' | 'neutral' | 'selten'
+export type Daypart = 'morning' | 'evening'
+
+export interface Exercise {
+  id: string
+  name: string
+  primaryMuscles: MuscleId[]
+  secondaryMuscles: MuscleId[]
+  locations: Location[]
+  equipment: Equipment
+  type: ExerciseType
+  repMin: number
+  repMax: number
+  /** Minuten pro Satz inklusive Pause */
+  minutesPerSet: number
+  /** Stammübung: taucht bevorzugt auf, damit Progression messbar bleibt */
+  isStaple: boolean
+  /** 'seconds' bei Halteübungen (Plank, Farmer's Walk) */
+  unit: 'reps' | 'seconds'
+  source: 'seed' | 'user'
+}
+
+export interface TemplateExercise {
+  exerciseId: string
+  sets: number
+  repMin: number
+  repMax: number
+  /** „max": so viele Wiederholungen wie möglich, kein oberes Ende */
+  amrap?: boolean
+  /** Übungen mit gleichem Buchstaben laufen als Supersatz */
+  supersetGroup?: string
+}
+
+export interface PreferredSlot {
+  /** 1 = Montag … 7 = Sonntag */
+  weekday: number
+  daypart: Daypart
+}
+
+export interface WorkoutTemplate {
+  id: string
+  name: string
+  location: Location
+  /** Teil des Standardplans (Position 1–5) */
+  isStandard: boolean
+  standardPos?: number
+  preference: Preference
+  source: 'seed' | 'user' | 'generated'
+  preferredSlot?: PreferredSlot
+  note?: string
+  /** Reihenfolge = Reihenfolge im Workout */
+  exercises: TemplateExercise[]
+}
+
+/** Volumenziel für eine Zielgruppe. Eine Gruppe kann mehrere Muskeln zusammenfassen (Rücken). */
+export interface VolumeTarget {
+  id: string
+  label: string
+  muscles: MuscleId[]
+  targetMin: number
+  targetMax: number
+  minimum: number
+  order: number
+}
+
+export interface PlannedExercise extends TemplateExercise {
+  name: string
+}
+
+export interface Session {
+  id: string
+  templateId?: string
+  templateName?: string
+  isFreeWorkout: boolean
+  slotId?: string
+  blockNo: number
+  isDeload: boolean
+  startedAt: string
+  endedAt?: string
+  location: Location
+  notes?: string
+  status: 'running' | 'completed' | 'aborted'
+  /** Schnappschuss der Vorlage beim Start, damit spätere Änderungen die Historie nicht verändern */
+  plannedExercises: PlannedExercise[]
+  skippedExerciseIds?: string[]
+}
+
+export interface SetLog {
+  id: string
+  sessionId: string
+  exerciseId: string
+  setNumber: number
+  /** Gewicht bzw. Westen-/Zusatzgewicht in kg */
+  weightKg: number
+  /** Wiederholungen, bei unit 'seconds' die Sekunden */
+  reps: number
+  rir?: number
+  substitutedFrom?: string
+  loggedAt: string
+  isDeload?: boolean
+}
+
+export interface AvailabilitySlot {
+  weekday: number
+  /** 'HH:MM' */
+  time: string
+  location: Location
+  maxMinutes: number
+}
+
+export interface AvailabilityTemplate {
+  id: string
+  name: string
+  isDefault: boolean
+  slots: AvailabilitySlot[]
+}
+
+export interface Slot {
+  id: string
+  /** Montag der Woche, 'YYYY-MM-DD' */
+  weekStart: string
+  /** ISO-Zeitpunkt */
+  start: string
+  location: Location
+  maxMinutes: number
+  assignedTemplateId?: string
+  status: 'planned' | 'done' | 'skipped'
+}
+
+export type SkipReason = 'zeit' | 'muede' | 'krank' | 'arbeit' | 'unterwegs' | 'keine_lust' | 'sonstiges'
+
+export interface SkipEvent {
+  id: string
+  date: string
+  slotId?: string
+  plannedTemplateId?: string
+  reason: SkipReason
+  note?: string
+}
+
+export interface Tip {
+  id: string
+  date: string
+  type: string
+  text: string
+  status: 'open' | 'accepted' | 'dismissed'
+}
+
+export interface BodyWeight {
+  id: string
+  date: string
+  kg: number
+}
+
+export interface Settings {
+  id: 'main'
+  seedVersion: number
+  restSeconds: number
+  blockLengthSessions: number
+  legRecoveryHours: number
+  upperRecoveryHours: number
+  /** Deload: 1 Satz bei gleichem Gewicht oder halbes Gewicht */
+  deloadMode: 'oneSet' | 'halfWeight'
+  /** Korrekturfaktor für die geschätzte Dauer, wird später aus echten Trainings gelernt */
+  durationFactor: number
+  lastBackupAt?: string
+}

@@ -1,0 +1,63 @@
+import Dexie, { type EntityTable } from 'dexie'
+import type {
+  AvailabilityTemplate,
+  BodyWeight,
+  Exercise,
+  Session,
+  SetLog,
+  Settings,
+  SkipEvent,
+  Slot,
+  Tip,
+  VolumeTarget,
+  WorkoutTemplate,
+} from '../types.ts'
+
+export class PumpiDB extends Dexie {
+  exercises!: EntityTable<Exercise, 'id'>
+  templates!: EntityTable<WorkoutTemplate, 'id'>
+  targets!: EntityTable<VolumeTarget, 'id'>
+  sessions!: EntityTable<Session, 'id'>
+  setLogs!: EntityTable<SetLog, 'id'>
+  availabilityTemplates!: EntityTable<AvailabilityTemplate, 'id'>
+  slots!: EntityTable<Slot, 'id'>
+  skipEvents!: EntityTable<SkipEvent, 'id'>
+  tips!: EntityTable<Tip, 'id'>
+  bodyWeights!: EntityTable<BodyWeight, 'id'>
+  settings!: EntityTable<Settings, 'id'>
+
+  constructor(name = 'pumpi') {
+    super(name)
+    this.version(1).stores({
+      exercises: 'id',
+      templates: 'id, location',
+      targets: 'id',
+      sessions: 'id, startedAt, templateId, slotId, status',
+      setLogs: 'id, sessionId, exerciseId, loggedAt',
+      availabilityTemplates: 'id',
+      slots: 'id, weekStart, start',
+      skipEvents: 'id, date',
+      tips: 'id, date',
+      bodyWeights: 'id, date',
+      settings: 'id',
+    })
+  }
+}
+
+/** Alle Tabellen in fester Reihenfolge, für Backup und Import. */
+export const TABLE_NAMES = [
+  'exercises',
+  'templates',
+  'targets',
+  'sessions',
+  'setLogs',
+  'availabilityTemplates',
+  'slots',
+  'skipEvents',
+  'tips',
+  'bodyWeights',
+  'settings',
+] as const
+export type TableName = (typeof TABLE_NAMES)[number]
+
+export const db = new PumpiDB()

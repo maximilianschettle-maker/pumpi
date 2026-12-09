@@ -1,0 +1,303 @@
+# Trainings-App: Spezifikation für Claude Code
+
+Arbeitstitel: **Volumen**. Diese Datei als `SPEC.md` und `exercises.seed.json` ins leere Projekt legen und Claude Code starten mit:
+
+> Lies SPEC.md. Baue die App phasenweise (7 Phasen + optionale Phase 8), beginne mit Phase 1. Nach jeder Phase: kurz zusammenfassen, was fertig ist, und auf mein OK warten.
+
+---
+
+## 1. Ziel
+
+Mobile App (installierbar aufs Handy), mit der ich mein Training plane, logge und auswerte:
+
+- Steuert mein Training über **Volumen-Ziele pro Muskelgruppe**, nicht über feste Workouts
+- Schlägt jederzeit vor, **was ich jetzt am sinnvollsten trainiere**, auch wenn ich eins auslasse oder eine Woche wenig Zeit habe
+- Bringt ab und zu **Abwechslung** durch andere Workout-Kombinationen
+- Loggt Sätze schnell im Gym (vorausgefüllt mit letzten Werten)
+- Sagt mir, **wann ich steigern soll**
+- Zeigt, **was ich oft ausfallen lasse** und warum
+
+## 2. Mein Standardplan (Seed-Daten)
+
+Diese 5 Workouts sind der **Standardplan**, also die bevorzugten Vorlagen, aber kein Zwang (siehe Abschnitt 3). 2 Sätze pro Übung, jeder Satz bis 0–1 Wdh. vor Versagen (RIR 0–1).
+
+| Pos. | Ort | Workout | typischer Slot |
+|---|---|---|---|
+| 1 | Gym | Oberkörper komplett (+ Beinbeuger) | Mo morgens |
+| 2 | Home | Ziehen + Bizeps | Di abends |
+| 3 | Gym | Beine + Drücken | Mi morgens |
+| 4 | Home | Drücken + Trizeps (+ Waden) | Do abends |
+| 5 | Gym | Beine + Ziehen | Fr morgens |
+
+Übungen (Format: Name, Sätze×Wdh-Bereich, Superset-Gruppe, Muskelgruppen):
+
+**1 · Gym – Oberkörper komplett**
+- [SS-A] Schulterdrücken 2×6–10 · Schultern, Trizeps
+- [SS-A] Latzug 2×8–12 · Lat, Bizeps
+- [SS-B] Brustpresse/Dips 2×8–12 · Brust, Trizeps
+- [SS-B] Kabelrudern 2×8–12 · Rücken
+- [SS-C] Bizeps-Curls 2×10–15 · Bizeps
+- [SS-C] Trizeps Kabel 2×10–15 · Trizeps
+- [SS-D] Beinbeuger sitzend 2×10–15 · Hamstrings
+- [SS-D] Seitheben 2×12–20 · seitliche Schulter
+
+**2 · Home – Ziehen + Bizeps** (Gewichtsweste)
+- [SS-A] Klimmzüge (Weste) 2×5–10 · Rücken/Lat, Bizeps
+- [SS-A] Hanging Leg Raises 2×8–15 · Core
+- [SS-B] Rudern unter Tisch (Weste) 2×8–15 · Rücken, hintere Schulter
+- [SS-B] Chin-ups 2×max · Bizeps, Lat
+
+**3 · Gym – Beine + Drücken**
+- Kniebeuge 2×5–8 · Quads, Glutes
+- Rumänisches Kreuzheben 2×6–10 · Hamstrings, Glutes
+- [SS-A] Bankdrücken 2×6–10 · Brust, Trizeps, vordere Schulter
+- [SS-A] Beinbeuger 2×10–15 · Hamstrings
+- [SS-B] Schrägbank KH 2×8–12 · Brust, vordere Schulter
+- [SS-B] Seitheben 2×12–20 · seitliche Schulter
+- Beinstrecker 2×12–15 · Quads
+
+**4 · Home – Drücken + Trizeps** (Gewichtsweste)
+- [SS-A] Liegestütze (Weste) 2×8–15 · Brust, Trizeps
+- [SS-A] Pike Push-ups 2×6–12 · Schultern
+- [SS-B] Dips (Weste) 2×6–12 · Brust, Trizeps
+- [SS-B] Diamond-Liegestütze 2×max · Trizeps
+- Einbeiniges Wadenheben (Weste) 2×12–20 · Waden
+
+**5 · Gym – Beine + Ziehen**
+- Beinpresse 2×8–12 · Quads
+- Bulgarian Split Squats 2×8–12 je Bein · Quads, Glutes
+- [SS-A] Hip Thrust 2×8–12 · Glutes
+- [SS-A] Einarmiges KH-Rudern 2×8–12 · Rücken
+- [SS-B] Latzug Untergriff 2×6–10 · Lat, Bizeps
+- [SS-B] Seitheben 2×12–20 · seitliche Schulter
+- Wadenheben 2×10–15 · Waden
+
+**Ziel-Volumen pro Woche** (harte Sätze, rollierend über 7 Tage), in der App editierbar:
+
+| Muskelgruppe | Ziel | Minimum |
+|---|---|---|
+| Rücken (Lat + oberer Rücken) | 12–14 | 8 |
+| Brust | 10–12 | 6 |
+| Quads | 8–10 | 6 |
+| Hamstrings | 6–8 | 4 |
+| Glutes | 6–8 | 4 |
+| Seitliche Schulter | 6–8 | 4 |
+| Hintere Schulter | 4–6 | 2 |
+| Bizeps | 6–8 (inkl. indirekt) | 4 |
+| Trizeps | 6–8 (inkl. indirekt) | 4 |
+| Waden | 4 | 2 |
+| Core | 2–4 | 0 |
+
+Zählweise: Hauptmuskel einer Übung = 1 Satz, Nebenmuskel = 0,5 Satz. Vordere Schulter, Unterarme, Adduktoren und unterer Rücken werden mitgezählt und angezeigt, haben aber kein eigenes Ziel (kommen über Grundübungen ausreichend mit).
+
+Plan und Übungen müssen in der App editierbar sein (Übung tauschen, Wdh-Bereich ändern, neue Übung, neue Vorlage).
+
+## 3. Kernlogik: Volumen-Engine
+
+Das eigentliche Ziel ist **Muskelaufbau über ausreichend Volumen pro Muskelgruppe**. Welche Workouts dafür sorgen, ist flexibel. Die 5 Standard-Workouts sind nur der bevorzugte Weg dahin.
+
+### 3.1 Bausteine
+
+- **Übungsdatenbank:** Seed aus `exercises.seed.json` mit 87 Übungen und 16 Muskelgruppen. Pro Übung: Haupt-/Nebenmuskeln, Ort (Gym/Home/beides), Equipment, Typ (Grund-/Isolationsübung), Wdh-Bereich, Dauer pro Satz inkl. Pause, Stammübung ja/nein.
+  - Eigene Ansicht „Übungen": durchsuchbar, filterbar nach Muskelgruppe, Ort, Equipment; pro Übung die eigene Historie und Bestleistung.
+  - Eigene Übungen anlegen und bestehende bearbeiten (z. B. Muskelzuordnung anpassen).
+  - „Ähnliche Übung" = gleiche Hauptmuskeln und passender Ort; sortiert nach Equipment-Nähe.
+  - Die in Abschnitt 2 und 3.1 genannten Übungen beim Seed auf die Einträge der Datenbank mappen (Namen sind dort leicht verkürzt).
+- **Stammübungen:** pro Muskelgruppe 1–2 feste Hauptübungen (z. B. Kniebeuge, Bankdrücken, Klimmzüge). Die tauchen bevorzugt immer wieder auf, damit Progression messbar bleibt. Abwechslung kommt über die Zusatzübungen.
+- **Workout-Vorlagen:** die 5 Standard-Workouts plus eine Bibliothek weiterer Kombinationen (Seed):
+  - Ganzkörper Gym (45 Min.)
+  - Ganzkörper Home mit Weste (25 Min.)
+  - Express Gym (25 Min., nur Stammübungen)
+  - Express Home (15 Min.)
+  - Oberkörper Home mit Weste
+  - Arme + Schultern (Pump, 20 Min.)
+  - Beine Gym kompakt (25 Min.)
+  - **Beine Home mit Weste (20 Min.):** Bulgarian Split Squats (Weste) 2×8–12 je Bein, einbeiniges rumänisches Kreuzheben (Weste) 2×8–12 je Bein, einbeiniges Hip Thrust (Weste) 2×10–15, Nordic Curls negativ 2×4–8, einbeiniges Wadenheben (Weste) 2×12–20. Nur vorschlagen, wenn im 7-Tage-Fenster kein Gym-Termin mit Beinen liegt oder Quads/Hamstrings rot sind. Ziel: Beine auf Stand halten, nicht maximal aufbauen.
+  - **Meine Gym-Lieblinge** (als Favoriten markiert, 2 Sätze pro Übung):
+    - **Push (ca. 30 Min.):** Schrägbankdrücken 2×8–12, Butterfly 2×10–15, Schulterpresse 2×6–10, Trizepsdrücken Kabel 2×10–15, Trizeps Overhead Kabel 2×10–15
+    - **Pull (ca. 30 Min.):** Latzug 2×8–12, Kabelrudern 2×8–12, Reverse Butterfly 2×12–20, Kurzhantel-Curls 2×10–15, Hammer-Curls 2×10–15
+    - **Upper (ca. 45–50 Min.):** Bankdrücken 2×6–10, Schrägbank KH 2×8–12, Latzug 2×8–12, Kabelrudern 2×8–12, Schulterpresse 2×6–10, Seitheben 2×12–20, Bizeps-Curls 2×10–15, Trizeps Kabel 2×10–15
+    - **Lower (ca. 35–40 Min.):** Beinpresse 2×8–12, Beinstrecker 2×12–15, Beinbeuger 2×10–15, Wadenheben 2×10–15, Hyperextensions (unterer Rücken) 2×10–15, Bauchmaschine oder Kabel-Crunches 2×10–15
+  - Eigene Vorlagen kann ich jederzeit anlegen.
+- **Vorlieben pro Vorlage:** „gern", „neutral", „selten". Favoriten bekommen im Score einen Bonus und tauchen öfter als Empfehlung oder Alternative auf.
+- **Generierte Workouts:** Passt keine Vorlage, stellt die App selbst eins aus dem Übungspool zusammen.
+
+### 3.1b Workout-Editor
+
+- Eigenes Workout bauen: Übungen aus dem Pool wählen (Filter nach Muskelgruppe und Ort), Reihenfolge per Drag & Drop, Supersätze gruppieren, Sätze und Wdh-Bereich pro Übung.
+- Neue Übung anlegen: Name, Haupt-/Nebenmuskeln, Ort, Equipment, Wdh-Bereich.
+- **Live-Vorschau beim Bauen:** geschätzte Dauer, Sätze pro Muskelgruppe und welcher Anteil vom Wochenziel damit abgedeckt ist.
+- **Hinweise:** z. B. „Keine Stammübung für Brust drin", „Hamstrings 0 Sätze", „Ca. 55 Min., passt nicht in 40-Min.-Termine".
+- Gespeicherte Workouts sind normale Vorlagen: sie laufen in `suggest` und im Wochenplaner mit, mit Vorliebe „gern/neutral/selten".
+- Bestehende Vorlage duplizieren und abändern.
+
+**Geführter Modus** (Standard beim Anlegen, freier Modus per Umschalter):
+
+1. **Rahmen wählen:** Ort (Gym/Home), Dauer (15/20/30/45/60 Min.) und Muskelgruppen. Button „Vorschlag": die App wählt selbst die Muskelgruppen, die gerade Volumen brauchen und erholt sind (Logik aus 3.2). Optional Schnellwahl: Push, Pull, Beine, Oberkörper, Ganzkörper.
+2. **Übungen pro Muskelgruppe:** Für jede gewählte Muskelgruppe passende Übungen aus der Datenbank, gefiltert nach Ort. Reihenfolge: Stammübungen zuerst, dann Grundübungen, dann Isolation; Übungen, die ich länger nicht gemacht habe, markiert als „Abwechslung". Die App schlägt die Anzahl Übungen pro Muskelgruppe vor, abgeleitet aus Dauer und Wochendefizit.
+3. **Prüfen & Hinweise:** Vor dem Speichern eine Checkliste mit Ein-Tap-Lösungen:
+   - Dauer passt nicht → „Isolationsübung X streichen?"
+   - Gegenspieler fehlt (Brust ohne Rücken, Bizeps ohne Trizeps, Quads ohne Hamstrings) → passende Übung anbieten
+   - Keine Grundübung drin → Stammübung anbieten
+   - Muskelgruppe nicht erholt → Hinweis mit Zeitpunkt, ab wann sie wieder frei ist
+   - Zwei Übungen sehr ähnlich (gleiche Hauptmuskeln + gleiches Equipment) → eine tauschen
+   - Reihenfolge: Grundübungen vor Isolation, große vor kleinen Muskeln → automatisch sortieren
+   - Supersatz-Vorschlag für Gegenspieler-Paare, um Zeit zu sparen
+4. **Speichern** als Vorlage (mit Vorliebe) oder **direkt starten**.
+
+Die Regeln für die Hinweise sind feste Regeln (keine KI). Mit optionaler Claude API (10b) kann Schritt 1 auch per Text gestartet werden.
+
+### 3.2 `suggest(history, now, location, maxMinutes)`
+
+Liefert **eine Empfehlung + 2 Alternativen**, jeweils mit Begründung in einem Satz (z. B. „Beine bisher 2 von 8 Sätzen diese Woche und seit 3 Tagen erholt").
+
+1. **Defizit berechnen:** Zielvolumen minus Volumen der letzten 7 Tage pro Muskelgruppe.
+2. **Erholung prüfen, mit Uhrzeit:** Beine mind. **48 h**, gleiche Oberkörper-Muskeln mind. **24 h** seit der letzten harten Belastung. Abend→Morgen sind nur ~13 h, deshalb immer mit Zeitstempeln rechnen.
+3. **Kandidaten bewerten:** alle Vorlagen für den Ort, die in `maxMinutes` passen, plus ein generiertes Workout. Score:
+   - wie viel Defizit wird gedeckt (erholte Muskeln mit größtem Defizit zählen am meisten)
+   - Bonus für Standard-Workouts und Stammübungen (Konstanz für Progression)
+   - Malus für Belastung nicht erholter Muskeln
+   - Malus, wenn dieselbe Vorlage zu oft hintereinander kam (Abwechslung)
+4. **Beine haben an Gym-Terminen Vorrang**, weil sie zu Hause kaum ausreichend belastbar sind. Fehlen Gym-Termine, kommt die Vorlage „Beine Home mit Weste" ins Spiel.
+5. **Max. 1 Workout pro Tag**; nach 3 Trainingstagen am Stück Ruhetag empfehlen.
+
+Ich kann eine Empfehlung annehmen, eine Alternative nehmen, **frei eine Vorlage wählen, auf die ich gerade Lust habe** (z. B. Push statt Ganzkörper; die App zeigt vorher kurz, wie sich das auf das Wochenvolumen auswirkt, und plant die restlichen Termine danach neu), einzelne Übungen tauschen („ähnliche Übung": gleiche Muskelgruppe, gleicher Ort) oder ein **freies Workout** loggen. Alles zählt für Volumen, Erholung und Statistik.
+
+### 3.3 Ziele sind weich
+
+- Volumenziele sind eine **Ampel**, keine Pflicht: grün ≥ Ziel, gelb ≥ Minimum, rot darunter.
+- Eine Woche mit wenig Zeit ist **kein Fehlschlag**. Die App sagt nüchtern, was gefehlt hat, und plant die nächsten Einheiten entsprechend.
+- **Kein Nachholen auf Teufel komm raus:** Durch das rollierende 7-Tage-Fenster verfällt altes Defizit automatisch. Max. 1 Workout pro Tag, keine Monster-Einheiten.
+- Wenn wenig Zeit ist: Vorrang für Stammübungen und Muskelgruppen im roten Bereich.
+
+### 3.4 Vorschläge & Abwechslung
+
+Die App macht von sich aus Vorschläge, maximal einen pro Woche, ohne zu nerven:
+
+- **Abwechslungs-Workout:** „Probier diese Woche mal Ganzkörper Home statt Drücken + Trizeps."
+- **Übungstausch nach Block-Ende:** Übungen, die stagniert haben, gegen ähnliche tauschen.
+- **Muster aus der Ausfall-Analyse:** z. B. „Do abends fällt oft aus, Grund meist ‚Keine Lust' → Express Home (15 Min.) statt 20 Min.?"
+- **Schwachstellen:** Muskelgruppe 3 Wochen in Folge rot → passende Vorlage oder Zusatzübung vorschlagen.
+
+### 3.5 Blöcke
+
+- **Block = 30 Einheiten** (einstellbar), danach eine Deload-Woche (halbes Gewicht oder 1 Satz), danach die Frage, ob Übungen getauscht werden sollen.
+
+Als **reine Funktionen** mit Unit-Tests: Workout ausgefallen, zwei in Folge ausgefallen, Gym-Termin zu Hause verbracht, Home am Vorabend vor Gym am Morgen, Woche mit nur 2 Terminen, lange Pause (Urlaub), nur 15 Minuten Zeit, Block-Ende → Deload.
+
+## 3b. Wochenplaner
+
+Ich gebe an, **wann ich trainieren kann**, die App verteilt die Workouts darauf.
+
+- **Verfügbarkeit pro Woche:** Liste von Terminen mit Tag, Uhrzeit (oder morgens/abends), Ort (Gym/Home), max. Dauer. Standardvorlage: Mo/Mi/Fr morgens Gym (40 Min.), Di/Do abends Home (20 Min.). Pro Woche änderbar, Vorlage speicherbar.
+- **Regelbasiert, keine KI nötig:** feste Regeln + Durchrechnen der Kombinationen reicht.
+- **Zuteilung:** Die App belegt die Termine mit Vorlagen (bzw. generierten Workouts), sodass das Wochen-Volumen möglichst erreicht wird und die Regeln aus Abschnitt 3 eingehalten werden (Ort, Dauer, Erholung mit Uhrzeit, Beine an Gym-Terminen). Bei der Standard-Verfügbarkeit ergibt sich genau der Standardplan. Bei wenigen Terminen ruhig Brute Force bzw. Beam Search über die Vorlagen.
+  - Bewertung: Volumen-Abdeckung, Vorlieben (Favoriten bevorzugt), längere Termine (≥45 Min.) dürfen Upper/Lower bekommen, jede Muskelgruppe möglichst ≥2× pro Woche, Stammübungen enthalten, gleichmäßige Abstände.
+- **Zeit pro Termin:** Ich gebe pro Termin die max. Dauer an. Passt ein Workout nicht hinein, fallen zuerst Zusatzübungen weg, Stammübungen bleiben.
+- **Beispiele, die funktionieren müssen (Tests):**
+  - Standardwoche (Mo/Mi/Fr Gym, Di/Do Home) → ergibt den Standardplan
+  - Mo/Di/Do/Fr (ein Gym-Termin weniger) → Mo und Fr werden Ganzkörper mit Beinen, Home-Termine übernehmen mehr Oberkörper
+  - nur 3 Home-Termine → Oberkörper/Arme/Core verteilt, ein Termin „Beine Home mit Weste", Warnung, dass Beine nur gehalten werden
+- **Neuplanung:** Fällt ein Termin aus oder ändere ich die Verfügbarkeit, werden die restlichen Termine der Woche automatisch neu belegt.
+- **Warnungen:** z. B. „Diese Woche kein Gym-Termin → keine Beine", „Nur 3 Termine → Brust und Schultern unter Ziel, Vorschlag: 2× Ganzkörper", „Home am Vorabend kollidiert mit Gym am Morgen".
+- **Ansicht:** Wochenansicht mit belegten Terminen; Workouts per Drag & Drop tauschbar, App warnt bei Regelverstoß.
+- Später: Export der Termine als .ics in den Kalender.
+
+## 4. Logging
+
+- Workout starten → Übungen in Plan-Reihenfolge, Supersets visuell gruppiert
+- Pro Satz: Gewicht (kg) **oder** Westengewicht (kg) bei Home, Wiederholungen, optional RIR
+- **Vorausgefüllt** mit den Werten vom letzten Mal; Ziel-Hinweis daneben („letztes Mal 80 kg × 8/7 → heute 8/8 anpeilen")
+- Große Buttons, mit einer Hand bedienbar, kein Tippen nötig für Standardfälle (+/- Buttons)
+- Pausentimer startet automatisch nach Superset (Default 75 s, einstellbar)
+- Übung überspringen oder Übung spontan ersetzen (wird vermerkt)
+- Workout abbrechen/beenden; Dauer wird gespeichert
+- Notizfeld pro Workout
+
+## 5. Auslassen
+
+- Button „Heute auslassen" auf dem Startbildschirm bzw. Termin im Wochenplaner absagen
+- Grund wählen (ein Tap): Zeit, Müde/Schlecht geschlafen, Krank, Arbeit, Unterwegs, Keine Lust, Sonstiges
+- Wird als Skip-Event gespeichert (Datum, Termin, geplantes Workout, Grund); danach Neuplanung der Woche
+
+## 6. Progression
+
+- Regel (Double Progression): Wenn in **beiden Sätzen** das **obere Ende** des Wdh-Bereichs erreicht wird → beim nächsten Mal Steigerung vorschlagen:
+  - Langhantel/Maschine: +2,5 kg
+  - Kurzhantel/Isolation: +1–2 kg bzw. nächste Stufe
+  - Home: +1–2 kg Weste oder schwerere Variante
+- Stagnation erkennen: 3 Einheiten in Folge ohne mehr Gewicht oder Wdh → Hinweis „Plateau" mit Vorschlag (Wdh-Bereich wechseln, Übung tauschen, Deload)
+- **Deload** automatisch nach jedem Block (Standard 30 Einheiten, einstellbar): eine Woche mit halbem Gewicht bzw. 1 Satz
+
+## 7. Auswertung (Stats-Tab)
+
+1. **Progression pro Übung:** Linienchart Gewicht und geschätztes 1RM (Epley) über Zeit; PRs markieren
+2. **Volumen pro Muskelgruppe:** harte Sätze pro Woche je Muskelgruppe vs. Ziel/Minimum (Ampel-Balken), Verlauf über Wochen
+3. **Adhärenz:** angegebene Termine vs. absolvierte Einheiten pro Woche, Quote der letzten 4/12 Wochen, Fortschritt im aktuellen Block (z. B. 17/30), aktuelle Serie (Wochen mit ≥4 Einheiten)
+4. **Ausfall-Analyse:**
+   - welches Workout am häufigsten ausfällt
+   - welcher Wochentag und welche Tageszeit (morgens/abends)
+   - Gym vs. Home
+   - häufigste Gründe
+   - Klartext-Fazit, z. B. „Du lässt Do (Home) in 40 % der Wochen ausfallen, meist ‚Keine Lust'"
+5. Optional: Körpergewicht-Eingabe + Verlauf
+
+## 8. Technik
+
+- **React + TypeScript + Vite**, als **PWA** (offline nutzbar, aufs Handy installierbar, Homescreen-Icon)
+- Daten lokal in **IndexedDB via Dexie**
+- **Export/Import als JSON** (Backup), Export als CSV für die Logs
+- Charts: Recharts
+- Styling: Tailwind, Dark Mode Standard, mobile-first
+- Keine Accounts, kein Backend in v1
+- Tests: Vitest für Volumen-Berechnung, `suggest`, den Wochenplaner und die Progression
+- Hosting: statisch (z. B. GitHub Pages, Netlify oder Cloudflare Pages)
+
+## 9. Datenmodell (Vorschlag)
+
+```
+Exercise    { id, name, primaryMuscles[], secondaryMuscles[], locations: ('gym'|'home')[], equipment: 'barbell'|'dumbbell'|'machine'|'cable'|'bodyweight'|'vest', repMin, repMax, sets, minutesPerSet, isCore }
+WorkoutTemplate { id, name, location: 'gym'|'home', estMinutes, isStandard, preference: 'gern'|'neutral'|'selten', source: 'seed'|'user'|'generated', exercises: [{exerciseId, supersetGroup?, order}] }
+VolumeTarget { muscle, targetMin, targetMax, minimum }
+Session     { id, templateId?, isFreeWorkout, slotId?, blockNo, isDeload, startedAt, endedAt, location, notes, status: 'completed'|'aborted' }
+AvailabilityTemplate { id, name, slots: [{weekday, time, location, maxMinutes}] }
+Slot        { id, weekStart, start (Datum+Uhrzeit), location, maxMinutes, assignedTemplateId?, status: 'planned'|'done'|'skipped' }
+SetLog      { id, sessionId, exerciseId, setNumber, weightKg, reps, rir?, substitutedFrom? }
+SkipEvent   { id, date, slotId?, plannedTemplateId, reason, note? }
+Tip         { id, date, type, text, status: 'open'|'accepted'|'dismissed' }
+BodyWeight  { id, date, kg }
+Settings    { restSeconds, blockLengthSessions (30), legRecoveryHours (48), upperRecoveryHours (24), defaultTemplateId }
+```
+
+## 10. Phasen
+
+1. **Grundgerüst:** Projekt-Setup, PWA, Datenmodell, Seed mit meinem Plan, Plan-Ansicht
+2. **Logging:** Workout starten, Sätze loggen mit Vorausfüllung, Pausentimer, Workout speichern
+3. **Volumen-Engine:** Volumen-Berechnung, `suggest` inkl. Tests, Startbildschirm mit Empfehlung + 2 Alternativen, freies Workout, Auslassen mit Grund, Block-Zähler
+4. **Vorlagen & Wochenplaner:** Vorlagen-Bibliothek, generierte Workouts, Verfügbarkeit, automatische Zuteilung inkl. Tests, Neuplanung, Warnungen, Wochenansicht
+5. **Progression & Vorschläge:** Steigerungs-Hinweise, Plateau-Erkennung, Deload nach Block, Abwechslungs- und Muster-Vorschläge
+6. **Stats:** Charts Progression, Volumen pro Muskel, Adhärenz, Ausfall-Analyse
+7. **Feinschliff:** Workout-Editor, Export/Import, Körpergewicht, Deployment
+8. **Optional – Claude API:** Proxy, Workout per Text, Wochenrückblick, Erklärungen
+
+## 10b. Optional: Claude API (Phase 8)
+
+Die Kernlogik (Volumen, Erholung, Planer, Progression) bleibt **regelbasiert und offline**. Die Claude API ist ein Extra für Dinge, die mit Sprache besser gehen:
+
+- **Workout per Text erstellen:** „Mach mir ein 20-Min.-Home-Workout für Brust und Trizeps" → Claude liefert JSON nur mit Übungen aus meinem Pool; die App prüft es (Schema, Dauer, Erholung) und zeigt es im Workout-Editor zur Freigabe.
+- **Wochenrückblick in Klartext:** Volumen-Ampel, Ausfälle, Progression → 3–4 Sätze Fazit plus ein konkreter Tipp.
+- **Abwechslungs-Vorschläge** formulieren und begründen (die Auswahl selbst trifft die Engine).
+- **„Warum so geplant?"** Planer-Entscheidungen in normalen Worten erklären.
+
+Technik:
+- API-Key **nicht im Browser**. Kleiner Proxy als Serverless Function (z. B. Cloudflare Worker), Key als Secret, einfacher Zugriffsschutz (Token).
+- Strukturierte Ausgabe als JSON mit Schema-Validierung; bei ungültiger Antwort nichts übernehmen.
+- Ohne Netz oder Key läuft die App vollständig weiter, die KI-Buttons sind dann ausgegraut.
+- Kosten im Blick: günstiges Modell für Rückblick und Erklärungen, Aufrufe nur auf Knopfdruck.
+
+## 11. Später (nicht in v1)
+
+- Sync zwischen Geräten (z. B. Supabase)
+- Erinnerungs-Push (Abend vor Gym-Termin: „Tasche packen")
+- Termine als .ics in den Kalender
+- Apple Health / Google Fit

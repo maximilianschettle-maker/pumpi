@@ -1,0 +1,73 @@
+import { ClipboardList, Database, Dumbbell } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { db } from './db/schema.ts'
+import { ensureSeeded } from './db/seed.ts'
+import ExercisesPage from './features/exercises/ExercisesPage.tsx'
+import PlanPage from './features/plan/PlanPage.tsx'
+import TemplatePage from './features/plan/TemplatePage.tsx'
+import DataPage from './features/settings/DataPage.tsx'
+
+const TABS = [
+  { to: '/plan', label: 'Plan', icon: ClipboardList },
+  { to: '/uebungen', label: 'Übungen', icon: Dumbbell },
+  { to: '/daten', label: 'Daten', icon: Database },
+]
+
+export default function App() {
+  const [state, setState] = useState<'laden' | 'bereit' | 'fehler'>('laden')
+  const { pathname } = useLocation()
+  // Die Vorlagen-Detailseite gehört zum Tab „Plan".
+  const inPlan = pathname.startsWith('/vorlage/')
+
+  useEffect(() => {
+    ensureSeeded(db)
+      .then(() => {
+        setState('bereit')
+        // Bittet den Browser, die Daten nicht von sich aus zu löschen.
+        navigator.storage?.persist?.().catch(() => {})
+      })
+      .catch(() => setState('fehler'))
+  }, [])
+
+  if (state === 'laden') return <div className="p-6 text-sm text-gedimmt">Lade …</div>
+  if (state === 'fehler') {
+    return (
+      <div className="p-6 text-sm text-rot">
+        Die lokale Datenbank lässt sich nicht öffnen. Im privaten Modus oder bei vollem Speicher kann die App nichts
+        speichern.
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto flex h-full max-w-xl flex-col">
+      <main className="flex-1 overflow-y-auto px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))]">
+        <Routes>
+          <Route path="/" element={<Navigate to="/plan" replace />} />
+          <Route path="/plan" element={<PlanPage />} />
+          <Route path="/vorlage/:id" element={<TemplatePage />} />
+          <Route path="/uebungen" element={<ExercisesPage />} />
+          <Route path="/daten" element={<DataPage />} />
+          <Route path="*" element={<Navigate to="/plan" replace />} />
+        </Routes>
+      </main>
+      <nav className="flex border-t border-rand bg-flaeche pb-[env(safe-area-inset-bottom)]">
+        {TABS.map(({ to, label, icon: Icon }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs ${
+                isActive || (to === '/plan' && inPlan) ? 'text-akzent' : 'text-gedimmt'
+              }`
+            }
+          >
+            <Icon size={22} aria-hidden />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  )
+}

@@ -1,0 +1,29 @@
+import { SEED_AVAILABILITY, SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
+import { SEED_EXERCISES } from '../seed/exercises.ts'
+import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
+import type { PumpiDB } from './schema.ts'
+
+/** Füllt eine leere Datenbank mit Übungen, Vorlagen, Zielen und Einstellungen. Tut nichts, wenn schon Daten da sind. */
+export async function ensureSeeded(db: PumpiDB): Promise<boolean> {
+  return db.transaction(
+    'rw',
+    [db.settings, db.exercises, db.templates, db.targets, db.availabilityTemplates],
+    async () => {
+      if (await db.settings.get('main')) return false
+      await db.exercises.bulkPut(SEED_EXERCISES)
+      await db.templates.bulkPut(SEED_TEMPLATES)
+      await db.targets.bulkPut(SEED_TARGETS)
+      await db.availabilityTemplates.put(SEED_AVAILABILITY)
+      await db.settings.put(SEED_SETTINGS)
+      return true
+    },
+  )
+}
+
+/** Löscht alles und spielt den Seed neu ein. */
+export async function resetToSeed(db: PumpiDB): Promise<void> {
+  await db.transaction('rw', db.tables, async () => {
+    for (const table of db.tables) await table.clear()
+  })
+  await ensureSeeded(db)
+}

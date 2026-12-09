@@ -1,0 +1,86 @@
+import type { Exercise, MuscleId, VolumeTarget, WorkoutTemplate } from '../types.ts'
+
+/** Hauptmuskel zählt einen vollen Satz, Nebenmuskel einen halben. */
+export const PRIMARY_WEIGHT = 1
+export const SECONDARY_WEIGHT = 0.5
+
+export type Ampel = 'gruen' | 'gelb' | 'rot'
+
+export interface VolumeItem {
+  exercise: Exercise
+  sets: number
+}
+
+export interface VolumeCount {
+  /** Sätze je einzelnem Muskel */
+  muscles: Partial<Record<MuscleId, number>>
+  /** Sätze je Zielgruppe (Schlüssel = VolumeTarget.id) */
+  groups: Record<string, number>
+}
+
+/** Anteil eines Satzes dieser Übung, der auf den Muskel entfällt (1, 0,5 oder 0). */
+export function muscleWeight(exercise: Exercise, muscle: MuscleId): number {
+  if (exercise.primaryMuscles.includes(muscle)) return PRIMARY_WEIGHT
+  if (exercise.secondaryMuscles.includes(muscle)) return SECONDARY_WEIGHT
+  return 0
+}
+
+/**
+ * Anteil eines Satzes für eine Zielgruppe. Fasst die Gruppe mehrere Muskeln zusammen
+ * (Rücken = Lat + oberer Rücken), zählt der höchste Einzelwert und nicht die Summe.
+ * Sonst würde ein Satz Kabelrudern als zwei Rücken-Sätze zählen.
+ */
+export function groupWeight(exercise: Exercise, muscles: MuscleId[]): number {
+  let max = 0
+  for (const m of muscles) max = Math.max(max, muscleWeight(exercise, m))
+  return max
+}
+
+export function countVolume(items: VolumeItem[], targets: VolumeTarget[]): VolumeCount {
+  const muscles: Partial<Record<MuscleId, number>> = {}
+  const groups: Record<string, number> = {}
+  for (const t of targets) groups[t.id] = 0
+  for (const { exercise, sets } of items) {
+    if (sets <= 0) continue
+    for (const m of exercise.primaryMuscles) muscles[m] = (muscles[m] ?? 0) + sets * PRIMARY_WEIGHT
+    for (const m of exercise.secondaryMuscles) {
+      if (exercise.primaryMuscles.includes(m)) continue
+      muscles[m] = (muscles[m] ?? 0) + sets * SECONDARY_WEIGHT
+    }
+    for (const t of targets) groups[t.id] += sets * groupWeight(exercise, t.muscles)
+  }
+  return { muscles, groups }
+}
+
+/** Übungen einer Vorlage als Zähl-Einträge. Unbekannte Übungen werden übersprungen. */
+export function templateItems(template: WorkoutTemplate, exerciseById: Map<string, Exercise>): VolumeItem[] {
+  const items: VolumeItem[] = []
+  for (const te of template.exercises) {
+    const exercise = exerciseById.get(te.exerciseId)
+    if (exercise) items.push({ exercise, sets: te.sets })
+  }
+  return items
+}
+
+export function templateVolume(
+  templates: WorkoutTemplate[],
+  exerciseById: Map<string, Exercise>,
+  targets: VolumeTarget[],
+): VolumeCount {
+  return countVolume(
+    templates.flatMap((t) => templateItems(t, exerciseById)),
+    targets,
+  )
+}
+
+/** Ampel: grün ab Ziel, gelb ab Minimum, darunter rot. */
+export function ampel(sets: number, target: VolumeTarget): Ampel {
+  if (sets >= target.targetMin) return 'gruen'
+  if (sets >= target.minimum) return 'gelb'
+  return 'rot'
+}
+
+/** Was bis zum Ziel fehlt. Überschuss zählt nicht negativ. */
+export function deficit(sets: number, target: VolumeTarget): number {
+  return Math.max(0, target.targetMin - sets)
+}

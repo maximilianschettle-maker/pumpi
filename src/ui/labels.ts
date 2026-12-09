@@ -1,0 +1,27 @@
+import type { Daypart, Equipment, Location, Preference, PreferredSlot } from '../types.ts'
+
+export const LOCATION_LABEL: Record<Location, string> = { gym: 'Gym', home: 'Home' }
+
+export const EQUIPMENT_LABEL: Record<Equipment, string> = {
+  barbell: 'Langhantel',
+  dumbbell: 'Kurzhantel',
+  machine: 'Maschine',
+  cable: 'Kabel',
+  bodyweight: 'Körpergewicht',
+  vest: 'Weste',
+}
+
+export const PREFERENCE_LABEL: Record<Preference, string> = { gern: 'Gern', neutral: 'Neutral', selten: 'Selten' }
+
+export const WEEKDAY_SHORT = ['', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+
+export const DAYPART_LABEL: Record<Daypart, string> = { morning: 'morgens', evening: 'abends' }
+
+export function slotLabel(slot: PreferredSlot): string {
+  return `${WEEKDAY_SHORT[slot.weekday]} ${DAYPART_LABEL[slot.daypart]}`
+}
+
+/** 2 → „2", 2.5 → „2,5" */
+export function formatSets(n: number): string {
+  return (Math.round(n * 10) / 10).toString().replace('.', ',')
+}

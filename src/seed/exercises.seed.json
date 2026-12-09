@@ -1,0 +1,1751 @@
+{
+ "_info": "Seed-Übungsdatenbank. isCore = Stammübung (bevorzugt für Progression). Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5 Satz. Ähnliche Übung = gleiche primaryMuscles + passender Ort.",
+ "muscles": {
+  "brust": "Brust",
+  "ruecken_lat": "Rücken – Latissimus",
+  "ruecken_oben": "Rücken – oberer Rücken",
+  "schulter_vorne": "Schulter vorne",
+  "schulter_seite": "Schulter seitlich",
+  "schulter_hinten": "Schulter hinten",
+  "bizeps": "Bizeps",
+  "trizeps": "Trizeps",
+  "unterarme": "Unterarme",
+  "quads": "Quadrizeps",
+  "hamstrings": "Beinbeuger (Hamstrings)",
+  "glutes": "Gesäß",
+  "adduktoren": "Adduktoren",
+  "waden": "Waden",
+  "unterer_ruecken": "Unterer Rücken",
+  "core": "Bauch/Core"
+ },
+ "exercises": [
+  {
+   "id": "bankdruecken-langhantel",
+   "name": "Bankdrücken (Langhantel)",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "trizeps",
+    "schulter_vorne"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 10,
+   "minutesPerSet": 3.0,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "schraegbankdruecken-langhantel",
+   "name": "Schrägbankdrücken (Langhantel)",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "schulter_vorne",
+    "trizeps"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 10,
+   "minutesPerSet": 3.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "schraegbankdruecken-kurzhantel",
+   "name": "Schrägbankdrücken (Kurzhantel)",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "schulter_vorne",
+    "trizeps"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "flachbankdruecken-kurzhantel",
+   "name": "Flachbankdrücken (Kurzhantel)",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "trizeps",
+    "schulter_vorne"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "brustpresse-maschine",
+   "name": "Brustpresse (Maschine)",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "trizeps",
+    "schulter_vorne"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "schraegbank-brustpresse-maschine",
+   "name": "Schrägbank-Brustpresse (Maschine)",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "schulter_vorne",
+    "trizeps"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "butterfly-maschine",
+   "name": "Butterfly (Maschine)",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "kabelzug-flys",
+   "name": "Kabelzug-Flys",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "dips-barren",
+   "name": "Dips (Barren)",
+   "primaryMuscles": [
+    "brust",
+    "trizeps"
+   ],
+   "secondaryMuscles": [
+    "schulter_vorne"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "liegestuetze-weste",
+   "name": "Liegestütze (Weste)",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "trizeps",
+    "schulter_vorne"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 2.0,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "liegestuetze-fuesse-erhoeht-weste",
+   "name": "Liegestütze Füße erhöht (Weste)",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "schulter_vorne",
+    "trizeps"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "dips-zwischen-stuehlen-weste",
+   "name": "Dips zwischen Stühlen (Weste)",
+   "primaryMuscles": [
+    "brust",
+    "trizeps"
+   ],
+   "secondaryMuscles": [
+    "schulter_vorne"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 12,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "klimmzuege-obergriff",
+   "name": "Klimmzüge Obergriff",
+   "primaryMuscles": [
+    "ruecken_lat"
+   ],
+   "secondaryMuscles": [
+    "bizeps",
+    "ruecken_oben"
+   ],
+   "locations": [
+    "gym",
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 5,
+   "repMax": 10,
+   "minutesPerSet": 2.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "klimmzuege-weste",
+   "name": "Klimmzüge (Weste)",
+   "primaryMuscles": [
+    "ruecken_lat"
+   ],
+   "secondaryMuscles": [
+    "bizeps",
+    "ruecken_oben"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "compound",
+   "repMin": 5,
+   "repMax": 10,
+   "minutesPerSet": 2.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "chin-ups-untergriff",
+   "name": "Chin-ups Untergriff",
+   "primaryMuscles": [
+    "ruecken_lat",
+    "bizeps"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym",
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 5,
+   "repMax": 10,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "latzug-breit",
+   "name": "Latzug breit",
+   "primaryMuscles": [
+    "ruecken_lat"
+   ],
+   "secondaryMuscles": [
+    "bizeps",
+    "ruecken_oben"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.0,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "latzug-untergriff-eng",
+   "name": "Latzug Untergriff/eng",
+   "primaryMuscles": [
+    "ruecken_lat"
+   ],
+   "secondaryMuscles": [
+    "bizeps"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 10,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "lat-pullover-am-kabel",
+   "name": "Lat-Pullover am Kabel",
+   "primaryMuscles": [
+    "ruecken_lat"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "kabelrudern-eng",
+   "name": "Kabelrudern eng",
+   "primaryMuscles": [
+    "ruecken_oben",
+    "ruecken_lat"
+   ],
+   "secondaryMuscles": [
+    "bizeps",
+    "schulter_hinten"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.0,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "langhantelrudern-vorgebeugt",
+   "name": "Langhantelrudern vorgebeugt",
+   "primaryMuscles": [
+    "ruecken_oben",
+    "ruecken_lat"
+   ],
+   "secondaryMuscles": [
+    "bizeps",
+    "unterer_ruecken",
+    "schulter_hinten"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 10,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "einarmiges-kurzhantelrudern",
+   "name": "Einarmiges Kurzhantelrudern",
+   "primaryMuscles": [
+    "ruecken_lat",
+    "ruecken_oben"
+   ],
+   "secondaryMuscles": [
+    "bizeps"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "brustgestuetztes-rudern-maschine",
+   "name": "Brustgestütztes Rudern (Maschine)",
+   "primaryMuscles": [
+    "ruecken_oben"
+   ],
+   "secondaryMuscles": [
+    "ruecken_lat",
+    "schulter_hinten",
+    "bizeps"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "t-bar-rudern",
+   "name": "T-Bar-Rudern",
+   "primaryMuscles": [
+    "ruecken_oben",
+    "ruecken_lat"
+   ],
+   "secondaryMuscles": [
+    "bizeps",
+    "schulter_hinten"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 10,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "rudern-unter-dem-tisch-weste",
+   "name": "Rudern unter dem Tisch (Weste)",
+   "primaryMuscles": [
+    "ruecken_oben"
+   ],
+   "secondaryMuscles": [
+    "ruecken_lat",
+    "bizeps",
+    "schulter_hinten"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 2.0,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "rudern-mit-handtuch-an-der-tuer",
+   "name": "Rudern mit Handtuch an der Tür",
+   "primaryMuscles": [
+    "ruecken_oben"
+   ],
+   "secondaryMuscles": [
+    "bizeps"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 10,
+   "repMax": 20,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "schulterdruecken-kurzhantel",
+   "name": "Schulterdrücken (Kurzhantel)",
+   "primaryMuscles": [
+    "schulter_vorne"
+   ],
+   "secondaryMuscles": [
+    "trizeps",
+    "schulter_seite"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 10,
+   "minutesPerSet": 2.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "schulterpresse-maschine",
+   "name": "Schulterpresse (Maschine)",
+   "primaryMuscles": [
+    "schulter_vorne"
+   ],
+   "secondaryMuscles": [
+    "trizeps",
+    "schulter_seite"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 10,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "military-press-langhantel",
+   "name": "Military Press (Langhantel)",
+   "primaryMuscles": [
+    "schulter_vorne"
+   ],
+   "secondaryMuscles": [
+    "trizeps",
+    "schulter_seite"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 5,
+   "repMax": 8,
+   "minutesPerSet": 3.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "pike-push-ups",
+   "name": "Pike Push-ups",
+   "primaryMuscles": [
+    "schulter_vorne"
+   ],
+   "secondaryMuscles": [
+    "trizeps"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 12,
+   "minutesPerSet": 2.0,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "seitheben-kurzhantel",
+   "name": "Seitheben (Kurzhantel)",
+   "primaryMuscles": [
+    "schulter_seite"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "seitheben-am-kabel",
+   "name": "Seitheben am Kabel",
+   "primaryMuscles": [
+    "schulter_seite"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "seitheben-maschine",
+   "name": "Seitheben (Maschine)",
+   "primaryMuscles": [
+    "schulter_seite"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "reverse-butterfly-maschine",
+   "name": "Reverse Butterfly (Maschine)",
+   "primaryMuscles": [
+    "schulter_hinten"
+   ],
+   "secondaryMuscles": [
+    "ruecken_oben"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "face-pulls",
+   "name": "Face Pulls",
+   "primaryMuscles": [
+    "schulter_hinten"
+   ],
+   "secondaryMuscles": [
+    "ruecken_oben"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "y-raises-baeuchlings-weste",
+   "name": "Y-Raises bäuchlings (Weste)",
+   "primaryMuscles": [
+    "schulter_hinten",
+    "schulter_seite"
+   ],
+   "secondaryMuscles": [
+    "ruecken_oben"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "kurzhantel-curls",
+   "name": "Kurzhantel-Curls",
+   "primaryMuscles": [
+    "bizeps"
+   ],
+   "secondaryMuscles": [
+    "unterarme"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "langhantel-curls",
+   "name": "Langhantel-Curls",
+   "primaryMuscles": [
+    "bizeps"
+   ],
+   "secondaryMuscles": [
+    "unterarme"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "isolation",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "hammer-curls",
+   "name": "Hammer-Curls",
+   "primaryMuscles": [
+    "bizeps",
+    "unterarme"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "bizeps-curls-am-kabel",
+   "name": "Bizeps-Curls am Kabel",
+   "primaryMuscles": [
+    "bizeps"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "scott-curls-maschine",
+   "name": "Scott-Curls (Maschine)",
+   "primaryMuscles": [
+    "bizeps"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "schraegbank-curls-kurzhantel",
+   "name": "Schrägbank-Curls (Kurzhantel)",
+   "primaryMuscles": [
+    "bizeps"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "handtuch-curls-an-der-tuer",
+   "name": "Handtuch-Curls an der Tür",
+   "primaryMuscles": [
+    "bizeps"
+   ],
+   "secondaryMuscles": [
+    "unterarme"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "trizepsdruecken-am-kabel",
+   "name": "Trizepsdrücken am Kabel",
+   "primaryMuscles": [
+    "trizeps"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "trizeps-overhead-am-kabel",
+   "name": "Trizeps Overhead am Kabel",
+   "primaryMuscles": [
+    "trizeps"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "french-press-sz-stange",
+   "name": "French Press (SZ-Stange)",
+   "primaryMuscles": [
+    "trizeps"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "isolation",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "enges-bankdruecken",
+   "name": "Enges Bankdrücken",
+   "primaryMuscles": [
+    "trizeps",
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "schulter_vorne"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 10,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "trizeps-dips-maschine",
+   "name": "Trizeps-Dips (Maschine)",
+   "primaryMuscles": [
+    "trizeps"
+   ],
+   "secondaryMuscles": [
+    "brust"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "diamond-liegestuetze",
+   "name": "Diamond-Liegestütze",
+   "primaryMuscles": [
+    "trizeps"
+   ],
+   "secondaryMuscles": [
+    "brust"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "bankdips-weste",
+   "name": "Bankdips (Weste)",
+   "primaryMuscles": [
+    "trizeps"
+   ],
+   "secondaryMuscles": [
+    "schulter_vorne"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "unterarm-curls",
+   "name": "Unterarm-Curls",
+   "primaryMuscles": [
+    "unterarme"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "farmer-s-walk",
+   "name": "Farmer's Walk",
+   "primaryMuscles": [
+    "unterarme"
+   ],
+   "secondaryMuscles": [
+    "core",
+    "ruecken_oben"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "compound",
+   "repMin": 30,
+   "repMax": 60,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "seconds"
+  },
+  {
+   "id": "kniebeuge-langhantel",
+   "name": "Kniebeuge (Langhantel)",
+   "primaryMuscles": [
+    "quads",
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "unterer_ruecken",
+    "adduktoren"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 5,
+   "repMax": 8,
+   "minutesPerSet": 3.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "hackenschmidt-kniebeuge",
+   "name": "Hackenschmidt-Kniebeuge",
+   "primaryMuscles": [
+    "quads"
+   ],
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "beinpresse",
+   "name": "Beinpresse",
+   "primaryMuscles": [
+    "quads"
+   ],
+   "secondaryMuscles": [
+    "glutes",
+    "adduktoren"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "frontkniebeuge",
+   "name": "Frontkniebeuge",
+   "primaryMuscles": [
+    "quads"
+   ],
+   "secondaryMuscles": [
+    "glutes",
+    "core"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 5,
+   "repMax": 8,
+   "minutesPerSet": 3.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "goblet-squat",
+   "name": "Goblet Squat",
+   "primaryMuscles": [
+    "quads"
+   ],
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "beinstrecker",
+   "name": "Beinstrecker",
+   "primaryMuscles": [
+    "quads"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "bulgarian-split-squats-kurzhantel",
+   "name": "Bulgarian Split Squats (Kurzhantel)",
+   "primaryMuscles": [
+    "quads",
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "adduktoren"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 3.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "bulgarian-split-squats-weste",
+   "name": "Bulgarian Split Squats (Weste)",
+   "primaryMuscles": [
+    "quads",
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "adduktoren"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 3.0,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "ausfallschritte-gehend",
+   "name": "Ausfallschritte gehend",
+   "primaryMuscles": [
+    "quads",
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "adduktoren"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "step-ups-weste",
+   "name": "Step-ups (Weste)",
+   "primaryMuscles": [
+    "quads",
+    "glutes"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "compound",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "sissy-squats",
+   "name": "Sissy Squats",
+   "primaryMuscles": [
+    "quads"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "rumaenisches-kreuzheben-langhantel",
+   "name": "Rumänisches Kreuzheben (Langhantel)",
+   "primaryMuscles": [
+    "hamstrings",
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "unterer_ruecken"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 10,
+   "minutesPerSet": 3.0,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "kreuzheben-konventionell",
+   "name": "Kreuzheben (konventionell)",
+   "primaryMuscles": [
+    "glutes",
+    "hamstrings",
+    "unterer_ruecken"
+   ],
+   "secondaryMuscles": [
+    "quads",
+    "ruecken_oben",
+    "unterarme"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 3,
+   "repMax": 6,
+   "minutesPerSet": 3.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "rumaenisches-kreuzheben-kurzhantel",
+   "name": "Rumänisches Kreuzheben (Kurzhantel)",
+   "primaryMuscles": [
+    "hamstrings",
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "unterer_ruecken"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "dumbbell",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "einbeiniges-rumaenisches-kreuzheben-weste",
+   "name": "Einbeiniges rumänisches Kreuzheben (Weste)",
+   "primaryMuscles": [
+    "hamstrings",
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "unterer_ruecken"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "beinbeuger-liegend",
+   "name": "Beinbeuger liegend",
+   "primaryMuscles": [
+    "hamstrings"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "beinbeuger-sitzend",
+   "name": "Beinbeuger sitzend",
+   "primaryMuscles": [
+    "hamstrings"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "nordic-curls-negativ",
+   "name": "Nordic Curls (negativ)",
+   "primaryMuscles": [
+    "hamstrings"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 4,
+   "repMax": 8,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "hip-thrust-langhantel",
+   "name": "Hip Thrust (Langhantel)",
+   "primaryMuscles": [
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "hamstrings"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "hip-thrust-maschine",
+   "name": "Hip Thrust (Maschine)",
+   "primaryMuscles": [
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "hamstrings"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "einbeiniges-hip-thrust-weste",
+   "name": "Einbeiniges Hip Thrust (Weste)",
+   "primaryMuscles": [
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "hamstrings"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "compound",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 2.0,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "abduktoren-maschine",
+   "name": "Abduktoren-Maschine",
+   "primaryMuscles": [
+    "glutes"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "adduktoren-maschine",
+   "name": "Adduktoren-Maschine",
+   "primaryMuscles": [
+    "adduktoren"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "wadenheben-stehend-maschine",
+   "name": "Wadenheben stehend (Maschine)",
+   "primaryMuscles": [
+    "waden"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "wadenheben-sitzend",
+   "name": "Wadenheben sitzend",
+   "primaryMuscles": [
+    "waden"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "wadenheben-an-der-beinpresse",
+   "name": "Wadenheben an der Beinpresse",
+   "primaryMuscles": [
+    "waden"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "einbeiniges-wadenheben-weste",
+   "name": "Einbeiniges Wadenheben (Weste)",
+   "primaryMuscles": [
+    "waden"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "hyperextensions",
+   "name": "Hyperextensions",
+   "primaryMuscles": [
+    "unterer_ruecken"
+   ],
+   "secondaryMuscles": [
+    "glutes",
+    "hamstrings"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "good-mornings",
+   "name": "Good Mornings",
+   "primaryMuscles": [
+    "unterer_ruecken",
+    "hamstrings"
+   ],
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "barbell",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "superman-weste",
+   "name": "Superman (Weste)",
+   "primaryMuscles": [
+    "unterer_ruecken"
+   ],
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "hanging-leg-raises",
+   "name": "Hanging Leg Raises",
+   "primaryMuscles": [
+    "core"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym",
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": true,
+   "unit": "reps"
+  },
+  {
+   "id": "kabel-crunches",
+   "name": "Kabel-Crunches",
+   "primaryMuscles": [
+    "core"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "bauchmaschine",
+   "name": "Bauchmaschine",
+   "primaryMuscles": [
+    "core"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "machine",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "ab-wheel-rollouts",
+   "name": "Ab-Wheel Rollouts",
+   "primaryMuscles": [
+    "core"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym",
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 6,
+   "repMax": 12,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "plank-weste",
+   "name": "Plank (Weste)",
+   "primaryMuscles": [
+    "core"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "home"
+   ],
+   "equipment": "vest",
+   "type": "isolation",
+   "repMin": 30,
+   "repMax": 60,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "seconds"
+  },
+  {
+   "id": "pallof-press",
+   "name": "Pallof Press",
+   "primaryMuscles": [
+    "core"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym"
+   ],
+   "equipment": "cable",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  }
+ ]
+}

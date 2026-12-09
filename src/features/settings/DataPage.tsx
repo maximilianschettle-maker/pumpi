@@ -1,0 +1,193 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { Download, RotateCcw, ShieldCheck, Upload } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { backupFileName, exportBackup, importBackup, parseBackup, type ParseResult } from '../../db/backup.ts'
+import { useSettings } from '../../db/hooks.ts'
+import { db } from '../../db/schema.ts'
+import { resetToSeed } from '../../db/seed.ts'
+
+type Parsed = Extract<ParseResult, { ok: true }>
+
+function formatDate(iso: string): string {
+  return new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
+}
+
+export default function DataPage() {
+  const settings = useSettings()
+  const counts = useLiveQuery(
+    async () => ({
+      sessions: await db.sessions.count(),
+      setLogs: await db.setLogs.count(),
+      exercises: await db.exercises.count(),
+      templates: await db.templates.count(),
+    }),
+    [],
+  )
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [pending, setPending] = useState<Parsed | null>(null)
+  const [message, setMessage] = useState<{ kind: 'ok' | 'fehler'; text: string } | null>(null)
+  const [confirmReset, setConfirmReset] = useState(false)
+  const [persisted, setPersisted] = useState<boolean | null>(null)
+
+  useEffect(() => {
+    navigator.storage?.persisted?.().then(setPersisted, () => setPersisted(null))
+  }, [])
+
+  async function doExport() {
+    const now = new Date()
+    const backup = await exportBackup(db, now)
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: 'application/json' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = backupFileName(now)
+    a.click()
+    // erst später freigeben, sonst bricht mancher Browser den Download ab
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    await db.settings.update('main', { lastBackupAt: now.toISOString() })
+    setMessage({ kind: 'ok', text: `Backup gespeichert als ${a.download}.` })
+  }
+
+  async function onFile(file: File | undefined) {
+    if (!file) return
+    setMessage(null)
+    const result = parseBackup(await file.text())
+    if (result.ok) setPending(result)
+    else {
+      setPending(null)
+      setMessage({ kind: 'fehler', text: result.error })
+    }
+    if (fileInput.current) fileInput.current.value = ''
+  }
+
+  async function doImport() {
+    if (!pending) return
+    try {
+      await importBackup(db, pending.backup)
+      // Die eingespielte Datei ist selbst das letzte Backup.
+      await db.settings.update('main', { lastBackupAt: pending.backup.exportedAt })
+      setMessage({ kind: 'ok', text: 'Backup eingespielt.' })
+    } catch {
+      setMessage({ kind: 'fehler', text: 'Import fehlgeschlagen. Der bisherige Stand ist unverändert.' })
+    }
+    setPending(null)
+  }
+
+  async function doReset() {
+    await resetToSeed(db)
+    setConfirmReset(false)
+    setMessage({ kind: 'ok', text: 'Zurückgesetzt auf den Ausgangszustand.' })
+  }
+
+  async function askPersist() {
+    const ok = await navigator.storage?.persist?.()
+    setPersisted(ok ?? null)
+  }
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold">Daten</h1>
+
+      {message && (
+        <p role="status" className={`karte p-3 text-sm ${message.kind === 'ok' ? 'text-gruen' : 'text-rot'}`}>
+          {message.text}
+        </p>
+      )}
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">Backup</h2>
+        <div className="karte space-y-3 p-4">
+          <p className="text-sm text-gedimmt">
+            Alle Daten liegen nur auf diesem Gerät. Ein Backup ist eine JSON-Datei mit allem: Übungen, Vorlagen, Trainings,
+            Einstellungen.
+          </p>
+          <p className="text-sm">
+            Letztes Backup: {settings?.lastBackupAt ? formatDate(settings.lastBackupAt) : 'noch keins'}
+          </p>
+          {counts && (
+            <p className="text-xs text-gedimmt">
+              {counts.sessions} Trainings · {counts.setLogs} Sätze · {counts.exercises} Übungen · {counts.templates} Vorlagen
+            </p>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={doExport} className="taste-akzent">
+              <Download size={18} aria-hidden /> Exportieren
+            </button>
+            <button type="button" onClick={() => fileInput.current?.click()} className="taste">
+              <Upload size={18} aria-hidden /> Importieren
+            </button>
+          </div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(e) => onFile(e.target.files?.[0])}
+          />
+          {pending && (
+            <div className="space-y-3 rounded-xl border border-gelb/40 bg-gelb/10 p-3">
+              <p className="text-sm">
+                Backup vom {formatDate(pending.backup.exportedAt)} mit {pending.counts.sessions} Trainings,{' '}
+                {pending.counts.setLogs} Sätzen, {pending.counts.exercises} Übungen und {pending.counts.templates} Vorlagen.
+                Der Import ersetzt alles, was jetzt auf diesem Gerät gespeichert ist.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={doImport} className="taste-gefahr">
+                  Alles ersetzen
+                </button>
+                <button type="button" onClick={() => setPending(null)} className="taste">
+                  Abbrechen
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">Speicher</h2>
+        <div className="karte space-y-3 p-4">
+          {persisted === true && (
+            <p className="flex items-center gap-2 text-sm text-gruen">
+              <ShieldCheck size={18} aria-hidden /> Der Browser behält die Daten dauerhaft.
+            </p>
+          )}
+          {persisted === false && (
+            <>
+              <p className="text-sm text-gedimmt">
+                Der Browser darf die Daten bei knappem Speicher löschen. Nach dem Installieren der App auf dem Startbildschirm
+                wird der Schutz meist automatisch gewährt.
+              </p>
+              <button type="button" onClick={askPersist} className="taste w-full">
+                Dauerhaften Speicher anfragen
+              </button>
+            </>
+          )}
+          {persisted === null && <p className="text-sm text-gedimmt">Dieser Browser gibt keine Auskunft zum Speicherschutz.</p>}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">Zurücksetzen</h2>
+        <div className="karte space-y-3 p-4">
+          <p className="text-sm text-gedimmt">
+            Löscht alle Trainings und eigenen Änderungen und stellt Standardplan, Bibliothek und Übungsdatenbank wieder her.
+          </p>
+          {confirmReset ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={doReset} className="taste-gefahr">
+                Wirklich alles löschen
+              </button>
+              <button type="button" onClick={() => setConfirmReset(false)} className="taste">
+                Abbrechen
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setConfirmReset(true)} className="taste w-full">
+              <RotateCcw size={18} aria-hidden /> Auf Ausgangszustand zurücksetzen
+            </button>
+          )}
+        </div>
+      </section>
+    </div>
+  )
+}

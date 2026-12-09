@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-grund text-schrift font-sans antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+@layer components {
+  .karte {
+    @apply rounded-2xl border border-rand bg-flaeche;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full bg-hoch px-2.5 py-1 text-xs text-gedimmt;
+  }
+  .taste {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-hoch px-4 text-sm font-semibold text-schrift active:opacity-70 disabled:opacity-40;
+  }
+  .taste-akzent {
+    @apply taste bg-akzent text-grund;
+  }
+  .taste-gefahr {
+    @apply taste bg-rot/15 text-rot;
+  }
+  .ueberschrift {
+    @apply text-xs font-semibold uppercase tracking-wider text-gedimmt;
+  }
+  .feld {
+    @apply min-h-12 w-full rounded-xl border border-rand bg-flaeche px-3 text-sm text-schrift placeholder:text-gedimmt focus:border-akzent focus:outline-none;
+  }
+}

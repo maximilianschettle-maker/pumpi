@@ -1,0 +1,124 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ArrowLeft, Star } from 'lucide-react'
+import { useMemo } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useExerciseMap, useSettings, useTargets } from '../../db/hooks.ts'
+import { db } from '../../db/schema.ts'
+import { estimateMinutes } from '../../engine/duration.ts'
+import { templateVolume } from '../../engine/volume.ts'
+import { MUSCLE_SHORT } from '../../seed/exercises.ts'
+import type { Exercise, TemplateExercise } from '../../types.ts'
+import { LOCATION_LABEL, PREFERENCE_LABEL, slotLabel } from '../../ui/labels.ts'
+import VolumeBars from '../../ui/VolumeBars.tsx'
+
+function repText(te: TemplateExercise, ex: Exercise): string {
+  if (te.amrap) return `${te.sets}×max`
+  return `${te.sets}×${te.repMin}–${te.repMax}${ex.unit === 'seconds' ? ' Sek.' : ''}`
+}
+
+/** Aufeinanderfolgende Übungen mit gleicher Supersatz-Gruppe werden zusammengefasst. */
+function groupBySuperset(list: TemplateExercise[]): TemplateExercise[][] {
+  const blocks: TemplateExercise[][] = []
+  for (const te of list) {
+    const last = blocks[blocks.length - 1]
+    if (te.supersetGroup && last && last[0].supersetGroup === te.supersetGroup) last.push(te)
+    else blocks.push([te])
+  }
+  return blocks
+}
+
+export default function TemplatePage() {
+  const { id } = useParams()
+  const template = useLiveQuery(() => (id ? db.templates.get(id) : undefined), [id])
+  const exercises = useExerciseMap()
+  const targets = useTargets()
+  const settings = useSettings()
+
+  const volume = useMemo(
+    () => (template && exercises && targets ? templateVolume([template], exercises, targets) : undefined),
+    [template, exercises, targets],
+  )
+
+  if (!exercises || !targets) return null
+  if (!template || !volume) {
+    return (
+      <div className="space-y-4">
+        <Link to="/plan" className="taste">
+          <ArrowLeft size={18} /> Plan
+        </Link>
+        <p className="text-sm text-gedimmt">Diese Vorlage gibt es nicht.</p>
+      </div>
+    )
+  }
+
+  const blocks = groupBySuperset(template.exercises)
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link to="/plan" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
+          <ArrowLeft size={18} aria-hidden /> Plan
+        </Link>
+        <h1 className="text-2xl font-bold">{template.name}</h1>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          <span className="chip">{LOCATION_LABEL[template.location]}</span>
+          <span className="chip">ca. {estimateMinutes(template, exercises, settings?.durationFactor ?? 1)} Min.</span>
+          {template.preferredSlot && <span className="chip">{slotLabel(template.preferredSlot)}</span>}
+          {template.isStandard && <span className="chip">Standardplan</span>}
+          <span className="chip">{PREFERENCE_LABEL[template.preference]}</span>
+        </div>
+        {template.note && <p className="mt-2 text-sm text-gedimmt">{template.note}</p>}
+      </div>
+
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Übungen</h2>
+        {blocks.map((block, i) => (
+          <div key={i} className={`karte overflow-hidden ${block.length > 1 ? 'border-l-4 border-l-akzent' : ''}`}>
+            {block.length > 1 && (
+              <div className="px-4 pt-2 text-[11px] font-semibold uppercase tracking-wider text-akzent">
+                Supersatz {block[0].supersetGroup}
+              </div>
+            )}
+            <ul className="divide-y divide-rand">
+              {block.map((te, j) => {
+                const ex = exercises.get(te.exerciseId)
+                if (!ex) {
+                  return (
+                    <li key={j} className="px-4 py-3 text-sm text-rot">
+                      Unbekannte Übung: {te.exerciseId}
+                    </li>
+                  )
+                }
+                return (
+                  <li key={j} className="flex items-start justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 font-medium">
+                        {ex.name}
+                        {ex.isStaple && <Star size={13} className="shrink-0 fill-gelb text-gelb" aria-label="Stammübung" />}
+                      </div>
+                      <div className="mt-0.5 text-xs text-gedimmt">
+                        <span className="text-schrift/80">{ex.primaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')}</span>
+                        {ex.secondaryMuscles.length > 0 && ` · ${ex.secondaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')}`}
+                      </div>
+                    </div>
+                    <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{repText(te, ex)}</span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        ))}
+        <p className="flex items-center gap-1 text-xs text-gedimmt">
+          <Star size={12} className="fill-gelb text-gelb" aria-hidden /> Stammübung
+        </p>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">Anteil am Wochenziel</h2>
+        <div className="karte p-4">
+          <VolumeBars targets={targets} groups={volume.groups} colored={false} hideEmpty />
+        </div>
+      </section>
+    </div>
+  )
+}
