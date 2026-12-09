@@ -4,13 +4,13 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
-import { startSession } from '../../db/sessions.ts'
+import { backfillSession, startSession } from '../../db/sessions.ts'
 import { addTemplateExercise, patchTemplateExercise, removeTemplateExercise, replaceTemplateExercise, setTemplatePreference } from '../../db/templates.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
 import { blockedMuscles, lastLoads, type Blocked } from '../../engine/recovery.ts'
 import { GOALS, repMismatches } from '../../engine/goals.ts'
 import { groupBySuperset } from '../../engine/superset.ts'
-import { formatDayTime, windowStart } from '../../engine/time.ts'
+import { dayKey, formatDayTime, windowStart } from '../../engine/time.ts'
 import { loggedVolume, templateVolume } from '../../engine/volume.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Exercise, Preference, TemplateExercise } from '../../types.ts'
@@ -37,6 +37,8 @@ export default function TemplatePage() {
   const [editing, setEditing] = useState(false)
   // Übung, die ersetzt wird; 'neu' = eine hinzufügen
   const [picking, setPicking] = useState<string | null>(null)
+  // Datum eines vergessenen Trainings ('YYYY-MM-DD'); null = Eingabe zu
+  const [backfillDay, setBackfillDay] = useState<string | null>(null)
 
   const volume = useMemo(
     () => (template && exercises && targets ? templateVolume([template], exercises, targets) : undefined),
@@ -110,6 +112,39 @@ export default function TemplatePage() {
         >
           <Play size={18} className="fill-grund" aria-hidden /> Workout starten
         </button>
+      )}
+
+      {backfillDay === null ? (
+        <button type="button" className="-mt-3 min-h-10 w-full text-sm text-gedimmt" onClick={() => setBackfillDay(dayKey(now))}>
+          Vergessen zu loggen? Training nachtragen
+        </button>
+      ) : (
+        <div className="karte -mt-2 space-y-3 p-4">
+          <p className="text-sm text-gedimmt">
+            Wann hast du dieses Workout gemacht? Es zählt dann für Volumen, Erholung und Block. Gewichte und Wiederholungen werden vom
+            letzten Mal übernommen und fließen nicht in die Progression ein.
+          </p>
+          <input type="date" aria-label="Tag des Trainings" className="feld" max={dayKey(now)} value={backfillDay} onChange={(e) => setBackfillDay(e.target.value || backfillDay)} />
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              className="taste-akzent"
+              disabled={backfillDay > dayKey(now)}
+              onClick={async () => {
+                const hour = template.preferredSlot?.daypart === 'evening' ? 19 : template.preferredSlot?.daypart === 'morning' ? 7 : 12
+                const start = new Date(`${backfillDay}T${String(hour).padStart(2, '0')}:00:00`)
+                // nie in der Zukunft: heute Abend geplant, aber jetzt ist erst Mittag
+                const session = await backfillSession(db, template, exercises, start > now ? new Date(now.getTime() - 60 * 60_000) : start)
+                navigate(`/training/${session.id}`)
+              }}
+            >
+              Eintragen
+            </button>
+            <button type="button" className="taste" onClick={() => setBackfillDay(null)}>
+              Abbrechen
+            </button>
+          </div>
+        </div>
       )}
 
       <section className="space-y-2">

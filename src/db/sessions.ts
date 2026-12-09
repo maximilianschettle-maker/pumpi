@@ -1,5 +1,6 @@
 import { countsForBlock, deloadActive, deloadAfterFinish, deloadExercises } from '../engine/block.ts'
-import { learnDurationFactor } from '../engine/duration.ts'
+import { lastPerformance } from '../engine/progression.ts'
+import { estimateMinutes, learnDurationFactor } from '../engine/duration.ts'
 import { sessionMinutes } from '../engine/sessionStats.ts'
 import { blockProgress } from '../engine/suggest.ts'
 import type { Exercise, Location, PlannedExercise, Session, SetLog, SkipReason, WorkoutTemplate } from '../types.ts'
@@ -48,6 +49,60 @@ async function currentBlockNo(db: PumpiDB): Promise<number> {
   const completed = (await db.sessions.where('status').equals('completed').toArray()).filter(countsForBlock).length
   const settings = await db.settings.get('main')
   return blockProgress(completed, settings?.blockLengthSessions ?? 30).blockNo
+}
+
+/**
+ * Trägt ein vergessenes Training nach: beendet, zum angegebenen Zeitpunkt, mit allen Sätzen der Vorlage.
+ * Gewicht und Wiederholungen kommen vom letzten Mal und gelten als geschätzt: Sie zählen für Volumen,
+ * Erholung und Block, aber nicht für die Progression und nicht für die gelernte Trainingsdauer.
+ */
+export async function backfillSession(db: PumpiDB, template: WorkoutTemplate, exerciseById: Map<string, Exercise>, start: Date): Promise<Session> {
+  return db.transaction('rw', db.sessions, db.setLogs, db.settings, async () => {
+    const settings = await db.settings.get('main')
+    const planned = template.exercises.filter((te) => exerciseById.has(te.exerciseId))
+    const minutes = Math.max(5, estimateMinutes(template, exerciseById, settings?.durationFactor ?? 1))
+    const session: Session = {
+      id: crypto.randomUUID(),
+      templateId: template.source === 'generated' ? undefined : template.id,
+      templateName: template.name,
+      isFreeWorkout: false,
+      blockNo: await currentBlockNo(db),
+      isDeload: false,
+      startedAt: start.toISOString(),
+      endedAt: new Date(start.getTime() + minutes * 60_000).toISOString(),
+      location: template.location,
+      status: 'completed',
+      plannedExercises: planned.map((te) => ({ ...te, name: exerciseById.get(te.exerciseId)!.name })),
+      backfilled: true,
+    }
+    const earlier = (await db.setLogs.where('exerciseId').anyOf(planned.map((te) => te.exerciseId)).toArray()).filter((l) => l.loggedAt < session.startedAt)
+    const total = planned.reduce((sum, te) => sum + te.sets, 0)
+    const logs: SetLog[] = []
+    for (const te of planned) {
+      const last = lastPerformance(earlier, te.exerciseId)
+      for (let set = 1; set <= te.sets; set++) {
+        const same = last.find((l) => l.setNumber === set) ?? last[last.length - 1]
+        logs.push({
+          id: setLogId(session.id, te.exerciseId, set),
+          sessionId: session.id,
+          exerciseId: te.exerciseId,
+          setNumber: set,
+          weightKg: same?.weightKg ?? 0,
+          reps: same?.reps ?? te.repMin,
+          // gleichmäßig über die Dauer verteilt, damit die Erholung mit der richtigen Uhrzeit rechnet
+          loggedAt: new Date(start.getTime() + ((logs.length + 1) / total) * minutes * 60_000).toISOString(),
+          estimated: true,
+        })
+      }
+    }
+    await db.sessions.add(session)
+    await db.setLogs.bulkAdd(logs)
+    // ein nachgetragenes Training kann den Block voll machen
+    const done = (await db.sessions.where('status').equals('completed').toArray()).filter(countsForBlock).length
+    const deload = settings && deloadAfterFinish(done, settings, new Date())
+    if (deload) await db.settings.update('main', deload)
+    return session
+  })
 }
 
 /** Startet ein freies Workout ohne Vorlage. Übungen kommen im Training dazu. */
@@ -202,6 +257,7 @@ export async function updateDurationFactor(db: PumpiDB): Promise<void> {
   const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
   const samples = []
   for (const s of recent) {
+    if (s.backfilled) continue
     const logs = await db.setLogs.where('sessionId').equals(s.id).toArray()
     const estimatedMinutes = logs.reduce((sum, l) => sum + (exercises.get(l.exerciseId)?.minutesPerSet ?? 0), 0)
     samples.push({ actualMinutes: sessionMinutes(s), estimatedMinutes })

@@ -41,6 +41,8 @@ export default function SessionSummary({ session }: { session: Session }) {
           <span className="chip">{sessionMinutes(session)} Min.</span>
           <span className="chip">{setsLabel(logs.length)}</span>
           {session.status === 'aborted' && <span className="chip text-gelb">Abgebrochen</span>}
+          {session.backfilled && <span className="chip">Nachgetragen</span>}
+          {session.isDeload && <span className="chip">Deload</span>}
         </div>
       </div>
 

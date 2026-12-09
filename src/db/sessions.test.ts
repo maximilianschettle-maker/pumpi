@@ -115,3 +115,25 @@ describe('Workout', () => {
     expect(await db.setLogs.count()).toBe(0)
   })
 })
+
+describe('Training nachtragen', () => {
+  it('legt ein beendetes Training am gewählten Tag an, Werte vom letzten Mal, ohne Einfluss auf die Progression', async () => {
+    const { backfillSession } = await import('./sessions.ts')
+    const { lastPerformance } = await import('../engine/progression.ts')
+    const real = await startSession(db, STANDARD_TEMPLATES[2], SEED_EXERCISE_BY_ID, new Date('2026-12-01T07:00:00'))
+    const first = real.plannedExercises[0].exerciseId
+    await logSet(db, real, first, 1, { weightKg: 80, reps: 7 }, new Date('2026-12-01T07:05:00'))
+    await finishSession(db, real.id, new Date('2026-12-01T07:40:00'))
+
+    const when = new Date('2026-12-07T07:00:00')
+    const s = await backfillSession(db, STANDARD_TEMPLATES[2], SEED_EXERCISE_BY_ID, when)
+    expect(s).toMatchObject({ status: 'completed', backfilled: true, startedAt: when.toISOString(), templateId: 'std-3' })
+    const logs = await db.setLogs.where('sessionId').equals(s.id).toArray()
+    expect(logs).toHaveLength(STANDARD_TEMPLATES[2].exercises.reduce((n, te) => n + te.sets, 0))
+    expect(logs.every((l) => l.estimated && l.loggedAt > s.startedAt && l.loggedAt <= s.endedAt!)).toBe(true)
+    expect(logs.find((l) => l.exerciseId === first && l.setNumber === 1)).toMatchObject({ weightKg: 80, reps: 7 })
+    // Vorausfüllung und Hinweise beziehen sich weiter auf das echte Training
+    const all = await db.setLogs.toArray()
+    expect(lastPerformance(all, first)[0].sessionId).toBe(real.id)
+  })
+})

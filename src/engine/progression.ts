@@ -23,7 +23,7 @@ export function formatKg(kg: number): string {
 export function lastPerformance(logs: SetLog[], exerciseId: string, excludeSessionId?: string): SetLog[] {
   let latest: SetLog | undefined
   for (const l of logs) {
-    if (l.exerciseId !== exerciseId || l.sessionId === excludeSessionId || l.isDeload) continue
+    if (l.exerciseId !== exerciseId || l.sessionId === excludeSessionId || l.isDeload || l.estimated) continue
     if (!latest || l.loggedAt > latest.loggedAt) latest = l
   }
   if (!latest) return []
@@ -105,7 +105,7 @@ export const PLATEAU_SESSIONS = 3
  * als die Einheit davor (SPEC.md Abschnitt 6). `history` neueste zuerst; Deload-Einheiten zählen nicht.
  */
 export function isPlateau(history: HistoryEntry[]): boolean {
-  const real = history.filter((h) => h.sets.length > 0 && !h.sets.some((l) => l.isDeload))
+  const real = history.filter((h) => h.sets.length > 0 && !h.sets.some((l) => l.isDeload || l.estimated))
   if (real.length <= PLATEAU_SESSIONS) return false
   for (let i = 0; i < PLATEAU_SESSIONS; i++) {
     if (improved(real[i].sets, real[i + 1].sets)) return false

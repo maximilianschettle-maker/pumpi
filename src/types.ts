@@ -115,6 +115,8 @@ export interface Session {
   /** Schnappschuss der Vorlage beim Start, damit spätere Änderungen die Historie nicht verändern */
   plannedExercises: PlannedExercise[]
   skippedExerciseIds?: string[]
+  /** nachträglich eingetragen: die Sätze sind vom letzten Mal übernommen, nicht gemessen */
+  backfilled?: boolean
 }
 
 export interface SetLog {
@@ -130,6 +132,8 @@ export interface SetLog {
   substitutedFrom?: string
   loggedAt: string
   isDeload?: boolean
+  /** aus einem nachgetragenen Training: zählt für Volumen und Erholung, nicht für die Progression */
+  estimated?: boolean
 }
 
 export interface AvailabilitySlot {

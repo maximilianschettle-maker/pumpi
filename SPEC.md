@@ -301,3 +301,4 @@ Technik:
 - Erinnerungs-Push (Abend vor Gym-Termin: „Tasche packen")
 - Termine als .ics in den Kalender
 - Apple Health / Google Fit
+- **Garmin anbinden** (Wunsch vom 09.12.2026): Wir tracken alle Workouts mit Garmin-Uhren. Idee: Trainings mit Garmin abgleichen (Dauer, Puls, Kalorien übernehmen bzw. Workouts an die Uhr schicken). Vorher klären, welche Garmin-API für Privatnutzer zugänglich ist und ob dafür ein Backend nötig wird.

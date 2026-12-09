@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardList, Database, Dumbbell, Home } from 'lucide-react'
+import { CalendarDays, ChartLine, ClipboardList, Database, Dumbbell, Home } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { db } from './db/schema.ts'
@@ -10,12 +10,14 @@ import PlanPage from './features/plan/PlanPage.tsx'
 import TemplatePage from './features/plan/TemplatePage.tsx'
 import SessionPage from './features/session/SessionPage.tsx'
 import DataPage from './features/settings/DataPage.tsx'
+import StatsPage from './features/stats/StatsPage.tsx'
 import WeekPage from './features/week/WeekPage.tsx'
 
 const TABS = [
   { to: '/', label: 'Start', icon: Home },
   { to: '/woche', label: 'Woche', icon: CalendarDays },
   { to: '/plan', label: 'Plan', icon: ClipboardList },
+  { to: '/stats', label: 'Stats', icon: ChartLine },
   { to: '/uebungen', label: 'Übungen', icon: Dumbbell },
   { to: '/daten', label: 'Daten', icon: Database },
 ]
@@ -58,6 +60,7 @@ export default function App() {
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/vorlage/:id" element={<TemplatePage />} />
           <Route path="/ziele" element={<GoalsPage />} />
+          <Route path="/stats" element={<StatsPage />} />
           <Route path="/uebungen" element={<ExercisesPage />} />
           <Route path="/daten" element={<DataPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -70,7 +73,7 @@ export default function App() {
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs ${
+              `flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${
                 isActive || (to === '/plan' && inPlan) ? 'text-akzent' : 'text-gedimmt'
               }`
             }

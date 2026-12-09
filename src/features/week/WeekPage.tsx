@@ -1,10 +1,10 @@
 import { Check, ChevronRight, Pin, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useExerciseMap, useNow, useSettings, useTargets } from '../../db/hooks.ts'
+import { useExerciseMap, useNow, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { deloadActive } from '../../engine/block.ts'
 import { db } from '../../db/schema.ts'
-import { startSession } from '../../db/sessions.ts'
+import { backfillSession, startSession } from '../../db/sessions.ts'
 import { addSlot, cancelSlot, deleteSlot, pinSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from '../../db/week.ts'
 import { addDays, dayKey, isoWeekday, slotDate, timeOf } from '../../engine/time.ts'
 import type { Location } from '../../types.ts'
@@ -85,6 +85,14 @@ function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date
   const [confirmDelete, setConfirmDelete] = useState(false)
   const changed = form.weekday !== isoWeekday(row.start) || form.time !== timeOf(row.start) || form.location !== slot.location || form.minutes !== slot.maxMinutes
   const choices = (assignment?.alternatives ?? []).filter((o) => o.template.source !== 'generated')
+  const exercises = useExerciseMap()
+  const templates = useTemplates()
+  const now = useNow()
+  // Vergangener Termin ohne Training: nachtragen. Der Standardplan steht vorn.
+  const canBackfill = status === 'missed' || (status === 'open' && row.start < now)
+  const backfillChoices = (templates ?? [])
+    .filter((t) => t.location === slot.location && t.source !== 'generated')
+    .sort((a, b) => Number(b.isStandard) - Number(a.isStandard) || (a.standardPos ?? 0) - (b.standardPos ?? 0) || a.name.localeCompare(b.name, 'de'))
 
   return (
     <Sheet title={`${WEEKDAY_SHORT[isoWeekday(row.start)]} ${dateText(row.start)} · ${timeOf(row.start)}`} onClose={onClose}>
@@ -139,6 +147,23 @@ function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date
             ))}
           </div>
           <p className="text-xs text-gedimmt">Die übrigen Termine der Woche werden danach neu belegt.</p>
+        </section>
+      )}
+
+      {canBackfill && exercises && (
+        <section className="space-y-2">
+          <h3 className="ueberschrift">Training nachtragen</h3>
+          <p className="text-xs text-gedimmt">
+            Doch trainiert, aber nicht geloggt? Wähle das Workout. Es zählt dann für Volumen, Erholung und Block, und die restliche Woche
+            wird neu geplant. Gewichte und Wiederholungen werden vom letzten Mal übernommen.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {backfillChoices.map((t) => (
+              <button key={t.id} type="button" className="taste" onClick={() => void backfillSession(db, t, exercises, row.start).then(onClose)}>
+                {t.name}
+              </button>
+            ))}
+          </div>
         </section>
       )}
 
