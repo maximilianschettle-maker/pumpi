@@ -48,7 +48,7 @@ export default function PlanPage() {
   const settings = useSettings()
 
   const standard = useMemo(
-    () => (templates ?? []).filter((t) => t.isStandard).sort((a, b) => (a.standardPos ?? 0) - (b.standardPos ?? 0)),
+    () => (templates ?? []).filter((t) => t.isStandard).sort((a, b) => (a.standardPos ?? 9) - (b.standardPos ?? 9)),
     [templates],
   )
   const library = useMemo(

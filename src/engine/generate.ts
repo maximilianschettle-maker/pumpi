@@ -1,4 +1,5 @@
 import type { Exercise, Location, MuscleId, TemplateExercise, WorkoutTemplate } from '../types.ts'
+import { exerciseActive, profileOf } from '../sports/profile.ts'
 import { blockedMuscles } from './recovery.ts'
 import { W, isLegTarget, type PlanState } from './score.ts'
 import { deficit, groupWeight } from './volume.ts'
@@ -40,8 +41,9 @@ export function generateWorkout(
   const open: Record<string, number> = {}
   for (const t of state.targets) open[t.id] = deficit(state.volume.groups[t.id] ?? 0, t)
 
+  const profile = profileOf(state.settings)
   const pool = [...state.exercises.values()].filter(
-    (ex) => ex.locations.includes(ctx.location) && blockedMuscles(ex, state.loads, state.settings, ctx.at).length === 0,
+    (ex) => exerciseActive(ex, profile) && ex.locations.includes(ctx.location) && blockedMuscles(ex, state.loads, state.settings, ctx.at).length === 0,
   )
   const picked: Exercise[] = []
   let minutes = 0

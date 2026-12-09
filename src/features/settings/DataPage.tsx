@@ -1,5 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Download, RotateCcw, ShieldCheck, Upload } from 'lucide-react'
+import { ChevronRight, Download, RotateCcw, ShieldCheck, Upload } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { MODULE_BY_ID } from '../../sports/index.ts'
+import { profileOf } from '../../sports/profile.ts'
 import { useEffect, useRef, useState } from 'react'
 import { backupFileName, exportBackup, importBackup, parseBackup, type ParseResult } from '../../db/backup.ts'
 import { logsToCsv } from '../../db/csv.ts'
@@ -108,6 +111,14 @@ export default function DataPage() {
           {message.text}
         </p>
       )}
+
+      <Link to="/profil" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold">Profil</div>
+          <div className="text-xs text-gedimmt">Sportarten wählen: {profileOf(settings).map((p) => MODULE_BY_ID.get(p.sport)?.name).join(', ')}</div>
+        </div>
+        <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+      </Link>
 
       {settings && (
         <section className="space-y-3">

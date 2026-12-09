@@ -348,3 +348,15 @@ Die App rechnet bisher in harten Sätzen je Muskelgruppe. Das passt nicht auf je
 - Inhalte: Stretching-Positionen und Pole-Figuren müssen als Startbestand angelegt und von jemandem geprüft werden, der die Sportart kennt. Bei Pole-Figuren kann die App keine sichere Lernreihenfolge garantieren.
 - Belastungsprofile für Pole und Tanzen sind Schätzwerte und sollten einstellbar sein.
 - Garmin (Abschnitt 11) passt gut zu den Einheiten: Dauer und Puls kämen von der Uhr.
+
+### Modularer Aufbau (Vorgabe vom 09.12.2026, Gerüst gebaut)
+
+Jede Sportart ist ein Modul in `src/sports/`. Ein Modul bringt alles mit, was es braucht: Übungen, Vorlagen, Ziel-Art, Einstellungen, später eigene Karten und Tabs. Regeln:
+
+- **Nicht gewählt heißt nicht vorhanden.** Übungen und Vorlagen eines Moduls kommen erst beim Aktivieren in die Datenbank. Listen, Empfehlung, Wochenplaner und Tipps sehen nur die Module aus dem Profil.
+- **Abwählen blendet aus, löscht nichts.** Trainings, geänderte Vorlagen und Historie bleiben und sind nach dem Wieder-Aktivieren zurück.
+- **Eigene Übungen und Vorlagen** gehören zu keinem Modul und sind immer da.
+- **Der Kern kennt keine Sportart.** Er fragt nur `activeTemplates` und `exerciseActive` (`src/sports/profile.ts`). Ein neues Modul ist eine Datei plus ein Eintrag in `src/sports/index.ts`.
+- **Ein Modul sagt selbst, wie es in den Plan greift** (Calisthenics: „zur Auswahl" oder „statt der Home-Workouts").
+
+Stand: Kraftsport und Calisthenics sind Module, Profil unter Daten → Profil. Stretching, Pole Dance und Tanzen folgen in den Schritten 2 und 3; für sie braucht der Kern zwei Erweiterungen (Einheiten ohne Sätze loggen, Ziele in Minuten bzw. Einheiten).

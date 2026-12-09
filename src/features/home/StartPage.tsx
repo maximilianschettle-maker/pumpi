@@ -254,15 +254,15 @@ export default function StartPage() {
       {!settings.goalsReviewed && (
         <div className="karte space-y-3 border-akzent p-4">
           <div>
-            <div className="font-semibold">Worauf trainierst du?</div>
+            <div className="font-semibold">Was und worauf trainierst du?</div>
             <p className="mt-1 text-sm text-gedimmt">
-              Wähle je Muskelgruppe dein Ziel: Muskelaufbau, Kraft, Kraftausdauer oder Erhalt. Daran richten sich Ampel und
-              Empfehlungen aus. Du kannst es jederzeit unter Plan ändern.
+              Wähle deine Sportarten (bisher Kraftsport und Calisthenics) und je Muskelgruppe dein Ziel: Muskelaufbau, Kraft,
+              Kraftausdauer oder Erhalt. Daran richten sich Plan, Ampel und Empfehlungen aus. Beides lässt sich jederzeit ändern.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <Link to="/ziele" className="taste-akzent" onClick={() => void db.settings.update('main', { goalsReviewed: true })}>
-              Ziele wählen
+            <Link to="/profil" className="taste-akzent" onClick={() => void db.settings.update('main', { goalsReviewed: true })}>
+              Profil einrichten
             </Link>
             <button type="button" className="taste" onClick={() => void db.settings.update('main', { goalsReviewed: true })}>
               Standard lassen

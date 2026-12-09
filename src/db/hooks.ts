@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
-import type { Exercise } from '../types.ts'
+import { activeTemplates, exerciseActive, profileOf } from '../sports/profile.ts'
+import type { Exercise, ProfileEntry } from '../types.ts'
 import { db } from './schema.ts'
 
 /** Alle Übungen als Map. `undefined`, solange die Datenbank noch lädt. */
@@ -9,8 +10,21 @@ export function useExerciseMap(): Map<string, Exercise> | undefined {
   return useMemo(() => (list ? new Map(list.map((e) => [e.id, e])) : undefined), [list])
 }
 
+/** Vorlagen der gewählten Sportarten, so wie Empfehlung und Wochenplaner sie sehen. */
 export function useTemplates() {
-  return useLiveQuery(() => db.templates.toArray(), [])
+  return useLiveQuery(async () => activeTemplates(await db.templates.toArray(), profileOf(await db.settings.get('main'))), [])
+}
+
+export function useProfile(): ProfileEntry[] | undefined {
+  return useLiveQuery(async () => profileOf(await db.settings.get('main')), [])
+}
+
+/** Übungen, die im aktuellen Profil zur Auswahl stehen. */
+export function useActiveExercises(): Exercise[] | undefined {
+  return useLiveQuery(async () => {
+    const profile = profileOf(await db.settings.get('main'))
+    return (await db.exercises.toArray()).filter((e) => exerciseActive(e, profile))
+  }, [])
 }
 
 export function useTargets() {

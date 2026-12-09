@@ -1,0 +1,52 @@
+import type { Exercise, ProfileEntry, Settings, SportId, WorkoutTemplate } from '../types.ts'
+
+/** Ohne gespeichertes Profil gilt: nur Kraftsport, so wie die App angefangen hat. */
+export const DEFAULT_PROFILE: ProfileEntry[] = [{ sport: 'kraft' }]
+
+export function profileOf(settings: Pick<Settings, 'profile'> | undefined): ProfileEntry[] {
+  return settings?.profile?.length ? settings.profile : DEFAULT_PROFILE
+}
+
+/**
+ * Zu welchen Sportarten eine Übung gehört. Übungen aus dem Startbestand ohne Angabe sind Kraftsport;
+ * die mit Körpergewicht oder Weste zählen auch als Calisthenics. Eigene Übungen gehören überall hin.
+ */
+export function exerciseSports(ex: Pick<Exercise, 'sports' | 'source' | 'equipment'>): SportId[] | 'alle' {
+  if (ex.sports?.length) return ex.sports
+  if (ex.source === 'user') return 'alle'
+  return ex.equipment === 'bodyweight' || ex.equipment === 'vest' ? ['kraft', 'calisthenics'] : ['kraft']
+}
+
+/** Steht die Übung im aktuellen Profil zur Auswahl? Geloggte Sätze zählen unabhängig davon immer. */
+export function exerciseActive(ex: Pick<Exercise, 'sports' | 'source' | 'equipment'>, profile: ProfileEntry[]): boolean {
+  const sports = exerciseSports(ex)
+  return sports === 'alle' || profile.some((p) => sports.includes(p.sport))
+}
+
+/**
+ * Die Vorlagen, mit denen Empfehlung und Wochenplaner arbeiten: nur die der gewählten Sportarten,
+ * eigene Vorlagen immer. Calisthenics übernimmt die festen Plätze im Standardplan, wenn es die einzige
+ * Kraft-Sportart ist oder die Home-Workouts ersetzen soll; sonst steht es nur zur Auswahl.
+ */
+export function activeTemplates(templates: WorkoutTemplate[], profile: ProfileEntry[]): WorkoutTemplate[] {
+  const active = new Set(profile.map((p) => p.sport))
+  const kraft = active.has('kraft')
+  const cali = profile.find((p) => p.sport === 'calisthenics')
+  const caliStandard = !!cali && (!kraft || cali.mode === 'replaceHome')
+  const out: WorkoutTemplate[] = []
+  for (const t of templates) {
+    if (t.source === 'user' && !t.sport) {
+      out.push(t)
+      continue
+    }
+    const sport = t.sport ?? 'kraft'
+    if (!active.has(sport)) continue
+    if (sport === 'calisthenics') {
+      out.push(caliStandard && t.preferredSlot ? { ...t, isStandard: true } : { ...t, isStandard: false, preferredSlot: undefined })
+    } else if (sport === 'kraft' && caliStandard && t.isStandard && t.location === 'home') {
+      // der Platz im Standardplan geht an Calisthenics, die Vorlage bleibt in der Bibliothek
+      out.push({ ...t, isStandard: false, standardPos: undefined, preferredSlot: undefined })
+    } else out.push(t)
+  }
+  return out
+}

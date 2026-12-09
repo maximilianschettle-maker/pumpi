@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, Plus, Search, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { defaultMinutesPerSet, deleteExercise, saveExercise, type ExerciseInput } from '../../db/exercises.ts'
+import { useActiveExercises } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { bestSet, exerciseHistory, formatKg } from '../../engine/progression.ts'
 import { MUSCLE_LABELS, MUSCLE_SHORT } from '../../seed/exercises.ts'
@@ -233,7 +234,7 @@ function ExerciseRow({ ex, open, onToggle, onEdit }: { ex: Exercise; open: boole
 }
 
 export default function ExercisesPage() {
-  const all = useLiveQuery(() => db.exercises.toArray(), [])
+  const all = useActiveExercises()
   const [text, setText] = useState('')
   const [location, setLocation] = useState<LocationFilter>('alle')
   const [muscle, setMuscle] = useState<MuscleId | ''>('')

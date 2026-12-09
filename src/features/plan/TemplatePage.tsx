@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowLeft, ArrowUp, Link2, Pencil, Play, Plus, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
+import { useActiveExercises, useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { backfillSession, startSession } from '../../db/sessions.ts'
 import {
@@ -39,6 +39,7 @@ export default function TemplatePage() {
   const { id } = useParams()
   const template = useLiveQuery(() => (id ? db.templates.get(id) : undefined), [id])
   const exercises = useExerciseMap()
+  const selectable = useActiveExercises()
   const targets = useTargets()
   const settings = useSettings()
   const navigate = useNavigate()
@@ -352,7 +353,7 @@ export default function TemplatePage() {
         {picking && (
           <ReplaceSheet
             original={picking === 'neu' ? undefined : exercises.get(picking)}
-            all={[...exercises.values()]}
+            all={selectable ?? []}
             location={template.location}
             excludeIds={template.exercises.map((te) => te.exerciseId)}
             onPick={(e) => {

@@ -26,6 +26,15 @@ export type ExerciseType = 'compound' | 'isolation'
 export type Preference = 'gern' | 'neutral' | 'selten'
 export type Daypart = 'morning' | 'evening'
 
+/** Sportarten-Module. Weitere (Stretching, Pole Dance, Tanzen) sind in SPEC.md Abschnitt 12 beschrieben. */
+export type SportId = 'kraft' | 'calisthenics'
+
+export interface ProfileEntry {
+  sport: SportId
+  /** Einstellung des Moduls, z. B. Calisthenics 'extra' oder 'replaceHome' */
+  mode?: string
+}
+
 export interface Exercise {
   id: string
   name: string
@@ -43,6 +52,8 @@ export interface Exercise {
   /** 'seconds' bei Halteübungen (Plank, Farmer's Walk) */
   unit: 'reps' | 'seconds'
   source: 'seed' | 'user'
+  /** fehlt bei Kraftsport-Übungen aus dem Startbestand und bei eigenen Übungen */
+  sports?: SportId[]
 }
 
 export interface TemplateExercise {
@@ -71,6 +82,8 @@ export interface WorkoutTemplate {
   standardPos?: number
   preference: Preference
   source: 'seed' | 'user' | 'generated'
+  /** fehlt: Kraftsport (Startbestand) bzw. eigene Vorlage */
+  sport?: SportId
   preferredSlot?: PreferredSlot
   note?: string
   /** Reihenfolge = Reihenfolge im Workout */
@@ -216,6 +229,9 @@ export interface Settings {
   deloadForBlock?: number
   /** gesetzt, sobald die Ziele je Muskelgruppe gewählt oder bewusst beim Standard belassen wurden */
   goalsReviewed?: boolean
+  /** gewählte Sportarten; fehlt: nur Kraftsport */
+  profile?: ProfileEntry[]
+  profileReviewed?: boolean
   /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */
   initializedWeeks?: string[]
 }

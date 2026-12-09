@@ -9,6 +9,7 @@ import GoalsPage from './features/goals/GoalsPage.tsx'
 import NewWorkoutPage from './features/plan/NewWorkoutPage.tsx'
 import PlanPage from './features/plan/PlanPage.tsx'
 import TemplatePage from './features/plan/TemplatePage.tsx'
+import ProfilePage from './features/profile/ProfilePage.tsx'
 import SessionPage from './features/session/SessionPage.tsx'
 import DataPage from './features/settings/DataPage.tsx'
 import StatsPage from './features/stats/StatsPage.tsx'
@@ -61,6 +62,7 @@ export default function App() {
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/vorlage/:id" element={<TemplatePage />} />
           <Route path="/workout-neu" element={<NewWorkoutPage />} />
+          <Route path="/profil" element={<ProfilePage />} />
           <Route path="/ziele" element={<GoalsPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/uebungen" element={<ExercisesPage />} />

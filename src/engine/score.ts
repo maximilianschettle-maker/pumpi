@@ -34,7 +34,7 @@ export interface PlanState {
   /** letzte harte Belastung je Muskel */
   loads: Map<MuscleId, Date>
   targets: VolumeTarget[]
-  settings: Pick<Settings, 'legRecoveryHours' | 'upperRecoveryHours' | 'durationFactor'>
+  settings: Pick<Settings, 'legRecoveryHours' | 'upperRecoveryHours' | 'durationFactor' | 'profile'>
   exercises: Map<string, Exercise>
 }
 

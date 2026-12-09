@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Check, MoreVertical, Plus, Star } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useExerciseMap, useSettings } from '../../db/hooks.ts'
+import { useActiveExercises, useExerciseMap, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import {
   abortSession,
@@ -76,6 +76,7 @@ export default function SessionPage() {
 function RunningSession({ session }: { session: Session }) {
   const navigate = useNavigate()
   const exercises = useExerciseMap()
+  const selectable = useActiveExercises()
   const settings = useSettings()
   const logs = useLiveQuery(() => db.setLogs.where('sessionId').equals(session.id).toArray(), [session.id])
   const idsKey = session.plannedExercises.map((p) => p.exerciseId).join('|')
@@ -377,7 +378,7 @@ function RunningSession({ session }: { session: Session }) {
 
       {adding && (
         <ReplaceSheet
-          all={[...exercises.values()]}
+          all={selectable ?? []}
           location={session.location}
           excludeIds={session.plannedExercises.map((p) => p.exerciseId)}
           onPick={(e) => {
@@ -391,7 +392,7 @@ function RunningSession({ session }: { session: Session }) {
       {replaceOriginal && (
         <ReplaceSheet
           original={replaceOriginal}
-          all={[...exercises.values()]}
+          all={selectable ?? []}
           location={session.location}
           excludeIds={session.plannedExercises.map((p) => p.exerciseId)}
           onPick={(e) => {

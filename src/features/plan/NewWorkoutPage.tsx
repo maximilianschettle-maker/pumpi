@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
+import { useActiveExercises, useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { createTemplate } from '../../db/templates.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
@@ -21,6 +21,7 @@ export default function NewWorkoutPage() {
   const navigate = useNavigate()
   const now = useNow()
   const exercises = useExerciseMap()
+  const selectable = useActiveExercises()
   const targets = useTargets()
   const settings = useSettings()
   const history = useHistory(now)
@@ -41,8 +42,8 @@ export default function NewWorkoutPage() {
   }, [exercises, targets, settings, history, now])
 
   const draft = useMemo(
-    () => (exercises && muscles.length ? draftWorkout([...exercises.values()], { location, minutes, muscles, factor: settings?.durationFactor ?? 1 }) : []),
-    [exercises, muscles, location, minutes, settings],
+    () => (selectable && muscles.length ? draftWorkout(selectable, { location, minutes, muscles, factor: settings?.durationFactor ?? 1 }) : []),
+    [selectable, muscles, location, minutes, settings],
   )
 
   if (!exercises || !targets || !settings) return null
