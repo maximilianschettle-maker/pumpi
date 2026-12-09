@@ -87,6 +87,9 @@ export default function PlanPage() {
               Ohne eigenes Ziel: {noTarget.map(([m, sets]) => `${MUSCLE_SHORT[m]} ${formatSets(sets)}`).join(' · ')}
             </p>
           )}
+          <Link to="/ziele" className="taste mt-4 w-full">
+            Ziele je Muskelgruppe anpassen
+          </Link>
         </div>
       </section>
 

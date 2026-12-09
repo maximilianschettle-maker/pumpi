@@ -5,6 +5,7 @@ import { db } from './db/schema.ts'
 import { ensureSeeded } from './db/seed.ts'
 import ExercisesPage from './features/exercises/ExercisesPage.tsx'
 import StartPage from './features/home/StartPage.tsx'
+import GoalsPage from './features/goals/GoalsPage.tsx'
 import PlanPage from './features/plan/PlanPage.tsx'
 import TemplatePage from './features/plan/TemplatePage.tsx'
 import SessionPage from './features/session/SessionPage.tsx'
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="/training/:id" element={<SessionPage />} />
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/vorlage/:id" element={<TemplatePage />} />
+          <Route path="/ziele" element={<GoalsPage />} />
           <Route path="/uebungen" element={<ExercisesPage />} />
           <Route path="/daten" element={<DataPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

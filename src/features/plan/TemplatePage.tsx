@@ -7,6 +7,7 @@ import { db } from '../../db/schema.ts'
 import { startSession } from '../../db/sessions.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
 import { blockedMuscles, lastLoads, type Blocked } from '../../engine/recovery.ts'
+import { GOALS, repMismatches } from '../../engine/goals.ts'
 import { groupBySuperset } from '../../engine/superset.ts'
 import { formatDayTime, windowStart } from '../../engine/time.ts'
 import { loggedVolume, templateVolume } from '../../engine/volume.ts'
@@ -51,6 +52,11 @@ export default function TemplatePage() {
     }
     return [...byMuscle.values()]
   }, [template, exercises, history, settings, now])
+
+  const mismatches = useMemo(
+    () => (template && exercises && targets ? repMismatches(template.exercises, exercises, targets) : []),
+    [template, exercises, targets],
+  )
 
   if (!exercises || !targets) return null
   if (!template || !volume) {
@@ -142,6 +148,13 @@ export default function TemplatePage() {
           <Star size={12} className="fill-akzent text-akzent" aria-hidden /> Stammübung
         </p>
       </section>
+
+      {mismatches.length > 0 && (
+        <p className="karte p-4 text-sm text-gedimmt">
+          Wiederholungen passen nicht zum Ziel:{' '}
+          {mismatches.map((m) => `${exercises.get(m.exerciseId)?.name} (${GOALS[m.goal].label}: ${m.reps[0]}–${m.reps[1]} Wdh)`).join(', ')}.
+        </p>
+      )}
 
       {blocked.length > 0 && (
         <p className="karte border-gelb/40 bg-gelb/10 p-4 text-sm">

@@ -197,6 +197,26 @@ export default function StartPage() {
         </Link>
       )}
 
+      {!settings.goalsReviewed && (
+        <div className="karte space-y-3 border-akzent p-4">
+          <div>
+            <div className="font-semibold">Worauf trainierst du?</div>
+            <p className="mt-1 text-sm text-gedimmt">
+              Wähle je Muskelgruppe dein Ziel: Muskelaufbau, Kraft, Kraftausdauer oder Erhalt. Daran richten sich Ampel und
+              Empfehlungen aus. Du kannst es jederzeit unter Plan ändern.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Link to="/ziele" className="taste-akzent" onClick={() => void db.settings.update('main', { goalsReviewed: true })}>
+              Ziele wählen
+            </Link>
+            <button type="button" className="taste" onClick={() => void db.settings.update('main', { goalsReviewed: true })}>
+              Standard lassen
+            </button>
+          </div>
+        </div>
+      )}
+
       {running && (
         <Link to={`/training/${running.id}`} className="karte flex items-center gap-3 border-akzent bg-akzent/10 p-4 active:opacity-70">
           <div className="min-w-0 flex-1">

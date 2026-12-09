@@ -78,9 +78,14 @@ export interface WorkoutTemplate {
 }
 
 /** Volumenziel für eine Zielgruppe. Eine Gruppe kann mehrere Muskeln zusammenfassen (Rücken). */
+/** Trainingsziel einer Muskelgruppe; bestimmt ihre Satz-Zahlen. 'eigen' = frei eingestellte Werte. */
+export type GoalId = 'aufbau' | 'ausdauer' | 'erhalt' | 'kraft' | 'eigen'
+
 export interface VolumeTarget {
   id: string
   label: string
+  /** fehlt bei älteren Daten: wie 'eigen' */
+  goal?: GoalId
   muscles: MuscleId[]
   targetMin: number
   targetMax: number
@@ -195,4 +200,6 @@ export interface Settings {
   /** Korrekturfaktor für die geschätzte Dauer, wird später aus echten Trainings gelernt */
   durationFactor: number
   lastBackupAt?: string
+  /** gesetzt, sobald die Ziele je Muskelgruppe gewählt oder bewusst beim Standard belassen wurden */
+  goalsReviewed?: boolean
 }
