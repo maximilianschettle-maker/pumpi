@@ -1,3 +1,4 @@
+import { countsForBlock, deloadActive, deloadAfterFinish, deloadExercises } from '../engine/block.ts'
 import { learnDurationFactor } from '../engine/duration.ts'
 import { sessionMinutes } from '../engine/sessionStats.ts'
 import { blockProgress } from '../engine/suggest.ts'
@@ -18,8 +19,10 @@ export async function startSession(
   return db.transaction('rw', db.sessions, db.settings, async () => {
     const running = await runningSession(db)
     if (running) return running
+    const settings = await db.settings.get('main')
+    const isDeload = deloadActive(settings, now)
     const plannedExercises: PlannedExercise[] = []
-    for (const te of template.exercises) {
+    for (const te of isDeload ? deloadExercises(template.exercises, settings?.deloadMode ?? 'oneSet') : template.exercises) {
       const ex = exerciseById.get(te.exerciseId)
       if (ex) plannedExercises.push({ ...te, name: ex.name })
     }
@@ -30,7 +33,7 @@ export async function startSession(
       templateName: template.name,
       isFreeWorkout: false,
       blockNo: await currentBlockNo(db),
-      isDeload: false,
+      isDeload,
       startedAt: now.toISOString(),
       location: template.location,
       status: 'running',
@@ -42,7 +45,7 @@ export async function startSession(
 }
 
 async function currentBlockNo(db: PumpiDB): Promise<number> {
-  const completed = await db.sessions.where('status').equals('completed').count()
+  const completed = (await db.sessions.where('status').equals('completed').toArray()).filter(countsForBlock).length
   const settings = await db.settings.get('main')
   return blockProgress(completed, settings?.blockLengthSessions ?? 30).blockNo
 }
@@ -56,7 +59,7 @@ export async function startFreeSession(db: PumpiDB, location: Location, now = ne
       id: crypto.randomUUID(),
       isFreeWorkout: true,
       blockNo: await currentBlockNo(db),
-      isDeload: false,
+      isDeload: deloadActive(await db.settings.get('main'), now),
       startedAt: now.toISOString(),
       location,
       status: 'running',
@@ -74,7 +77,7 @@ export function addExercise(db: PumpiDB, sessionId: string, exercise: Exercise):
     return {
       plannedExercises: [
         ...s.plannedExercises,
-        { exerciseId: exercise.id, name: exercise.name, sets: 2, repMin: exercise.repMin, repMax: exercise.repMax },
+        { exerciseId: exercise.id, name: exercise.name, sets: s.isDeload ? 1 : 2, repMin: exercise.repMin, repMax: exercise.repMax },
       ],
     }
   })
@@ -169,8 +172,24 @@ export async function saveNotes(db: PumpiDB, sessionId: string, notes: string): 
 }
 
 export async function finishSession(db: PumpiDB, sessionId: string, now = new Date()): Promise<void> {
-  await db.sessions.update(sessionId, { status: 'completed', endedAt: now.toISOString() })
+  await db.transaction('rw', db.sessions, db.settings, async () => {
+    await db.sessions.update(sessionId, { status: 'completed', endedAt: now.toISOString() })
+    // Block voll: die Deload-Woche beginnt von selbst
+    const settings = await db.settings.get('main')
+    const session = await db.sessions.get(sessionId)
+    if (!settings || !session || session.isDeload) return
+    const done = (await db.sessions.where('status').equals('completed').toArray()).filter(countsForBlock).length
+    const deload = deloadAfterFinish(done, settings, now)
+    if (deload) await db.settings.update('main', deload)
+  })
   await updateDurationFactor(db)
+}
+
+/** Startet eine Deload-Woche von Hand oder beendet die laufende. */
+export async function setDeload(db: PumpiDB, on: boolean, now = new Date()): Promise<void> {
+  const until = new Date(now)
+  until.setDate(until.getDate() + 7)
+  await db.settings.update('main', { deloadUntil: on ? until.toISOString() : undefined })
 }
 
 /** Lernt aus den letzten beendeten Trainings, wie die Zeitschätzung zur echten Dauer passt. */

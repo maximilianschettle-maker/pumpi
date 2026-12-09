@@ -1,7 +1,8 @@
 import { Check, ChevronRight, Pin, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useExerciseMap, useNow, useTargets } from '../../db/hooks.ts'
+import { useExerciseMap, useNow, useSettings, useTargets } from '../../db/hooks.ts'
+import { deloadActive } from '../../engine/block.ts'
 import { db } from '../../db/schema.ts'
 import { startSession } from '../../db/sessions.ts'
 import { addSlot, cancelSlot, deleteSlot, pinSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from '../../db/week.ts'
@@ -259,6 +260,7 @@ export default function WeekPage() {
   const targets = useTargets()
   const exercises = useExerciseMap()
   const [which, setWhich] = useState<'this' | 'next'>('this')
+  const settings = useSettings()
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState<FormState | null>(null)
   const [saved, setSaved] = useState(false)
@@ -269,6 +271,8 @@ export default function WeekPage() {
   const key = dayKey(weekStart)
   const rows = data.slots.filter((r) => r.slot.weekStart === key)
   const summary = data.plan.weeks.find((w) => w.weekStart === key)
+  // die Deload-Woche betrifft die Woche, in der sie noch läuft
+  const deloadWeek = deloadActive(settings, now) && weekStart.toISOString() < settings!.deloadUntil!
   const openRow = rows.find((r) => r.slot.id === openId)
   const today = dayKey(now)
   const labelById = new Map(targets.map((t) => [t.id, t.label]))
@@ -300,7 +304,14 @@ export default function WeekPage() {
         </div>
       </div>
 
-      {summary && summary.warnings.length > 0 && (
+      {deloadWeek && (
+        <p className="karte border-akzent p-4 text-sm">
+          Deload-Woche bis {new Date(settings!.deloadUntil!).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}:{' '}
+          {settings!.deloadMode === 'halfWeight' ? 'halbes Gewicht' : 'jede Übung nur ein Satz'}. Die Volumenziele gelten so lange nicht.
+        </p>
+      )}
+
+      {!deloadWeek && summary && summary.warnings.length > 0 && (
         <ul className="karte space-y-2 border-gelb/40 bg-gelb/10 p-4 text-sm">
           {summary.warnings.map((w) => (
             <li key={w}>{w}</li>

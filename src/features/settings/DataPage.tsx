@@ -2,9 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Download, RotateCcw, ShieldCheck, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { backupFileName, exportBackup, importBackup, parseBackup, type ParseResult } from '../../db/backup.ts'
-import { useSettings } from '../../db/hooks.ts'
+import { useNow, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { resetToSeed } from '../../db/seed.ts'
+import { setDeload } from '../../db/sessions.ts'
+import { deloadActive } from '../../engine/block.ts'
 import Stepper from '../../ui/Stepper.tsx'
 
 type Parsed = Extract<ParseResult, { ok: true }>
@@ -15,6 +17,7 @@ function formatDate(iso: string): string {
 
 export default function DataPage() {
   const settings = useSettings()
+  const now = useNow()
   const counts = useLiveQuery(
     async () => ({
       sessions: await db.sessions.count(),
@@ -111,6 +114,29 @@ export default function DataPage() {
                 onChange={(v) => void db.settings.update('main', { maxConsecutiveDays: Math.min(7, Math.max(1, Math.round(v))) })}
               />
             </div>
+            <div>
+              <div className="mb-1.5 text-sm">Länge eines Blocks in Trainings, danach folgt eine Deload-Woche</div>
+              <Stepper
+                value={settings.blockLengthSessions}
+                step={1}
+                label="Trainings pro Block"
+                onChange={(v) => void db.settings.update('main', { blockLengthSessions: Math.min(100, Math.max(4, Math.round(v))) })}
+              />
+            </div>
+            <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+              Deload-Woche
+              <select
+                className="feld w-44"
+                value={settings.deloadMode}
+                onChange={(e) => void db.settings.update('main', { deloadMode: e.target.value as 'oneSet' | 'halfWeight' })}
+              >
+                <option value="oneSet">1 Satz, Gewicht bleibt</option>
+                <option value="halfWeight">Halbes Gewicht</option>
+              </select>
+            </label>
+            <button type="button" className="taste w-full" onClick={() => void setDeload(db, !deloadActive(settings, now))}>
+              {deloadActive(settings, now) ? 'Deload-Woche beenden' : 'Deload-Woche jetzt starten'}
+            </button>
             <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
               Ton am Ende der Pause
               <input

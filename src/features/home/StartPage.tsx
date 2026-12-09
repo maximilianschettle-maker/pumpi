@@ -1,10 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronDown, ChevronRight, Play } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ChevronDown, ChevronRight, Lightbulb, Play } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useExerciseMap, useHistory, useNow, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
-import { skipToday, startFreeSession, startSession, unskipToday } from '../../db/sessions.ts'
+import { setDeload, skipToday, startFreeSession, startSession, unskipToday } from '../../db/sessions.ts'
+import { acceptTip, dismissTip, ensureTip } from '../../db/tips.ts'
+import { countsForBlock, deloadActive } from '../../engine/block.ts'
 import { backupDue, sessionMinutes } from '../../engine/sessionStats.ts'
 import { blockProgress, suggest, type Option } from '../../engine/suggest.ts'
 import { dayKey } from '../../engine/time.ts'
@@ -120,7 +122,14 @@ export default function StartPage() {
     return counts
   }, [])
 
+  const tip = useLiveQuery(() => db.tips.filter((t) => t.status === 'open').first(), [])
+  const sessionCount = history?.sessions.length
+
   const today = dayKey(now)
+  // höchstens ein neuer Tipp pro Woche; geprüft beim Öffnen und nach jedem Training
+  useEffect(() => {
+    if (sessionCount !== undefined) void ensureTip(db)
+  }, [today, sessionCount])
   const [override, setOverride] = useState<Choice | undefined>(() => storedChoice(today))
   const [skipOpen, setSkipOpen] = useState(false)
   const [forceTrain, setForceTrain] = useState(false)
@@ -159,7 +168,8 @@ export default function StartPage() {
 
   const running = history.running
   const past = [...history.sessions].sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)).slice(0, 10)
-  const block = blockProgress(history.sessions.filter((s) => s.status === 'completed').length, settings.blockLengthSessions)
+  const block = blockProgress(history.sessions.filter(countsForBlock).length, settings.blockLengthSessions)
+  const deload = deloadActive(settings, now)
   const todaysSkip = history.skips.find((s) => dayKey(new Date(s.date)) === today)
   const showOptions = !running && (suggestion.status === 'train' || forceTrain)
 
@@ -193,6 +203,50 @@ export default function StartPage() {
           <span className="flex-1">Seit dem letzten Backup sind 10 Trainings dazugekommen. Jetzt sichern.</span>
           <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
         </Link>
+      )}
+
+      {deload && (
+        <div className="karte space-y-3 border-akzent p-4">
+          <div>
+            <div className="font-semibold">Deload-Woche</div>
+            <p className="mt-1 text-sm text-gedimmt">
+              {block.done === 0 && block.blockNo > 1 ? `Block ${block.blockNo - 1} ist geschafft. ` : ''}Bis{' '}
+              {new Date(settings.deloadUntil!).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}{' '}
+              {settings.deloadMode === 'halfWeight' ? 'trainierst du mit halbem Gewicht' : 'machst du jede Übung nur einen Satz, das Gewicht bleibt'}.
+              Ampel und Tipps pausieren so lange.
+            </p>
+          </div>
+          <button type="button" className="taste w-full text-gedimmt" onClick={() => void setDeload(db, false)}>
+            Deload beenden
+          </button>
+        </div>
+      )}
+
+      {tip && !deload && (
+        <div className="karte space-y-3 p-4">
+          <div className="flex gap-3">
+            <Lightbulb size={20} className="mt-0.5 shrink-0 text-gelb" aria-hidden />
+            <div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-gedimmt">Tipp der Woche</div>
+              <p className="mt-1 text-sm">{tip.text}</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              className="taste-akzent"
+              onClick={async () => {
+                const target = await acceptTip(db, tip)
+                if (target) navigate(target)
+              }}
+            >
+              {tip.type === 'swap' ? 'Tauschen' : tip.type === 'skip' ? 'Kürzen' : 'Einplanen'}
+            </button>
+            <button type="button" className="taste" onClick={() => void dismissTip(db, tip.id)}>
+              Nein danke
+            </button>
+          </div>
+        </div>
       )}
 
       {!settings.goalsReviewed && (
@@ -344,6 +398,7 @@ export default function StartPage() {
         <h2 className="ueberschrift">Volumen der letzten 7 Tage</h2>
         <div className="karte p-4">
           <VolumeBars targets={targets} groups={suggestion.volume.groups} />
+          {deload && <p className="mt-4 text-xs text-gedimmt">Deload-Woche: Diese Sätze zählen nicht mit, rote Balken sind jetzt in Ordnung.</p>}
         </div>
       </section>
 

@@ -90,6 +90,38 @@ export function prefill(
   }
 }
 
+/** Mehr Gewicht als beim Mal davor, oder bei gleichem Gewicht mehr Wiederholungen insgesamt. */
+export function improved(current: SetLog[], previous: SetLog[]): boolean {
+  const top = (sets: SetLog[]) => Math.max(...sets.map((l) => l.weightKg))
+  const total = (sets: SetLog[]) => sets.reduce((sum, l) => sum + l.reps, 0)
+  if (top(current) !== top(previous)) return top(current) > top(previous)
+  return total(current) > total(previous)
+}
+
+export const PLATEAU_SESSIONS = 3
+
+/**
+ * Plateau: die letzten 3 Einheiten brachten jeweils weder mehr Gewicht noch mehr Wiederholungen
+ * als die Einheit davor (SPEC.md Abschnitt 6). `history` neueste zuerst; Deload-Einheiten zählen nicht.
+ */
+export function isPlateau(history: HistoryEntry[]): boolean {
+  const real = history.filter((h) => h.sets.length > 0 && !h.sets.some((l) => l.isDeload))
+  if (real.length <= PLATEAU_SESSIONS) return false
+  for (let i = 0; i < PLATEAU_SESSIONS; i++) {
+    if (improved(real[i].sets, real[i + 1].sets)) return false
+  }
+  return true
+}
+
+export const PLATEAU_TEXT = 'Plateau: seit 3 Einheiten keine Steigerung. Ideen: Wdh-Bereich wechseln, Übung tauschen oder eine leichte Woche.'
+
+/** Ziel-Hinweis in der Deload-Woche. */
+export function deloadHint(mode: 'oneSet' | 'halfWeight', last: SetLog[]): string {
+  const weight = last.length ? Math.max(...last.map((l) => l.weightKg)) : 0
+  if (mode === 'halfWeight') return 'Deload: halbes Gewicht, locker bleiben'
+  return weight > 0 ? `Deload: 1 Satz mit ${formatKg(weight)} kg, 2–3 Wdh vor dem Limit aufhören` : 'Deload: 1 Satz, 2–3 Wdh vor dem Limit aufhören'
+}
+
 export type HintKind = 'first' | 'increase' | 'reps' | 'amrap'
 
 export interface Hint {

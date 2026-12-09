@@ -170,11 +170,17 @@ export interface SkipEvent {
   note?: string
 }
 
+export type TipType = 'swap' | 'weak' | 'skip' | 'variety'
+
 export interface Tip {
   id: string
   date: string
-  type: string
+  type: TipType | (string & {})
+  /** Art plus Gegenstand, damit derselbe Tipp nicht gleich wiederkommt */
+  key?: string
   text: string
+  /** was beim Übernehmen passiert, je nach Art */
+  data?: Record<string, string>
   status: 'open' | 'accepted' | 'dismissed'
 }
 
@@ -200,6 +206,10 @@ export interface Settings {
   /** Korrekturfaktor für die geschätzte Dauer, wird später aus echten Trainings gelernt */
   durationFactor: number
   lastBackupAt?: string
+  /** Ende der laufenden Deload-Woche (ISO). Fehlt oder liegt in der Vergangenheit: kein Deload. */
+  deloadUntil?: string
+  /** Nummer des letzten Blocks, nach dem schon ein Deload gestartet wurde */
+  deloadForBlock?: number
   /** gesetzt, sobald die Ziele je Muskelgruppe gewählt oder bewusst beim Standard belassen wurden */
   goalsReviewed?: boolean
   /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */

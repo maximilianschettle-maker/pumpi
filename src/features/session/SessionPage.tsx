@@ -17,7 +17,8 @@ import {
   skipExercise,
   unlogSet,
 } from '../../db/sessions.ts'
-import { formatKg, hint, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
+import { deloadWeight } from '../../engine/block.ts'
+import { PLATEAU_TEXT, deloadHint, exerciseHistory, formatKg, hint, isPlateau, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
 import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
 import type { Exercise, PlannedExercise, Session, SetLog } from '../../types.ts'
 import { cancelBeep, scheduleBeep } from '../../ui/beep.ts'
@@ -104,6 +105,8 @@ function RunningSession({ session }: { session: Session }) {
   const restSeconds = settings?.restSeconds ?? 75
   const todayFor = (exerciseId: string) => logs.filter((l) => l.exerciseId === exerciseId)
   const lastFor = (exerciseId: string) => lastPerformance(history, exerciseId, session.id)
+  const deloadMode = settings?.deloadMode ?? 'oneSet'
+  const earlier = history.filter((l) => l.sessionId !== session.id)
   const allDone = session.plannedExercises
     .filter((p) => !skipped.has(p.exerciseId))
     .every((p) => todayFor(p.exerciseId).length >= p.sets)
@@ -158,6 +161,7 @@ function RunningSession({ session }: { session: Session }) {
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-bold">{session.templateName ?? 'Freies Workout'}</h1>
           <div className="text-xs text-gedimmt">
+            {session.isDeload && <span className="font-semibold text-akzent">Deload · </span>}
             Läuft seit <Elapsed startedAt={session.startedAt} /> · {setsLabel(logs.length)}
           </div>
         </div>
@@ -189,8 +193,11 @@ function RunningSession({ session }: { session: Session }) {
                       <p className="mt-0.5 text-xs text-gedimmt">
                         <span className="font-semibold tabular-nums text-schrift">{repText(p, ex)}</span>
                         {' · '}
-                        {isSkipped ? 'Übersprungen' : hint(p, ex, last).text}
+                        {isSkipped ? 'Übersprungen' : session.isDeload ? deloadHint(deloadMode, last) : hint(p, ex, last).text}
                       </p>
+                      {!isSkipped && !session.isDeload && isPlateau(exerciseHistory(earlier, p.exerciseId)) && (
+                        <p className="mt-1 text-xs text-gelb">{PLATEAU_TEXT}</p>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -242,7 +249,7 @@ function RunningSession({ session }: { session: Session }) {
                         const logId = setLogId(session.id, p.exerciseId, setNumber)
                         const logged = logById.get(logId)
                         const key = `${p.exerciseId}:${setNumber}`
-                        const values = drafts[key] ?? prefill(p, last, today, setNumber)
+                        const values = drafts[key] ?? prefill(p, session.isDeload ? last.map((l) => ({ ...l, weightKg: deloadWeight(l.weightKg, deloadMode, weightStep(ex)) })) : last, today, setNumber)
                         const change = (patch: Partial<SetValues>) => setDrafts((d) => ({ ...d, [key]: { ...values, ...patch } }))
                         return (
                           <div key={setNumber}>
