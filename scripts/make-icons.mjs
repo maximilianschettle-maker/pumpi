@@ -2,8 +2,8 @@
 import { deflateSync } from 'node:zlib'
 import { writeFileSync } from 'node:fs'
 
-const BG = [11, 31, 59]
-const FG = [246, 196, 69]
+const BG = [16, 21, 29]
+const FG = [74, 163, 255]
 
 function crc32(buf) {
   let c = ~0

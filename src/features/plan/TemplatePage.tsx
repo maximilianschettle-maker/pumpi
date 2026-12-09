@@ -153,7 +153,7 @@ export default function TemplatePage() {
         <h2 className="ueberschrift">Wochenvolumen mit diesem Workout</h2>
         <div className="karte p-4">
           <VolumeBars targets={targets} groups={current?.groups ?? {}} added={volume.groups} hideEmpty />
-          <p className="mt-4 text-xs text-gedimmt">Stand der letzten 7 Tage, in Gelb das, was dieses Workout dazubringt.</p>
+          <p className="mt-4 text-xs text-gedimmt">Stand der letzten 7 Tage, in Blau das, was dieses Workout dazubringt.</p>
         </div>
       </section>
     </div>

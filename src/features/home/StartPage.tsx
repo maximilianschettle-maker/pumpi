@@ -86,7 +86,7 @@ function OptionCard({
           onClick={onStart}
           disabled={disabled}
           aria-label={`${template.name} starten`}
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl active:opacity-70 disabled:opacity-40 ${primary ? 'bg-akzent text-grund' : 'bg-hoch text-akzent'}`}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl active:opacity-70 disabled:opacity-40 ${primary ? 'bg-anlauf text-grund' : 'bg-hoch text-akzent'}`}
         >
           <Play size={20} className="fill-current" aria-hidden />
         </button>
@@ -184,7 +184,7 @@ export default function StartPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-baseline justify-between">
-        <h1 className="text-2xl font-bold">Pumpi</h1>
+        <h1 className="bg-anlauf bg-clip-text text-2xl font-bold text-transparent">Pumpi</h1>
         <span className="text-xs text-gedimmt">
           Block {block.blockNo} · {block.done}/{block.length}
         </span>
