@@ -12,6 +12,8 @@ import TemplatePage from './features/plan/TemplatePage.tsx'
 import ProfilePage from './features/profile/ProfilePage.tsx'
 import SessionPage from './features/session/SessionPage.tsx'
 import DataPage from './features/settings/DataPage.tsx'
+import StretchPage from './features/stretch/StretchPage.tsx'
+import StretchPlayerPage from './features/stretch/StretchPlayerPage.tsx'
 import StatsPage from './features/stats/StatsPage.tsx'
 import WeekPage from './features/week/WeekPage.tsx'
 
@@ -30,7 +32,7 @@ export default function App() {
   // Die Vorlagen-Detailseite gehört zum Tab „Plan".
   const inPlan = pathname.startsWith('/vorlage/') || pathname === '/workout-neu' || pathname === '/ziele'
   // Im Training bleibt die Leiste weg: mehr Platz und keine versehentlichen Tab-Wechsel.
-  const inSession = pathname.startsWith('/training/')
+  const inSession = pathname.startsWith('/training/') || pathname.startsWith('/dehnen/')
 
   useEffect(() => {
     ensureSeeded(db)
@@ -63,6 +65,8 @@ export default function App() {
           <Route path="/vorlage/:id" element={<TemplatePage />} />
           <Route path="/workout-neu" element={<NewWorkoutPage />} />
           <Route path="/profil" element={<ProfilePage />} />
+          <Route path="/dehnen" element={<StretchPage />} />
+          <Route path="/dehnen/:id" element={<StretchPlayerPage />} />
           <Route path="/ziele" element={<GoalsPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/uebungen" element={<ExercisesPage />} />

@@ -27,12 +27,14 @@ export type Preference = 'gern' | 'neutral' | 'selten'
 export type Daypart = 'morning' | 'evening'
 
 /** Sportarten-Module. Weitere (Stretching, Pole Dance, Tanzen) sind in SPEC.md Abschnitt 12 beschrieben. */
-export type SportId = 'kraft' | 'calisthenics' | 'pole' | 'tanzen'
+export type SportId = 'kraft' | 'calisthenics' | 'pole' | 'tanzen' | 'stretching'
 
 export interface ProfileEntry {
   sport: SportId
   /** Einstellung des Moduls, z. B. Calisthenics 'extra' oder 'replaceHome' */
   mode?: string
+  /** Stretching: Ziel in Minuten pro Woche */
+  minutesPerWeek?: number
 }
 
 export interface Exercise {
@@ -134,8 +136,10 @@ export interface Session {
   backfilled?: boolean
   /** gesetzt bei Einheiten (Pole Dance, Tanzen); fehlt bei Krafttraining */
   sport?: SportId
-  /** Einheit ohne Sätze: Dauer in Minuten und Anstrengung 1–5 */
-  activity?: { minutes: number; effort: number }
+  /** Einheit ohne Sätze: Dauer in Minuten und Anstrengung 1–5 (fehlt beim Stretching) */
+  activity?: { minutes: number; effort?: number }
+  /** Stretching: gehaltene Sekunden je Position */
+  stretch?: { positionId: string; seconds: number }[]
 }
 
 export interface SetLog {

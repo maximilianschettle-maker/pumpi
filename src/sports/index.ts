@@ -1,6 +1,7 @@
 import type { Exercise, SportId, WorkoutTemplate } from '../types.ts'
 import { POLE, TANZEN } from './activities.ts'
 import { CALISTHENICS } from './calisthenics.ts'
+import { STRETCHING } from './stretching.ts'
 
 /**
  * Ein Sportarten-Modul bringt alles mit, was die Sportart braucht. Solange es nicht im Profil steht,
@@ -9,8 +10,8 @@ import { CALISTHENICS } from './calisthenics.ts'
 export interface SportModule {
   id: SportId
   name: string
-  /** 'activity': Einheiten mit Dauer und Anstrengung statt Sätzen. Fehlt: Krafttraining. */
-  kind?: 'activity'
+  /** 'activity': Einheiten mit Dauer und Anstrengung statt Sätzen. 'mobility': Dehnen nach Zeit. Fehlt: Krafttraining. */
+  kind?: 'activity' | 'mobility'
   summary: string
   detail?: string
   /** nur Einheiten: Belastungs-Übung, Satz-Äquivalente je Stunde bei mittlerer Anstrengung, übliche Dauer */
@@ -31,8 +32,8 @@ const KRAFT: SportModule = {
   templates: [],
 }
 
-export const MODULES: SportModule[] = [KRAFT, CALISTHENICS, POLE, TANZEN]
+export const MODULES: SportModule[] = [KRAFT, CALISTHENICS, POLE, TANZEN, STRETCHING]
 export const MODULE_BY_ID = new Map(MODULES.map((m) => [m.id, m]))
 
 /** Vorgesehen, aber noch nicht gebaut (SPEC.md Abschnitt 12). */
-export const PLANNED_SPORTS = ['Stretching']
+export const PLANNED_SPORTS: string[] = []

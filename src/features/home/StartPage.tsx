@@ -5,6 +5,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { logActivity } from '../../db/activity.ts'
 import { useExerciseMap, useHistory, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
+import { heldSeconds, minutesText, stretchSummary } from '../../engine/stretch.ts'
+import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
 import EffortPicker from '../../ui/EffortPicker.tsx'
 import Stepper from '../../ui/Stepper.tsx'
 import { db } from '../../db/schema.ts'
@@ -13,7 +15,7 @@ import { acceptTip, dismissTip, ensureTip } from '../../db/tips.ts'
 import { countsForBlock, deloadActive } from '../../engine/block.ts'
 import { backupDue, sessionMinutes } from '../../engine/sessionStats.ts'
 import { blockProgress, suggest, type Option } from '../../engine/suggest.ts'
-import { dayKey } from '../../engine/time.ts'
+import { addDays, dayKey } from '../../engine/time.ts'
 import type { Exercise, Location } from '../../types.ts'
 import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL as REASON_LABEL, formatSets, setsLabel } from '../../ui/labels.ts'
 import MuscleMap from '../../ui/MuscleMap.tsx'
@@ -178,6 +180,9 @@ export default function StartPage() {
   const options = planned ? [planned, ...suggestion.options.filter((o) => o.template.id !== planned.template.id)].slice(0, 3) : suggestion.options
 
   const running = history.running
+  const stretchEntry = profile?.find((p) => p.sport === 'stretching')
+  const stretchGoal = stretchEntry ? (stretchEntry.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES) : undefined
+  const stretchMinutes = Math.round(stretchSummary(history.sessions, STRETCH_POSITION_BY_ID, addDays(now, -7), now).seconds / 60)
   const past = [...history.sessions].sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)).slice(0, 10)
   const block = blockProgress(history.sessions.filter(countsForBlock).length, settings.blockLengthSessions)
   const deload = deloadActive(settings, now)
@@ -405,6 +410,26 @@ export default function StartPage() {
         </section>
       )}
 
+      {stretchGoal !== undefined && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Stretching</h2>
+          <Link to="/dehnen" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+            <div className="min-w-0 flex-1">
+              <div className="font-medium tabular-nums">
+                {stretchMinutes} / {stretchGoal} Min. in den letzten 7 Tagen
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-hoch">
+                <div
+                  className={`h-full rounded-full ${stretchMinutes >= stretchGoal ? 'bg-gruen' : 'bg-akzent'}`}
+                  style={{ width: `${Math.min(100, (stretchMinutes / Math.max(1, stretchGoal)) * 100)}%` }}
+                />
+              </div>
+            </div>
+            <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+          </Link>
+        </section>
+      )}
+
       {activities.length > 0 && (
         <section className="space-y-3">
           <h2 className="ueberschrift">Einheit eintragen</h2>
@@ -497,8 +522,9 @@ export default function StartPage() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium">{s.templateName ?? 'Freies Workout'}</div>
                     <div className="mt-0.5 text-xs text-gedimmt">
-                      {new Date(s.startedAt).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })} · {sessionMinutes(s)} Min. ·{' '}
-                      {s.activity ? `Anstrengung ${s.activity.effort} von 5` : setsLabel(setCounts.get(s.id) ?? 0)}
+                      {new Date(s.startedAt).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
+                      {s.stretch ? minutesText(heldSeconds(s.stretch)) : sessionMinutes(s)} Min. ·{' '}
+                      {s.stretch ? (s.stretch.length === 1 ? '1 Position' : `${s.stretch.length} Positionen`) : s.activity ? `Anstrengung ${s.activity.effort} von 5` : setsLabel(setCounts.get(s.id) ?? 0)}
                       {s.status === 'aborted' && ' · abgebrochen'}
                     </div>
                   </div>

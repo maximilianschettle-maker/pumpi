@@ -71,7 +71,7 @@ export default function StatsPage() {
   const load = averageMuscleLoad(logs, exercises, periodStart, now)
 
   const weeks = weeklyVolume(logs, exercises, targets, now, 6)
-  const adh = adherence(data.slots, data.sessions, now)
+  const adh = adherence(data.slots.filter((s) => !s.sport), data.sessions.filter((s) => !s.activity), now)
   const skips = skipAnalysis(data.slots, done, data.skips, now)
   const templateName = (id: string) => templates.find((t) => t.id === id)?.name ?? 'Gelöschte Vorlage'
   const adhMax = Math.max(1, ...adh.weeks.map((x) => Math.max(x.planned, x.done)))

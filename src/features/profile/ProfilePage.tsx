@@ -4,7 +4,9 @@ import { useProfile, useSettings } from '../../db/hooks.ts'
 import { setProfile } from '../../db/profile.ts'
 import { db } from '../../db/schema.ts'
 import { MODULES, PLANNED_SPORTS } from '../../sports/index.ts'
+import { DEFAULT_STRETCH_MINUTES } from '../../sports/stretching.ts'
 import type { ProfileEntry, SportId } from '../../types.ts'
+import Stepper from '../../ui/Stepper.tsx'
 
 /** Welche Sportarten du machst. Nur was hier gewählt ist, taucht in der App auf. */
 export default function ProfilePage() {
@@ -60,6 +62,19 @@ export default function ProfilePage() {
                   {only && <span className="mt-1 block text-xs text-gedimmt">Mindestens eine Sportart bleibt gewählt.</span>}
                 </span>
               </button>
+              {entry && m.kind === 'mobility' && (
+                <div className="space-y-2 border-t border-rand p-4">
+                  <div className="text-xs text-gedimmt">Ziel: Minuten pro Woche</div>
+                  <div className="flex">
+                    <Stepper
+                      value={entry.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES}
+                      step={5}
+                      label="Stretching-Ziel in Minuten pro Woche"
+                      onChange={(v) => save(profile.map((p) => (p.sport === m.id ? { ...p, minutesPerWeek: Math.max(5, Math.round(v)) } : p)))}
+                    />
+                  </div>
+                </div>
+              )}
               {entry && m.options && active.has('kraft') && m.id !== 'kraft' && (
                 <div className="space-y-2 border-t border-rand p-4">
                   <div className="text-xs text-gedimmt">Wie soll {m.name} in deinen Plan?</div>
@@ -89,7 +104,7 @@ export default function ProfilePage() {
             Standardwoche.
           </p>
         )}
-        <p className="text-xs text-gedimmt">In Arbeit: {PLANNED_SPORTS.join(', ')}.</p>
+        {PLANNED_SPORTS.length > 0 && <p className="text-xs text-gedimmt">In Arbeit: {PLANNED_SPORTS.join(', ')}.</p>}
       </section>
 
       <section className="space-y-2">

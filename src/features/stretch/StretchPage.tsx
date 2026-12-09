@@ -1,0 +1,83 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useNow, useProfile } from '../../db/hooks.ts'
+import { db } from '../../db/schema.ts'
+import { REGION_LABEL, STRETCH_REGIONS, expandRoutine, minutesText, routineSeconds, stretchSummary } from '../../engine/stretch.ts'
+import { addDays } from '../../engine/time.ts'
+import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID, STRETCH_ROUTINES } from '../../sports/stretching.ts'
+
+/** Übersicht fürs Dehnen: Stand zum Wochenziel, Regionen, Routinen. */
+export default function StretchPage() {
+  const now = useNow()
+  const profile = useProfile()
+  const sessions = useLiveQuery(async () => (await db.sessions.toArray()).filter((s) => s.stretch), [])
+  if (!profile || !sessions) return null
+
+  const goal = profile.find((p) => p.sport === 'stretching')?.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES
+  const week = stretchSummary(sessions, STRETCH_POSITION_BY_ID, addDays(now, -7), now)
+  const minutes = Math.round(week.seconds / 60)
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link to="/" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
+          <ArrowLeft size={18} aria-hidden /> Start
+        </Link>
+        <h1 className="text-2xl font-bold">Stretching</h1>
+      </div>
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">Letzte 7 Tage</h2>
+        <div className="karte space-y-3 p-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-lg font-semibold tabular-nums">
+              {minutes} / {goal} Min.
+            </span>
+            <span className={`text-sm ${minutes >= goal ? 'text-gruen' : 'text-gedimmt'}`}>{minutes >= goal ? 'Ziel erreicht' : `noch ${goal - minutes} Min.`}</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-hoch">
+            <div className={`h-full rounded-full ${minutes >= goal ? 'bg-gruen' : 'bg-akzent'}`} style={{ width: `${Math.min(100, goal > 0 ? (minutes / goal) * 100 : 100)}%` }} />
+          </div>
+          <ul className="space-y-1 text-sm">
+            {STRETCH_REGIONS.map((r) => (
+              <li key={r} className="flex justify-between gap-3">
+                <span>{REGION_LABEL[r]}</span>
+                <span className={`tabular-nums ${week.byRegion[r] > 0 ? '' : 'text-gedimmt'}`}>{week.byRegion[r] > 0 ? `${minutesText(week.byRegion[r])} Min.` : 'noch nichts'}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-gedimmt">
+            Gezählt wird die gehaltene Zeit. Das Ziel änderst du im{' '}
+            <Link to="/profil" className="underline">
+              Profil
+            </Link>
+            .
+          </p>
+        </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Routinen</h2>
+        <ul className="space-y-2">
+          {STRETCH_ROUTINES.map((r) => {
+            const steps = expandRoutine(r.positions, STRETCH_POSITION_BY_ID)
+            return (
+              <li key={r.id}>
+                <Link to={`/dehnen/${r.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium">{r.name}</div>
+                    <div className="mt-0.5 text-xs text-gedimmt">
+                      ca. {Math.ceil(routineSeconds(steps) / 60)} Min. · {r.positions.length} Positionen · {r.summary}
+                    </div>
+                  </div>
+                  <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+    </div>
+  )
+}

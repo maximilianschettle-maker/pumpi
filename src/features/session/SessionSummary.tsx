@@ -2,11 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useExerciseMap } from '../../db/hooks.ts'
+import { useExerciseMap, useProfile } from '../../db/hooks.ts'
+import { STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
 import { db } from '../../db/schema.ts'
 import { deleteSession } from '../../db/sessions.ts'
 import { formatKg } from '../../engine/progression.ts'
 import { sessionMinutes } from '../../engine/sessionStats.ts'
+import { heldSeconds, minutesText } from '../../engine/stretch.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Session, SetLog } from '../../types.ts'
 import { LOCATION_LABEL, setsLabel } from '../../ui/labels.ts'
@@ -23,6 +25,7 @@ export default function SessionSummary({ session }: { session: Session }) {
   const exercises = useExerciseMap()
   const logs = useLiveQuery(() => db.setLogs.where('sessionId').equals(session.id).toArray(), [session.id])
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const stretching = useProfile()?.some((p) => p.sport === 'stretching')
 
   if (!exercises || !logs) return null
 
@@ -39,15 +42,36 @@ export default function SessionSummary({ session }: { session: Session }) {
         <p className="mt-1 text-sm text-gedimmt">{date}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {!session.activity && <span className="chip">{LOCATION_LABEL[session.location]}</span>}
-          <span className="chip">{sessionMinutes(session)} Min.</span>
-          {session.activity ? <span className="chip">Anstrengung {session.activity.effort} von 5</span> : <span className="chip">{setsLabel(logs.length)}</span>}
+          {!session.stretch && <span className="chip">{sessionMinutes(session)} Min.</span>}
+          {session.stretch ? (
+            <span className="chip">{minutesText(heldSeconds(session.stretch))} Min. gehalten</span>
+          ) : session.activity ? (
+            <span className="chip">Anstrengung {session.activity.effort} von 5</span>
+          ) : (
+            <span className="chip">{setsLabel(logs.length)}</span>
+          )}
           {session.status === 'aborted' && <span className="chip text-gelb">Abgebrochen</span>}
           {session.backfilled && <span className="chip">Nachgetragen</span>}
           {session.isDeload && <span className="chip">Deload</span>}
         </div>
       </div>
 
-      {session.activity && (
+      {session.stretch && (
+        <ul className="karte divide-y divide-rand">
+          {session.stretch.map((h) => (
+            <li key={h.positionId} className="flex justify-between gap-3 px-4 py-3">
+              <span className="font-medium">{STRETCH_POSITION_BY_ID.get(h.positionId)?.name ?? h.positionId}</span>
+              <span className="shrink-0 text-sm tabular-nums text-gedimmt">{h.seconds} Sek.</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {stretching && !session.activity && session.status === 'completed' && logs.length > 0 && (
+        <Link to={`/dehnen/nach-${session.id}`} className="taste w-full">
+          Passend dazu dehnen (ca. 6 Min.)
+        </Link>
+      )}
+      {session.activity && !session.stretch && (
         <p className="karte p-4 text-sm text-gedimmt">
           Als Belastung gezählt: {logs.length} Satz-Äquivalente für {exercises.get(logs[0]?.exerciseId)?.primaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')}{' '}
           (Schätzwert aus Dauer und Anstrengung). Sie fließen in Erholung, Heatmap und Wochenplan ein.
@@ -79,7 +103,7 @@ export default function SessionSummary({ session }: { session: Session }) {
 
       {confirmDelete ? (
         <div className="karte space-y-3 p-3">
-          <p className="text-sm text-gedimmt">{session.activity ? 'Die Einheit wird endgültig gelöscht.' : `Das Training und seine ${logs.length} Sätze werden endgültig gelöscht.`}</p>
+          <p className="text-sm text-gedimmt">{session.stretch ? 'Die Dehn-Runde wird endgültig gelöscht.' : session.activity ? 'Die Einheit wird endgültig gelöscht.' : `Das Training und seine ${logs.length} Sätze werden endgültig gelöscht.`}</p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"

@@ -359,8 +359,9 @@ Jede Sportart ist ein Modul in `src/sports/`. Ein Modul bringt alles mit, was es
 - **Der Kern kennt keine Sportart.** Er fragt nur `activeTemplates` und `exerciseActive` (`src/sports/profile.ts`). Ein neues Modul ist eine Datei plus ein Eintrag in `src/sports/index.ts`.
 - **Ein Modul sagt selbst, wie es in den Plan greift** (Calisthenics: „zur Auswahl" oder „statt der Home-Workouts").
 
-Stand 10.12.2026: Kraftsport, Calisthenics, Pole Dance und Tanzen sind Module, Profil unter Daten → Profil.
+Stand 10.12.2026: Kraftsport, Calisthenics, Pole Dance, Tanzen und Stretching sind Module, Profil unter Daten → Profil.
 
 - **Einheiten (Pole Dance, Tanzen):** eintragen mit Dauer und Anstrengung 1–5 (Startseite oder fester Termin in der Woche). Jedes Modul hat eine versteckte Belastungs-Übung mit Muskelprofil; die Einheit wird als geschätzte Sätze dieser Übung gespeichert (Satz-Äquivalente je Stunde × Anstrengung ÷ 3). Dadurch rechnen Volumen, Erholung, Heatmap und Planer sie ohne Sonderfall mit. Einheiten zählen nicht für Block und Progression und sperren keinen Trainingstermin.
 - **Feste Termine:** Ein Termin kann einer Einheiten-Sportart gehören (Kurs). Der Planer belegt ihn nicht, rechnet seine Belastung aber voraus.
-- **Noch offen:** Ziel „Einheiten pro Woche", geübte Figuren, Warnung bei Zieh-Training am selben Tag wie Pole, Stretching (Schritt 3), Skill-Stufen (Schritt 4).
+- **Stretching (Schritt 3, gebaut 10.12.2026):** Modul `src/sports/stretching.ts` mit 22 Positionen (Region, gedehnte Muskeln, Haltezeit, beidseitig, Hinweis) und 5 Routinen. Übersicht unter `/dehnen` (Startseiten-Karte), Timer unter `/dehnen/:id` mit 5 Sek. Umsetzen, Ton, Pause, Überspringen. Gespeichert wird die gehaltene Zeit je Position (`Session.stretch`), ohne Sätze: kein Volumen, keine Erholung, kein Block. Ziel in Minuten pro Woche im Profil (Standard 30), gezählt über die letzten 7 Tage, dazu Minuten je Region. Nach einem Krafttraining: „Passend dazu dehnen" stellt ca. 6 Min. für die trainierten Muskeln zusammen (`matchingRoutine`).
+- **Noch offen:** eigene Routinen und Haltezeiten, Dehn-Termine im Wochenplan, Ziele je Region; Ziel „Einheiten pro Woche", geübte Figuren, Warnung bei Zieh-Training am selben Tag wie Pole; Skill-Stufen (Schritt 4).
