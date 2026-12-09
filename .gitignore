@@ -1,4 +1,6 @@
 node_modules
+# Referenzmaterial (Farbpalette), gehört nicht in die App
+/data
 dist
 *.local
 *.log

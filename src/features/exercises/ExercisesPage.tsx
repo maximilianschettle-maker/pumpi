@@ -58,7 +58,7 @@ function ExerciseRow({ ex, open, onToggle }: { ex: Exercise; open: boolean; onTo
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 font-medium">
             <span className="truncate">{ex.name}</span>
-            {ex.isStaple && <Star size={13} className="shrink-0 fill-gelb text-gelb" aria-label="Stammübung" />}
+            {ex.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
           </div>
           <div className="mt-0.5 truncate text-xs text-gedimmt">
             {ex.primaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')} · {ex.locations.map((l) => LOCATION_LABEL[l]).join(' + ')} ·{' '}

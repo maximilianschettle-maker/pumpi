@@ -52,7 +52,7 @@ export default function ReplaceSheet({ original, all, location, excludeIds, onPi
               <button type="button" onClick={() => onPick(e)} className="karte w-full px-4 py-3 text-left active:opacity-70">
                 <div className="flex items-center gap-1.5 font-medium">
                   {e.name}
-                  {e.isStaple && <Star size={13} className="shrink-0 fill-gelb text-gelb" aria-label="Stammübung" />}
+                  {e.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
                 </div>
                 <div className="mt-0.5 text-xs text-gedimmt">
                   {e.primaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')} · {EQUIPMENT_LABEL[e.equipment]} · {e.repMin}–{e.repMax}

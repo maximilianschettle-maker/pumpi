@@ -180,7 +180,7 @@ function RunningSession({ session }: { session: Session }) {
                     <div className={`min-w-0 flex-1 ${isSkipped ? 'opacity-50' : ''}`}>
                       <h2 className="font-semibold leading-snug">
                         <span className={isSkipped ? 'line-through' : ''}>{ex.name}</span>
-                        {ex.isStaple && <Star size={13} className="mb-0.5 ml-1.5 inline fill-gelb text-gelb" aria-label="Stammübung" />}
+                        {ex.isStaple && <Star size={13} className="mb-0.5 ml-1.5 inline fill-akzent text-akzent" aria-label="Stammübung" />}
                       </h2>
                       {original && <p className="text-xs text-gedimmt">statt {original.name}</p>}
                       <p className="mt-0.5 text-xs text-gedimmt">
