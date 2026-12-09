@@ -1,48 +1,196 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Play } from 'lucide-react'
-import { useMemo } from 'react'
+import { ChevronDown, ChevronRight, Play } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useExerciseMap, useSettings, useTemplates } from '../../db/hooks.ts'
+import { useExerciseMap, useHistory, useNow, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
-import { startSession } from '../../db/sessions.ts'
-import { estimateMinutes } from '../../engine/duration.ts'
+import { skipToday, startFreeSession, startSession, unskipToday } from '../../db/sessions.ts'
 import { backupDue, sessionMinutes } from '../../engine/sessionStats.ts'
-import type { WorkoutTemplate } from '../../types.ts'
-import { LOCATION_LABEL, slotLabel } from '../../ui/labels.ts'
+import { blockProgress, suggest, type Option } from '../../engine/suggest.ts'
+import { dayKey, isoWeekday } from '../../engine/time.ts'
+import type { Exercise, Location, SkipReason } from '../../types.ts'
+import { LOCATION_LABEL, formatSets, setsLabel } from '../../ui/labels.ts'
+import VolumeBars from '../../ui/VolumeBars.tsx'
+
+const MINUTE_CHOICES = [15, 20, 30, 40, 60]
+
+const SKIP_REASONS: [SkipReason, string][] = [
+  ['zeit', 'Zeit'],
+  ['muede', 'Müde'],
+  ['krank', 'Krank'],
+  ['arbeit', 'Arbeit'],
+  ['unterwegs', 'Unterwegs'],
+  ['keine_lust', 'Keine Lust'],
+  ['sonstiges', 'Sonstiges'],
+]
+const REASON_LABEL = Object.fromEntries(SKIP_REASONS) as Record<SkipReason, string>
+
+const CHOICE_KEY = 'pumpi.start'
+
+interface Choice {
+  location: Location
+  minutes: number
+}
+
+/** Eine heute getroffene Wahl von Ort und Zeit gilt für den Rest des Tages. */
+function storedChoice(today: string): Choice | undefined {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? 'null')
+    if (raw?.day === today && (raw.location === 'gym' || raw.location === 'home') && typeof raw.minutes === 'number') return raw
+  } catch {
+    // unlesbar: ignorieren
+  }
+  return undefined
+}
+
+function OptionCard({
+  option,
+  exercises,
+  primary,
+  disabled,
+  onStart,
+}: {
+  option: Option
+  exercises: Map<string, Exercise>
+  primary: boolean
+  disabled: boolean
+  onStart: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const { template } = option
+  return (
+    <div className={`karte ${primary ? 'border-akzent' : ''}`}>
+      <div className="flex items-start gap-3 p-4">
+        <div className="min-w-0 flex-1">
+          {primary && <div className="text-xs font-semibold uppercase tracking-wider text-akzent">Empfehlung</div>}
+          <div className={`font-semibold ${primary ? 'text-lg' : ''}`}>
+            {template.name}
+            {option.trimmed.length > 0 && <span className="font-normal text-gedimmt"> (gekürzt)</span>}
+          </div>
+          <div className="mt-0.5 text-xs text-gedimmt">
+            {LOCATION_LABEL[template.location]} · ca. {option.minutes} Min. · {template.exercises.length} Übungen
+          </div>
+          <p className="mt-2 text-sm">{option.reason}</p>
+          {option.gains.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {option.gains.slice(0, 4).map((g) => (
+                <span key={g.target.id} className="chip">
+                  {g.target.label} +{formatSets(option.added[g.target.id])}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onStart}
+          disabled={disabled}
+          aria-label={`${template.name} starten`}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl active:opacity-70 disabled:opacity-40 ${primary ? 'bg-akzent text-grund' : 'bg-hoch text-akzent'}`}
+        >
+          <Play size={20} className="fill-current" aria-hidden />
+        </button>
+      </div>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="flex min-h-10 w-full items-center justify-between border-t border-rand px-4 text-xs text-gedimmt"
+      >
+        Übungen {open ? 'ausblenden' : 'anzeigen'}
+        <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      {open && (
+        <ul className="space-y-1 px-4 pb-3 text-sm">
+          {template.exercises.map((te) => (
+            <li key={te.exerciseId} className="flex justify-between gap-3">
+              <span className="min-w-0 truncate">{exercises.get(te.exerciseId)?.name ?? te.exerciseId}</span>
+              <span className="shrink-0 tabular-nums text-gedimmt">{te.amrap ? `${te.sets}×max` : `${te.sets}×${te.repMin}–${te.repMax}`}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
 
 export default function StartPage() {
   const navigate = useNavigate()
+  const now = useNow()
   const exercises = useExerciseMap()
   const templates = useTemplates()
+  const targets = useTargets()
   const settings = useSettings()
-  const sessions = useLiveQuery(() => db.sessions.orderBy('startedAt').reverse().toArray(), [])
+  const history = useHistory(now)
+  const availability = useLiveQuery(() => db.availabilityTemplates.toArray(), [])
   const setCounts = useLiveQuery(async () => {
     const counts = new Map<string, number>()
     await db.setLogs.each((l) => counts.set(l.sessionId, (counts.get(l.sessionId) ?? 0) + 1))
     return counts
   }, [])
 
-  const standard = useMemo(
-    () => (templates ?? []).filter((t) => t.isStandard).sort((a, b) => (a.standardPos ?? 0) - (b.standardPos ?? 0)),
-    [templates],
-  )
+  const today = dayKey(now)
+  const [override, setOverride] = useState<Choice | undefined>(() => storedChoice(today))
+  const [skipOpen, setSkipOpen] = useState(false)
+  const [forceTrain, setForceTrain] = useState(false)
 
-  if (!exercises || !templates || !sessions || !setCounts) return null
+  // Vorgabe: der heutige Termin aus der Standard-Verfügbarkeit, sonst Gym mit 40 Minuten
+  const choice: Choice = useMemo(() => {
+    if (override) return override
+    const slot = (availability ?? []).find((a) => a.isDefault)?.slots.find((s) => s.weekday === isoWeekday(now))
+    return slot ? { location: slot.location, minutes: slot.maxMinutes } : { location: 'gym', minutes: 40 }
+  }, [override, availability, now])
 
-  const running = sessions.find((s) => s.status === 'running')
-  const past = sessions.filter((s) => s.status !== 'running').slice(0, 10)
-  const factor = settings?.durationFactor ?? 1
+  const suggestion = useMemo(() => {
+    if (!exercises || !templates || !targets || !settings || !history) return undefined
+    return suggest({
+      now,
+      location: choice.location,
+      maxMinutes: choice.minutes,
+      exercises,
+      templates,
+      targets,
+      settings,
+      logs: history.logs,
+      sessions: history.sessions,
+      skips: history.skips,
+    })
+  }, [now, choice, exercises, templates, targets, settings, history])
 
-  async function start(template: WorkoutTemplate) {
-    const session = await startSession(db, template, exercises!)
+  if (!exercises || !templates || !targets || !settings || !history || !suggestion || !setCounts) return null
+
+  const running = history.running
+  const past = [...history.sessions].sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)).slice(0, 10)
+  const block = blockProgress(history.sessions.filter((s) => s.status === 'completed').length, settings.blockLengthSessions)
+  const todaysSkip = history.skips.find((s) => dayKey(new Date(s.date)) === today)
+  const showOptions = !running && (suggestion.status === 'train' || forceTrain)
+
+  function choose(patch: Partial<Choice>) {
+    const next = { ...choice, ...patch }
+    setOverride(next)
+    localStorage.setItem(CHOICE_KEY, JSON.stringify({ day: today, ...next }))
+  }
+
+  async function start(option: Option) {
+    const session = await startSession(db, option.template, exercises!)
+    navigate(`/training/${session.id}`)
+  }
+
+  async function startFree() {
+    const session = await startFreeSession(db, choice.location)
     navigate(`/training/${session.id}`)
   }
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Pumpi</h1>
+      <div className="flex items-baseline justify-between">
+        <h1 className="text-2xl font-bold">Pumpi</h1>
+        <span className="text-xs text-gedimmt">
+          Block {block.blockNo} · {block.done}/{block.length}
+        </span>
+      </div>
 
-      {backupDue(sessions, settings?.lastBackupAt) && (
+      {backupDue(history.sessions, settings.lastBackupAt) && (
         <Link to="/daten" className="karte flex items-center gap-3 border-gelb/40 bg-gelb/10 p-4 text-sm">
           <span className="flex-1">Seit dem letzten Backup sind 10 Trainings dazugekommen. Jetzt sichern.</span>
           <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
@@ -55,7 +203,7 @@ export default function StartPage() {
             <div className="text-xs font-semibold uppercase tracking-wider text-akzent">Training läuft</div>
             <div className="truncate text-lg font-semibold">{running.templateName ?? 'Freies Workout'}</div>
             <div className="text-xs text-gedimmt">
-              seit {sessionMinutes(running)} Min. · {setCounts.get(running.id) ?? 0} Sätze
+              seit {sessionMinutes(running, now)} Min. · {setsLabel(setCounts.get(running.id) ?? 0)}
             </div>
           </div>
           <span className="taste-akzent">Weiter</span>
@@ -64,34 +212,125 @@ export default function StartPage() {
 
       {!running && (
         <section className="space-y-3">
-          <h2 className="ueberschrift">Workout starten</h2>
-          <div className="space-y-2">
-            {standard.map((t) => (
-              <div key={t.id} className="karte flex items-center gap-3 py-2 pl-4 pr-2">
-                <Link to={`/vorlage/${t.id}`} className="min-w-0 flex-1 py-1">
-                  <div className="truncate font-semibold">{t.name}</div>
-                  <div className="mt-0.5 text-xs text-gedimmt">
-                    {LOCATION_LABEL[t.location]}
-                    {t.preferredSlot && ` · ${slotLabel(t.preferredSlot)}`}
-                    {` · ca. ${estimateMinutes(t, exercises, factor)} Min.`}
-                  </div>
-                </Link>
-                <button type="button" onClick={() => void start(t)} aria-label={`${t.name} starten`} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-akzent text-grund active:opacity-70">
-                  <Play size={20} className="fill-grund" aria-hidden />
-                </button>
+          <h2 className="ueberschrift">Was jetzt?</h2>
+
+          {suggestion.status === 'skippedToday' && !forceTrain && (
+            <div className="karte space-y-3 p-4">
+              <p className="text-sm">
+                Heute ausgelassen{todaysSkip ? ` (${REASON_LABEL[todaysSkip.reason]})` : ''}. Kein Problem, das Volumen-Fenster
+                rollt weiter und die nächsten Vorschläge berücksichtigen das.
+              </p>
+              <button type="button" className="taste w-full" onClick={() => void unskipToday(db)}>
+                Doch trainieren
+              </button>
+            </div>
+          )}
+
+          {(suggestion.status === 'doneToday' || suggestion.status === 'rest') && !forceTrain && (
+            <div className="karte space-y-3 p-4">
+              <p className="text-sm">{suggestion.note}</p>
+              <button type="button" className="taste w-full" onClick={() => setForceTrain(true)}>
+                Trotzdem Vorschläge zeigen
+              </button>
+            </div>
+          )}
+
+          {showOptions && (
+            <>
+              <div className="flex gap-2">
+                <div className="flex flex-1 rounded-xl bg-hoch p-1" role="group" aria-label="Ort">
+                  {(['gym', 'home'] as const).map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      onClick={() => choose({ location: l })}
+                      aria-pressed={choice.location === l}
+                      className={`min-h-10 flex-1 rounded-lg text-sm font-semibold ${choice.location === l ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+                    >
+                      {LOCATION_LABEL[l]}
+                    </button>
+                  ))}
+                </div>
+                <label className="flex-1">
+                  <span className="sr-only">Zeit</span>
+                  <select value={choice.minutes} onChange={(e) => choose({ minutes: Number(e.target.value) })} className="feld">
+                    {[...new Set([...MINUTE_CHOICES, choice.minutes])]
+                      .sort((a, b) => a - b)
+                      .map((m) => (
+                        <option key={m} value={m}>
+                          {m} Min. Zeit
+                        </option>
+                      ))}
+                  </select>
+                </label>
               </div>
-            ))}
+
+              {suggestion.status === 'train' && suggestion.note && <p className="text-sm text-gedimmt">{suggestion.note}</p>}
+
+              {suggestion.options.length === 0 ? (
+                <p className="karte p-4 text-sm text-gedimmt">
+                  Für {LOCATION_LABEL[choice.location]} und {choice.minutes} Minuten passt keine Vorlage. Gib mehr Zeit an oder starte
+                  ein freies Workout.
+                </p>
+              ) : (
+                suggestion.options.map((o, i) => (
+                  <OptionCard key={o.template.id} option={o} exercises={exercises} primary={i === 0} disabled={false} onStart={() => void start(o)} />
+                ))
+              )}
+
+              {suggestion.status === 'train' &&
+                (skipOpen ? (
+                  <div className="karte space-y-3 p-4">
+                    <p className="text-sm">Warum fällt es heute aus?</p>
+                    <div className="flex flex-wrap gap-2">
+                      {SKIP_REASONS.map(([reason, label]) => (
+                        <button
+                          key={reason}
+                          type="button"
+                          className="taste"
+                          onClick={() => {
+                            void skipToday(db, reason, suggestion.options[0]?.template.id)
+                            setSkipOpen(false)
+                          }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <button type="button" className="min-h-10 text-sm text-gedimmt" onClick={() => setSkipOpen(false)}>
+                      Doch nicht auslassen
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" className="taste w-full text-gedimmt" onClick={() => setSkipOpen(true)}>
+                    Heute auslassen
+                  </button>
+                ))}
+            </>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <Link to="/plan" className="taste">
+              Andere Vorlage
+            </Link>
+            <button type="button" className="taste" onClick={() => void startFree()}>
+              Freies Workout
+            </button>
           </div>
-          <Link to="/plan" className="taste w-full">
-            Andere Vorlage wählen
-          </Link>
         </section>
       )}
 
       <section className="space-y-3">
+        <h2 className="ueberschrift">Volumen der letzten 7 Tage</h2>
+        <div className="karte p-4">
+          <VolumeBars targets={targets} groups={suggestion.volume.groups} />
+        </div>
+      </section>
+
+      <section className="space-y-3">
         <h2 className="ueberschrift">Letzte Trainings</h2>
         {past.length === 0 ? (
-          <p className="karte p-4 text-sm text-gedimmt">Noch kein Training geloggt. Starte oben dein erstes Workout.</p>
+          <p className="karte p-4 text-sm text-gedimmt">Noch kein Training geloggt.</p>
         ) : (
           <ul className="space-y-2">
             {past.map((s) => (
@@ -101,7 +340,7 @@ export default function StartPage() {
                     <div className="truncate font-medium">{s.templateName ?? 'Freies Workout'}</div>
                     <div className="mt-0.5 text-xs text-gedimmt">
                       {new Date(s.startedAt).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })} · {sessionMinutes(s)} Min. ·{' '}
-                      {setCounts.get(s.id) ?? 0} Sätze
+                      {setsLabel(setCounts.get(s.id) ?? 0)}
                       {s.status === 'aborted' && ' · abgebrochen'}
                     </div>
                   </div>

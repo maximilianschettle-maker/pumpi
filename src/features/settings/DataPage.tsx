@@ -102,6 +102,15 @@ export default function DataPage() {
               <div className="mb-1.5 text-sm">Pause nach einem Satz bzw. Supersatz (Sekunden)</div>
               <Stepper value={settings.restSeconds} step={15} label="Pause in Sekunden" onChange={(v) => void db.settings.update('main', { restSeconds: Math.max(15, Math.round(v)) })} />
             </div>
+            <div>
+              <div className="mb-1.5 text-sm">Ruhetag empfehlen nach so vielen Trainingstagen am Stück</div>
+              <Stepper
+                value={settings.maxConsecutiveDays ?? 5}
+                step={1}
+                label="Trainingstage am Stück"
+                onChange={(v) => void db.settings.update('main', { maxConsecutiveDays: Math.min(7, Math.max(1, Math.round(v))) })}
+              />
+            </div>
             <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
               Ton am Ende der Pause
               <input

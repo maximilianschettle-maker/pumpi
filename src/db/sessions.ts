@@ -1,4 +1,7 @@
-import type { Exercise, PlannedExercise, Session, SetLog, WorkoutTemplate } from '../types.ts'
+import { learnDurationFactor } from '../engine/duration.ts'
+import { sessionMinutes } from '../engine/sessionStats.ts'
+import { blockProgress } from '../engine/suggest.ts'
+import type { Exercise, Location, PlannedExercise, Session, SetLog, SkipReason, WorkoutTemplate } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
 
 export async function runningSession(db: PumpiDB): Promise<Session | undefined> {
@@ -12,7 +15,7 @@ export async function startSession(
   exerciseById: Map<string, Exercise>,
   now = new Date(),
 ): Promise<Session> {
-  return db.transaction('rw', db.sessions, async () => {
+  return db.transaction('rw', db.sessions, db.settings, async () => {
     const running = await runningSession(db)
     if (running) return running
     const plannedExercises: PlannedExercise[] = []
@@ -22,10 +25,11 @@ export async function startSession(
     }
     const session: Session = {
       id: crypto.randomUUID(),
-      templateId: template.id,
+      // ein zusammengestelltes Workout gibt es nicht als gespeicherte Vorlage
+      templateId: template.source === 'generated' ? undefined : template.id,
       templateName: template.name,
       isFreeWorkout: false,
-      blockNo: 1,
+      blockNo: await currentBlockNo(db),
       isDeload: false,
       startedAt: now.toISOString(),
       location: template.location,
@@ -34,6 +38,45 @@ export async function startSession(
     }
     await db.sessions.add(session)
     return session
+  })
+}
+
+async function currentBlockNo(db: PumpiDB): Promise<number> {
+  const completed = await db.sessions.where('status').equals('completed').count()
+  const settings = await db.settings.get('main')
+  return blockProgress(completed, settings?.blockLengthSessions ?? 30).blockNo
+}
+
+/** Startet ein freies Workout ohne Vorlage. Übungen kommen im Training dazu. */
+export async function startFreeSession(db: PumpiDB, location: Location, now = new Date()): Promise<Session> {
+  return db.transaction('rw', db.sessions, db.settings, async () => {
+    const running = await runningSession(db)
+    if (running) return running
+    const session: Session = {
+      id: crypto.randomUUID(),
+      isFreeWorkout: true,
+      blockNo: await currentBlockNo(db),
+      isDeload: false,
+      startedAt: now.toISOString(),
+      location,
+      status: 'running',
+      plannedExercises: [],
+    }
+    await db.sessions.add(session)
+    return session
+  })
+}
+
+/** Hängt im laufenden Training eine Übung an. */
+export function addExercise(db: PumpiDB, sessionId: string, exercise: Exercise): Promise<void> {
+  return updatePlan(db, sessionId, (s) => {
+    if (s.plannedExercises.some((p) => p.exerciseId === exercise.id)) return undefined
+    return {
+      plannedExercises: [
+        ...s.plannedExercises,
+        { exerciseId: exercise.id, name: exercise.name, sets: 2, repMin: exercise.repMin, repMax: exercise.repMax },
+      ],
+    }
   })
 }
 
@@ -127,6 +170,37 @@ export async function saveNotes(db: PumpiDB, sessionId: string, notes: string): 
 
 export async function finishSession(db: PumpiDB, sessionId: string, now = new Date()): Promise<void> {
   await db.sessions.update(sessionId, { status: 'completed', endedAt: now.toISOString() })
+  await updateDurationFactor(db)
+}
+
+/** Lernt aus den letzten beendeten Trainings, wie die Zeitschätzung zur echten Dauer passt. */
+export async function updateDurationFactor(db: PumpiDB): Promise<void> {
+  const settings = await db.settings.get('main')
+  if (!settings) return
+  const recent = (await db.sessions.where('status').equals('completed').toArray())
+    .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))
+    .slice(0, 10)
+  const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
+  const samples = []
+  for (const s of recent) {
+    const logs = await db.setLogs.where('sessionId').equals(s.id).toArray()
+    const estimatedMinutes = logs.reduce((sum, l) => sum + (exercises.get(l.exerciseId)?.minutesPerSet ?? 0), 0)
+    samples.push({ actualMinutes: sessionMinutes(s), estimatedMinutes })
+  }
+  const factor = learnDurationFactor(samples, settings.durationFactor)
+  if (factor !== settings.durationFactor) await db.settings.update('main', { durationFactor: factor })
+}
+
+/** Heute auslassen, mit Grund. */
+export async function skipToday(db: PumpiDB, reason: SkipReason, plannedTemplateId?: string, now = new Date()): Promise<void> {
+  await db.skipEvents.add({ id: crypto.randomUUID(), date: now.toISOString(), reason, plannedTemplateId })
+}
+
+/** Nimmt das Auslassen von heute zurück. */
+export async function unskipToday(db: PumpiDB, now = new Date()): Promise<void> {
+  const start = new Date(now)
+  start.setHours(0, 0, 0, 0)
+  await db.skipEvents.where('date').aboveOrEqual(start.toISOString()).delete()
 }
 
 /**

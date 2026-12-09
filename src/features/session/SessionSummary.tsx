@@ -8,7 +8,7 @@ import { deleteSession } from '../../db/sessions.ts'
 import { formatKg } from '../../engine/progression.ts'
 import { sessionMinutes } from '../../engine/sessionStats.ts'
 import type { Session, SetLog } from '../../types.ts'
-import { LOCATION_LABEL } from '../../ui/labels.ts'
+import { LOCATION_LABEL, setsLabel } from '../../ui/labels.ts'
 
 function setText(l: SetLog, seconds: boolean): string {
   const reps = `${l.reps}${seconds ? ' Sek.' : ''}`
@@ -39,7 +39,7 @@ export default function SessionSummary({ session }: { session: Session }) {
         <div className="mt-2 flex flex-wrap gap-1.5">
           <span className="chip">{LOCATION_LABEL[session.location]}</span>
           <span className="chip">{sessionMinutes(session)} Min.</span>
-          <span className="chip">{logs.length} Sätze</span>
+          <span className="chip">{setsLabel(logs.length)}</span>
           {session.status === 'aborted' && <span className="chip text-gelb">Abgebrochen</span>}
         </div>
       </div>

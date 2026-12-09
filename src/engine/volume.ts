@@ -1,4 +1,4 @@
-import type { Exercise, MuscleId, VolumeTarget, WorkoutTemplate } from '../types.ts'
+import type { Exercise, MuscleId, SetLog, VolumeTarget, WorkoutTemplate } from '../types.ts'
 
 /** Hauptmuskel zählt einen vollen Satz, Nebenmuskel einen halben. */
 export const PRIMARY_WEIGHT = 1
@@ -83,4 +83,23 @@ export function ampel(sets: number, target: VolumeTarget): Ampel {
 /** Was bis zum Ziel fehlt. Überschuss zählt nicht negativ. */
 export function deficit(sets: number, target: VolumeTarget): number {
   return Math.max(0, target.targetMin - sets)
+}
+
+/** Geloggte harte Sätze im Zeitraum [from, to]. Deload-Sätze zählen nicht. */
+export function loggedVolume(
+  logs: SetLog[],
+  exerciseById: Map<string, Exercise>,
+  targets: VolumeTarget[],
+  from: Date,
+  to: Date,
+): VolumeCount {
+  const a = from.toISOString()
+  const b = to.toISOString()
+  const items: VolumeItem[] = []
+  for (const l of logs) {
+    if (l.isDeload || l.loggedAt < a || l.loggedAt > b) continue
+    const exercise = exerciseById.get(l.exerciseId)
+    if (exercise) items.push({ exercise, sets: 1 })
+  }
+  return countVolume(items, targets)
 }

@@ -2,12 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Play, Star } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useExerciseMap, useSettings, useTargets } from '../../db/hooks.ts'
+import { useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { startSession } from '../../db/sessions.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
+import { blockedMuscles, lastLoads, type Blocked } from '../../engine/recovery.ts'
 import { groupBySuperset } from '../../engine/superset.ts'
-import { templateVolume } from '../../engine/volume.ts'
+import { formatDayTime, windowStart } from '../../engine/time.ts'
+import { loggedVolume, templateVolume } from '../../engine/volume.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Exercise, TemplateExercise } from '../../types.ts'
 import { LOCATION_LABEL, PREFERENCE_LABEL, slotLabel } from '../../ui/labels.ts'
@@ -25,12 +27,30 @@ export default function TemplatePage() {
   const targets = useTargets()
   const settings = useSettings()
   const navigate = useNavigate()
+  const now = useNow()
+  const history = useHistory(now)
   const running = useLiveQuery(() => db.sessions.where('status').equals('running').first(), [])
 
   const volume = useMemo(
     () => (template && exercises && targets ? templateVolume([template], exercises, targets) : undefined),
     [template, exercises, targets],
   )
+
+  // Stand der letzten 7 Tage und noch nicht erholte Muskeln, die dieses Workout belasten würde
+  const current = useMemo(
+    () => (exercises && targets && history ? loggedVolume(history.logs, exercises, targets, windowStart(now), now) : undefined),
+    [exercises, targets, history, now],
+  )
+  const blocked = useMemo(() => {
+    if (!template || !exercises || !history || !settings) return []
+    const loads = lastLoads(history.logs, exercises, now)
+    const byMuscle = new Map<string, Blocked>()
+    for (const te of template.exercises) {
+      const ex = exercises.get(te.exerciseId)
+      if (ex) for (const b of blockedMuscles(ex, loads, settings, now)) byMuscle.set(b.muscle, b)
+    }
+    return [...byMuscle.values()]
+  }, [template, exercises, history, settings, now])
 
   if (!exercises || !targets) return null
   if (!template || !volume) {
@@ -123,10 +143,17 @@ export default function TemplatePage() {
         </p>
       </section>
 
+      {blocked.length > 0 && (
+        <p className="karte border-gelb/40 bg-gelb/10 p-4 text-sm">
+          Noch nicht erholt: {blocked.map((b) => `${MUSCLE_SHORT[b.muscle]} (ab ${formatDayTime(b.readyAt)})`).join(', ')}.
+        </p>
+      )}
+
       <section className="space-y-3">
-        <h2 className="ueberschrift">Anteil am Wochenziel</h2>
+        <h2 className="ueberschrift">Wochenvolumen mit diesem Workout</h2>
         <div className="karte p-4">
-          <VolumeBars targets={targets} groups={volume.groups} colored={false} hideEmpty />
+          <VolumeBars targets={targets} groups={current?.groups ?? {}} added={volume.groups} hideEmpty />
+          <p className="mt-4 text-xs text-gedimmt">Stand der letzten 7 Tage, in Gelb das, was dieses Workout dazubringt.</p>
         </div>
       </section>
     </div>

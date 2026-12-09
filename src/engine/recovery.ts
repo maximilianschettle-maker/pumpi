@@ -1,0 +1,56 @@
+import type { Exercise, MuscleId, SetLog, Settings } from '../types.ts'
+import { HOUR_MS } from './time.ts'
+
+/** Große Beinmuskeln: längere Erholung und Vorrang an Gym-Terminen. Waden zählen nicht dazu. */
+export const LEG_MUSCLES: readonly MuscleId[] = ['quads', 'hamstrings', 'glutes', 'adduktoren']
+
+/** Mi 07:00 → Fr 06:55 soll noch als 48 Stunden gelten. */
+export const RECOVERY_TOLERANCE_HOURS = 2
+
+type RecoverySettings = Pick<Settings, 'legRecoveryHours' | 'upperRecoveryHours'>
+
+export function recoveryHours(muscle: MuscleId, settings: RecoverySettings): number {
+  return LEG_MUSCLES.includes(muscle) ? settings.legRecoveryHours : settings.upperRecoveryHours
+}
+
+/**
+ * Letzte harte Belastung je Muskel. Nur Hauptmuskeln zählen: würden auch Nebenmuskeln
+ * blockieren, wäre der Oberkörper praktisch dauernd gesperrt.
+ */
+export function lastLoads(logs: SetLog[], exerciseById: Map<string, Exercise>, upTo: Date): Map<MuscleId, Date> {
+  const loads = new Map<MuscleId, Date>()
+  const limit = upTo.toISOString()
+  for (const l of logs) {
+    if (l.isDeload || l.loggedAt > limit) continue
+    const ex = exerciseById.get(l.exerciseId)
+    if (!ex) continue
+    const at = new Date(l.loggedAt)
+    for (const m of ex.primaryMuscles) {
+      const prev = loads.get(m)
+      if (!prev || at > prev) loads.set(m, at)
+    }
+  }
+  return loads
+}
+
+/** Zeitpunkt, ab dem der Muskel wieder hart belastet werden kann. `undefined`, wenn er nie belastet wurde. */
+export function readyAt(muscle: MuscleId, loads: Map<MuscleId, Date>, settings: RecoverySettings): Date | undefined {
+  const last = loads.get(muscle)
+  if (!last) return undefined
+  return new Date(last.getTime() + (recoveryHours(muscle, settings) - RECOVERY_TOLERANCE_HOURS) * HOUR_MS)
+}
+
+export interface Blocked {
+  muscle: MuscleId
+  readyAt: Date
+}
+
+/** Hauptmuskeln der Übung, die zum Zeitpunkt `at` noch nicht erholt sind. */
+export function blockedMuscles(exercise: Exercise, loads: Map<MuscleId, Date>, settings: RecoverySettings, at: Date): Blocked[] {
+  const blocked: Blocked[] = []
+  for (const muscle of exercise.primaryMuscles) {
+    const ready = readyAt(muscle, loads, settings)
+    if (ready && ready > at) blocked.push({ muscle, readyAt: ready })
+  }
+  return blocked
+}

@@ -13,7 +13,11 @@ import {
   replaceExercise,
   runningSession,
   skipExercise,
+  skipToday,
+  startFreeSession,
   startSession,
+  unskipToday,
+  addExercise,
   unlogSet,
 } from './sessions.ts'
 
@@ -64,6 +68,30 @@ describe('Workout', () => {
     const s = await start()
     await replaceExercise(db, s.id, 'bankdruecken-langhantel', SEED_EXERCISE_BY_ID.get('beinstrecker')!)
     expect((await db.sessions.get(s.id))!.plannedExercises[2].exerciseId).toBe('bankdruecken-langhantel')
+  })
+
+  it('freies Workout startet leer, Übungen kommen dazu, doppelte nicht', async () => {
+    const s = await startFreeSession(db, 'home')
+    expect(s).toMatchObject({ isFreeWorkout: true, plannedExercises: [], location: 'home', blockNo: 1 })
+    const ex = SEED_EXERCISE_BY_ID.get('klimmzuege-weste')!
+    await addExercise(db, s.id, ex)
+    await addExercise(db, s.id, ex)
+    expect((await db.sessions.get(s.id))!.plannedExercises).toEqual([
+      { exerciseId: 'klimmzuege-weste', name: 'Klimmzüge (Weste)', sets: 2, repMin: 5, repMax: 10 },
+    ])
+  })
+
+  it('zusammengestelltes Workout speichert keine Vorlagen-ID', async () => {
+    const s = await startSession(db, { ...STANDARD_TEMPLATES[0], id: 'generated', source: 'generated', name: 'Zusammengestellt' }, SEED_EXERCISE_BY_ID)
+    expect(s.templateId).toBeUndefined()
+    expect(s.templateName).toBe('Zusammengestellt')
+  })
+
+  it('auslassen und zurücknehmen', async () => {
+    await skipToday(db, 'keine_lust', 'std-4', new Date(2026, 11, 10, 18))
+    expect(await db.skipEvents.toArray()).toMatchObject([{ reason: 'keine_lust', plannedTemplateId: 'std-4' }])
+    await unskipToday(db, new Date(2026, 11, 10, 20))
+    expect(await db.skipEvents.count()).toBe(0)
   })
 
   it('beenden speichert die Endzeit', async () => {

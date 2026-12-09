@@ -25,3 +25,8 @@ export function slotLabel(slot: PreferredSlot): string {
 export function formatSets(n: number): string {
   return (Math.round(n * 10) / 10).toString().replace('.', ',')
 }
+
+/** „1 Satz", „3 Sätze" */
+export function setsLabel(n: number): string {
+  return n === 1 ? '1 Satz' : `${n} Sätze`
+}

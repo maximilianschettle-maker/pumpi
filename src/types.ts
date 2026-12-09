@@ -188,6 +188,8 @@ export interface Settings {
   blockLengthSessions: number
   legRecoveryHours: number
   upperRecoveryHours: number
+  /** Ruhetag empfehlen, wenn so viele Tage am Stück trainiert wurde. Fehlt der Wert: 5. */
+  maxConsecutiveDays?: number
   /** Deload: 1 Satz bei gleichem Gewicht oder halbes Gewicht */
   deloadMode: 'oneSet' | 'halfWeight'
   /** Korrekturfaktor für die geschätzte Dauer, wird später aus echten Trainings gelernt */

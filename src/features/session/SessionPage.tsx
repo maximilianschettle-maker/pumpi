@@ -6,6 +6,7 @@ import { useExerciseMap, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import {
   abortSession,
+  addExercise,
   addSet,
   finishSession,
   logSet,
@@ -20,6 +21,7 @@ import { formatKg, hint, lastPerformance, prefill, weightStep, type SetValues } 
 import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
 import type { Exercise, PlannedExercise, Session, SetLog } from '../../types.ts'
 import { cancelBeep, scheduleBeep } from '../../ui/beep.ts'
+import { setsLabel } from '../../ui/labels.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import { useWakeLock } from '../../ui/useWakeLock.ts'
 import ReplaceSheet from './ReplaceSheet.tsx'
@@ -85,6 +87,7 @@ function RunningSession({ session }: { session: Session }) {
   const [rest, setRest] = useState<number | null>(null)
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [replaceFor, setReplaceFor] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
   const [confirmAbort, setConfirmAbort] = useState(false)
   const [notes, setNotes] = useState(session.notes ?? '')
 
@@ -155,7 +158,7 @@ function RunningSession({ session }: { session: Session }) {
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-bold">{session.templateName ?? 'Freies Workout'}</h1>
           <div className="text-xs text-gedimmt">
-            Läuft seit <Elapsed startedAt={session.startedAt} /> · {logs.length} Sätze
+            Läuft seit <Elapsed startedAt={session.startedAt} /> · {setsLabel(logs.length)}
           </div>
         </div>
       </div>
@@ -306,6 +309,13 @@ function RunningSession({ session }: { session: Session }) {
         </div>
       ))}
 
+      {session.plannedExercises.length === 0 && (
+        <p className="karte p-4 text-sm text-gedimmt">Freies Workout: Füge deine erste Übung hinzu.</p>
+      )}
+      <button type="button" onClick={() => setAdding(true)} className="taste w-full">
+        <Plus size={18} aria-hidden /> Übung hinzufügen
+      </button>
+
       <label className="block space-y-1.5">
         <span className="ueberschrift">Notiz</span>
         <textarea
@@ -355,6 +365,19 @@ function RunningSession({ session }: { session: Session }) {
             if (settings?.restSound !== false) scheduleBeep((next - Date.now()) / 1000)
           }}
           onClose={stopRest}
+        />
+      )}
+
+      {adding && (
+        <ReplaceSheet
+          all={[...exercises.values()]}
+          location={session.location}
+          excludeIds={session.plannedExercises.map((p) => p.exerciseId)}
+          onPick={(e) => {
+            void addExercise(db, session.id, e)
+            setAdding(false)
+          }}
+          onClose={() => setAdding(false)}
         />
       )}
 
