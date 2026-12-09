@@ -12,6 +12,7 @@ import { blockProgress, suggest, type Option } from '../../engine/suggest.ts'
 import { dayKey } from '../../engine/time.ts'
 import type { Exercise, Location } from '../../types.ts'
 import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL as REASON_LABEL, formatSets, setsLabel } from '../../ui/labels.ts'
+import MuscleMap from '../../ui/MuscleMap.tsx'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 import { useWeekPlan } from '../week/useWeekPlan.ts'
 
@@ -132,6 +133,7 @@ export default function StartPage() {
   }, [today, sessionCount])
   const [override, setOverride] = useState<Choice | undefined>(() => storedChoice(today))
   const [skipOpen, setSkipOpen] = useState(false)
+  const [volumeView, setVolumeView] = useState<'body' | 'bars'>(() => (localStorage.getItem('pumpi.volumen') === 'bars' ? 'bars' : 'body'))
   const [forceTrain, setForceTrain] = useState(false)
 
   // Der heutige Termin aus dem Wochenplan gibt Ort und Zeit vor, sonst Gym mit 40 Minuten
@@ -395,9 +397,36 @@ export default function StartPage() {
       )}
 
       <section className="space-y-3">
-        <h2 className="ueberschrift">Volumen der letzten 7 Tage</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="ueberschrift">Volumen, letzte 7 Tage</h2>
+          <div className="flex shrink-0 rounded-lg bg-hoch p-0.5" role="group" aria-label="Ansicht">
+            {(
+              [
+                ['body', 'Körper'],
+                ['bars', 'Balken'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={volumeView === id}
+                onClick={() => {
+                  setVolumeView(id)
+                  localStorage.setItem('pumpi.volumen', id)
+                }}
+                className={`min-h-9 rounded-md px-3 text-xs font-semibold ${volumeView === id ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="karte p-4">
-          <VolumeBars targets={targets} groups={suggestion.volume.groups} />
+          {volumeView === 'body' ? (
+            <MuscleMap muscles={suggestion.volume.muscles} targets={targets} />
+          ) : (
+            <VolumeBars targets={targets} groups={suggestion.volume.groups} />
+          )}
           {deload && <p className="mt-4 text-xs text-gedimmt">Deload-Woche: Diese Sätze zählen nicht mit, rote Balken sind jetzt in Ordnung.</p>}
         </div>
       </section>
