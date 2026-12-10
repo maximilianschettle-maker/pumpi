@@ -295,6 +295,17 @@ Technik:
 - Ohne Netz oder Key läuft die App vollständig weiter, die KI-Buttons sind dann ausgegraut.
 - Kosten im Blick: günstiges Modell für Rückblick und Erklärungen, Aufrufe nur auf Knopfdruck.
 
+**Abgeschaltet und zurückgestellt (10.12.2026):** Das Modul ist gebaut, aber über `AI_ENABLED = false` in `src/ai/client.ts` aus: kein Abschnitt unter Daten, keine KI-Knöpfe, kein Aufruf. Es steht am Ende der offenen Punkte. Zum Einschalten: Worker deployen, Secrets setzen, einen echten Claude-Aufruf testen, dann den Schalter auf `true`.
+
+**Stand 10.12.2026 (gebaut, Worker noch nicht deployt):**
+- Worker in `worker/` (`pumpi-ki`): `GET /api/status`, `POST /api/workout`, `/api/rueckblick`, `/api/erklaerung`. Jede Anfrage braucht `Authorization: Bearer <PUMPI_TOKEN>`; ohne gesetztes Token bleibt der Worker zu. Secrets: `PUMPI_TOKEN`, `ANTHROPIC_API_KEY`. Kein Tageslimit (bräuchte einen KV-Speicher), nur Größenlimit der Anfrage (60 KB) und Zeitlimit.
+- Modelle: Workout aus Text mit `claude-opus-5-5`, Rückblick und Erklärung mit `claude-haiku-5-5`. Antworten als JSON nach Schema; lehnt das Modell ab, versucht die API ihr Ersatzmodell (`fallbacks: "default"`).
+- Vertrag für beide Seiten in `src/ai/contract.ts`. Die App prüft jede Antwort gegen das Schema und das Workout zusätzlich gegen den eigenen Bestand (`checkWorkout` in `src/ai/workout.ts`): unbekannte, doppelte und am Ort nicht mögliche Übungen fliegen raus, Sätze höchstens 4. Angelegt wird erst nach Antippen, danach normale Prüfung im Editor.
+- Fakten für Rückblick und Erklärung rechnet die App (`src/ai/facts.ts`), Claude formuliert nur.
+- Zugang unter Daten → KI: Adresse und Token liegen in `localStorage` (`pumpi.ki`), nicht in der Datenbank und in keinem Backup.
+- Abweichung von oben: Ohne eingerichteten Zugang sind die KI-Knöpfe ausgeblendet statt ausgegraut (die App soll für Leute ohne Worker schlank bleiben). Ausgegraut sind sie, wenn der Zugang da ist, aber das Netz fehlt.
+- Nicht gebaut: Abwechslungs-Vorschläge von Claude formulieren lassen (der Tipp der Woche bleibt regelbasiert).
+
 ## 11. Später (nicht in v1)
 
 - Sync zwischen Geräten (z. B. Supabase)

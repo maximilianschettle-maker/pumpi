@@ -1,4 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { aiCall, useAiCall, useAiStatus } from '../../ai/client.ts'
+import { ReviewAnswer } from '../../ai/contract.ts'
+import { reviewFacts } from '../../ai/facts.ts'
+import { deloadActive } from '../../engine/block.ts'
 import { useMemo, useState } from 'react'
 import { useExerciseMap, useNow, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { deleteBodyWeight, saveBodyWeight } from '../../db/bodyWeight.ts'
@@ -38,6 +42,8 @@ export default function StatsPage() {
   const [period, setPeriod] = useState<Period>('month')
   const weights = useLiveQuery(() => db.bodyWeights.orderBy('date').toArray(), [])
   const [kg, setKg] = useState('')
+  const ai = useAiStatus()
+  const review = useAiCall<ReviewAnswer>()
 
   // Übungen mit Historie, die am häufigsten trainierten zuerst
   const trained = useMemo(() => {
@@ -79,6 +85,39 @@ export default function StatsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Stats</h1>
+
+      {ai.configured && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Wochenrückblick (KI)</h2>
+          <div className="karte space-y-3 p-4">
+            {review.data && (
+              <>
+                <p className="text-sm">{review.data.fazit}</p>
+                <p className="text-sm">
+                  <span className="font-semibold">Tipp: </span>
+                  {review.data.tipp}
+                </p>
+              </>
+            )}
+            {review.error && <p className="text-sm text-rot">{review.error}</p>}
+            <button
+              type="button"
+              className="taste w-full"
+              disabled={!ai.online || review.busy}
+              onClick={() =>
+                void review.run(() =>
+                  aiCall('/api/rueckblick', ReviewAnswer, {
+                    facts: reviewFacts({ now, logs, sessions: data.sessions, skips: data.skips, slots: data.slots, exercises, targets, templateName, block, deload: deloadActive(settings, now) }),
+                  }),
+                )
+              }
+            >
+              {review.busy ? 'Claude schreibt …' : review.data ? 'Neu schreiben' : 'Die letzten 7 Tage zusammenfassen'}
+            </button>
+            {!ai.online && <p className="text-xs text-gedimmt">Kein Netz: Die KI pausiert.</p>}
+          </div>
+        </section>
+      )}
 
       <section className="space-y-3">
         <h2 className="ueberschrift">Progression pro Übung</h2>

@@ -12,6 +12,8 @@ import { resetToSeed } from '../../db/seed.ts'
 import { setDeload } from '../../db/sessions.ts'
 import { deloadActive } from '../../engine/block.ts'
 import Stepper from '../../ui/Stepper.tsx'
+import AiSection from './AiSection.tsx'
+import { AI_ENABLED } from '../../ai/client.ts'
 
 type Parsed = Extract<ParseResult, { ok: true }>
 
@@ -225,6 +227,8 @@ export default function DataPage() {
           )}
         </div>
       </section>
+
+      {AI_ENABLED && <AiSection />}
 
       <section className="space-y-3">
         <h2 className="ueberschrift">Speicher</h2>

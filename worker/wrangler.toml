@@ -1,0 +1,14 @@
+# Cloudflare Worker für Pumpi: Proxy zur Claude API (SPEC.md Abschnitt 10b). Optional, die App läuft ohne ihn.
+# Deploy: npm run worker:deploy  ·  lokal: npm run worker:dev (Port 8788)
+# Secrets (nie hier eintragen) → `npx wrangler secret put NAME --config worker/wrangler.toml`:
+#   PUMPI_TOKEN        frei gewähltes langes Zugangs-Token; dasselbe trägst du in der App unter Daten → KI ein
+#   ANTHROPIC_API_KEY  Schlüssel aus der Claude Console
+# Lokal liegen beide in worker/.dev.vars (steht in .gitignore).
+
+name = "pumpi-ki"
+main = "src/index.ts"
+compatibility_date = "2026-10-01"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true

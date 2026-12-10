@@ -1,6 +1,9 @@
 import { ArrowLeft } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { aiCall, useAiCall, useAiStatus } from '../../ai/client.ts'
+import { WorkoutAnswer } from '../../ai/contract.ts'
+import { checkWorkout, workoutRequest, type CheckedWorkout } from '../../ai/workout.ts'
 import { useActiveExercises, useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { createTemplate } from '../../db/templates.ts'
@@ -30,6 +33,9 @@ export default function NewWorkoutPage() {
   const [minutes, setMinutes] = useState(30)
   const [muscles, setMuscles] = useState<MuscleId[]>([])
   const [quick, setQuick] = useState<FocusId | 'vorschlag' | null>(null)
+  const ai = useAiStatus()
+  const [wish, setWish] = useState('')
+  const aiDraft = useAiCall<CheckedWorkout>()
 
   // „Vorschlag": was gerade Volumen braucht und erholt ist
   const suggested = useMemo(() => {
@@ -40,6 +46,19 @@ export default function NewWorkoutPage() {
     for (const ex of exercises.values()) for (const b of blockedMuscles(ex, loads, settings, now)) blocked.add(b.muscle)
     return suggestMuscles(targets, volume.groups, blocked)
   }, [exercises, targets, settings, history, now])
+
+  function askAi() {
+    if (!exercises || !selectable || !targets || !settings || !history) return
+    const volume = loggedVolume(history.logs, exercises, targets, windowStart(now), now)
+    const loads = lastLoads(history.logs, exercises, now)
+    const blocked = selectable.flatMap((ex) => blockedMuscles(ex, loads, settings, now))
+    void aiDraft.run(async () => checkWorkout(await aiCall('/api/workout', WorkoutAnswer, workoutRequest(wish, selectable, targets, volume, blocked)), selectable))
+  }
+
+  async function createFromAi(w: CheckedWorkout) {
+    const template = await createTemplate(db, { name: w.name || 'KI-Workout', location: w.location, exercises: w.exercises })
+    navigate(`/vorlage/${template.id}?bearbeiten=1`, { replace: true })
+  }
 
   const draft = useMemo(
     () => (selectable && muscles.length ? draftWorkout(selectable, { location, minutes, muscles, factor: settings?.durationFactor ?? 1 }) : []),
@@ -63,6 +82,60 @@ export default function NewWorkoutPage() {
         </Link>
         <h1 className="text-2xl font-bold">Neues Workout</h1>
       </div>
+
+      {ai.configured && (
+        <section className="space-y-2">
+          <h2 className="ueberschrift">Per Text (KI)</h2>
+          <textarea
+            className="feld min-h-20 py-2"
+            aria-label="Wunsch in eigenen Worten"
+            placeholder="z. B. 20 Minuten zu Hause für Brust und Trizeps"
+            maxLength={500}
+            value={wish}
+            onChange={(e) => setWish(e.target.value)}
+          />
+          <button type="button" className="taste w-full" disabled={!ai.online || aiDraft.busy || wish.trim().length < 3 || !selectable} onClick={askAi}>
+            {aiDraft.busy ? 'Claude stellt zusammen …' : 'Entwurf von Claude'}
+          </button>
+          {!ai.online && <p className="text-xs text-gedimmt">Kein Netz: Die KI pausiert, der geführte Weg unten geht weiter.</p>}
+          {aiDraft.error && <p className="text-sm text-rot">{aiDraft.error}</p>}
+          {aiDraft.data && (
+            <div className="karte">
+              <div className="px-4 pt-3">
+                <div className="font-semibold">{aiDraft.data.name || 'KI-Workout'}</div>
+                <div className="text-xs text-gedimmt">
+                  {LOCATION_LABEL[aiDraft.data.location]}
+                  {aiDraft.data.exercises.length > 0 && ` · ca. ${estimateMinutes({ exercises: aiDraft.data.exercises }, exercises, settings.durationFactor)} Min.`}
+                </div>
+              </div>
+              {aiDraft.data.exercises.length > 0 && (
+                <ul className="mt-2 divide-y divide-rand border-t border-rand">
+                  {aiDraft.data.exercises.map((te) => (
+                    <li key={te.exerciseId} className="flex justify-between gap-3 px-4 py-2.5 text-sm">
+                      <span className="min-w-0 truncate">{exercises.get(te.exerciseId)?.name}</span>
+                      <span className="shrink-0 tabular-nums text-gedimmt">
+                        {te.sets}×{te.repMin}–{te.repMax}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="space-y-2 border-t border-rand p-4">
+                {aiDraft.data.note && <p className="text-sm">{aiDraft.data.note}</p>}
+                {aiDraft.data.dropped.length > 0 && <p className="text-xs text-gedimmt">Von der App gestrichen: {aiDraft.data.dropped.join('; ')}.</p>}
+                {aiDraft.data.exercises.length === 0 ? (
+                  <p className="text-sm text-gedimmt">Daraus ist kein Workout geworden. Formuliere den Wunsch anders oder nimm den geführten Weg.</p>
+                ) : (
+                  <button type="button" className="taste-akzent w-full" onClick={() => void createFromAi(aiDraft.data!)}>
+                    Anlegen und prüfen
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          <p className="text-xs text-gedimmt">Der Entwurf wird erst nach deinem Tippen angelegt; danach prüfst du ihn wie jedes andere Workout.</p>
+        </section>
+      )}
 
       <section className="space-y-2">
         <h2 className="ueberschrift">1. Rahmen</h2>

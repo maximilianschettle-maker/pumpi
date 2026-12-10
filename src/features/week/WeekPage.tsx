@@ -1,3 +1,6 @@
+import { aiCall, useAiCall, useAiStatus } from '../../ai/client.ts'
+import { ExplainAnswer } from '../../ai/contract.ts'
+import { explainFacts } from '../../ai/facts.ts'
 import { Check, ChevronRight, Pin, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -336,6 +339,8 @@ export default function WeekPage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState<FormState | null>(null)
   const [saved, setSaved] = useState(false)
+  const ai = useAiStatus()
+  const explain = useAiCall<{ week: string; text: string }>()
 
   if (!data || !targets || !exercises) return null
 
@@ -389,6 +394,27 @@ export default function WeekPage() {
             <li key={w}>{w}</li>
           ))}
         </ul>
+      )}
+
+      {ai.configured && !deloadWeek && rows.length > 0 && (
+        <div className="karte space-y-3 p-4">
+          {explain.data?.week === key && <p className="text-sm">{explain.data.text}</p>}
+          {explain.error && <p className="text-sm text-rot">{explain.error}</p>}
+          <button
+            type="button"
+            className="taste w-full"
+            disabled={!ai.online || explain.busy}
+            onClick={() =>
+              void explain.run(async () => ({
+                week: key,
+                text: (await aiCall('/api/erklaerung', ExplainAnswer, { facts: explainFacts(rows, summary?.warnings ?? [], which === 'this' ? 'diese Woche' : 'nächste Woche') })).text,
+              }))
+            }
+          >
+            {explain.busy ? 'Claude erklärt …' : 'Warum so geplant?'}
+          </button>
+          {!ai.online && <p className="text-xs text-gedimmt">Kein Netz: Die KI pausiert.</p>}
+        </div>
       )}
 
       <section className="space-y-2">
