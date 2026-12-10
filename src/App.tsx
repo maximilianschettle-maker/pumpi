@@ -2,7 +2,9 @@ import { CalendarDays, ChartLine, ClipboardList, Database, Dumbbell, Home } from
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { db } from './db/schema.ts'
+import { syncProfileContent } from './db/profile.ts'
 import { ensureSeeded } from './db/seed.ts'
+import SkillsPage from './features/skills/SkillsPage.tsx'
 import ExercisesPage from './features/exercises/ExercisesPage.tsx'
 import StartPage from './features/home/StartPage.tsx'
 import GoalsPage from './features/goals/GoalsPage.tsx'
@@ -36,6 +38,7 @@ export default function App() {
 
   useEffect(() => {
     ensureSeeded(db)
+      .then(() => syncProfileContent(db))
       .then(() => {
         setState('bereit')
         // Bittet den Browser, die Daten nicht von sich aus zu löschen.
@@ -67,6 +70,7 @@ export default function App() {
           <Route path="/profil" element={<ProfilePage />} />
           <Route path="/dehnen" element={<StretchPage />} />
           <Route path="/dehnen/:id" element={<StretchPlayerPage />} />
+          <Route path="/skills" element={<SkillsPage />} />
           <Route path="/ziele" element={<GoalsPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/uebungen" element={<ExercisesPage />} />

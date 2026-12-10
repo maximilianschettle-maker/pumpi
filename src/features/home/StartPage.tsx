@@ -7,6 +7,7 @@ import { useExerciseMap, useHistory, useNow, useProfile, useSettings, useTargets
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
 import { heldSeconds, minutesText, stretchSummary } from '../../engine/stretch.ts'
 import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
+import { activeSkills, currentStage, stageReady } from '../../sports/skills.ts'
 import EffortPicker from '../../ui/EffortPicker.tsx'
 import Stepper from '../../ui/Stepper.tsx'
 import { db } from '../../db/schema.ts'
@@ -180,6 +181,8 @@ export default function StartPage() {
   const options = planned ? [planned, ...suggestion.options.filter((o) => o.template.id !== planned.template.id)].slice(0, 3) : suggestion.options
 
   const running = history.running
+  const skills = activeSkills(profile ?? [])
+  const skillReady = skills.find((s) => stageReady(s, currentStage(s, settings.skillStages, templates), history.logs))
   const stretchEntry = profile?.find((p) => p.sport === 'stretching')
   const stretchGoal = stretchEntry ? (stretchEntry.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES) : undefined
   const stretchMinutes = Math.round(stretchSummary(history.sessions, STRETCH_POSITION_BY_ID, addDays(now, -7), now).seconds / 60)
@@ -407,6 +410,19 @@ export default function StartPage() {
               Freies Workout
             </button>
           </div>
+        </section>
+      )}
+
+      {skills.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Skills</h2>
+          <Link to="/skills" className={`karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70 ${skillReady ? 'border-gruen' : ''}`}>
+            <div className="min-w-0 flex-1">
+              <div className="font-medium">{skillReady ? `${skillReady.name}: bereit für die nächste Stufe` : `${skills.length} Skills mit Stufen`}</div>
+              <div className="mt-0.5 truncate text-xs text-gedimmt">{skills.map((s) => s.name).join(', ')}</div>
+            </div>
+            <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+          </Link>
         </section>
       )}
 

@@ -246,6 +246,8 @@ export interface Settings {
   /** gewählte Sportarten; fehlt: nur Kraftsport */
   profile?: ProfileEntry[]
   profileReviewed?: boolean
+  /** aktuelle Stufe je Skill (Index in der Leiter); fehlt: erste Stufe bzw. die aus den Vorlagen */
+  skillStages?: Record<string, number>
   /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */
   initializedWeeks?: string[]
 }

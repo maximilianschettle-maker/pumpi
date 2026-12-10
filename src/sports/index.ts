@@ -1,4 +1,5 @@
 import type { Exercise, SportId, WorkoutTemplate } from '../types.ts'
+import type { Skill } from './skills.ts'
 import { POLE, TANZEN } from './activities.ts'
 import { CALISTHENICS } from './calisthenics.ts'
 import { STRETCHING } from './stretching.ts'
@@ -19,6 +20,8 @@ export interface SportModule {
   /** kommen beim Aktivieren in die Datenbank */
   exercises: Exercise[]
   templates: WorkoutTemplate[]
+  /** Leitern von Übungen; im Plan steht die aktuelle Stufe */
+  skills?: Skill[]
   /** wie das Modul mit dem bestehenden Plan zusammenspielt; die erste Option ist der Standard */
   options?: { id: string; label: string; description: string }[]
 }
