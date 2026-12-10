@@ -59,9 +59,14 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
       const activity = r.slot.sport && r.status === 'open' ? MODULE_BY_ID.get(r.slot.sport)?.activity : undefined
       return activity ? activityLogs(`geplant-${r.slot.id}`, activity.exerciseId, r.start, r.slot.maxMinutes, 3, activity.setsPerHour) : []
     })
+    const courses = rows.flatMap((r) => {
+      const module = r.slot.sport && r.status === 'open' ? MODULE_BY_ID.get(r.slot.sport) : undefined
+      return module?.activity ? [{ start: r.start, name: module.name, exerciseId: module.activity.exerciseId }] : []
+    })
     const strength = sessions.filter((s) => !s.activity)
     const plan = planSlots({
       now,
+      courses,
       slots: rows.filter((r) => !r.slot.sport).map((r) => ({
         id: r.slot.id,
         start: r.start,

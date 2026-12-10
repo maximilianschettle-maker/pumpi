@@ -1,5 +1,5 @@
 import { MUSCLE_SHORT } from '../seed/exercises.ts'
-import type { Exercise, Location, Session, SetLog, Settings, SkipEvent, VolumeTarget, WorkoutTemplate } from '../types.ts'
+import type { Exercise, Location, MuscleId, Session, SetLog, Settings, SkipEvent, VolumeTarget, WorkoutTemplate } from '../types.ts'
 import { fitToMinutes } from './duration.ts'
 import { scoreCandidate, type PlanState, type Scored } from './score.ts'
 import { LEGS_FALLBACK_TEMPLATE_ID, legsHomeAllowed, rankCandidates, reasonFor, stateFromHistory, type Option } from './suggest.ts'
@@ -32,9 +32,18 @@ export interface PlanSlot {
   open: boolean
 }
 
+/** Fester Termin einer Einheiten-Sportart (Kurs) mit der Belastungs-Übung des Moduls. */
+export interface Course {
+  start: Date
+  name: string
+  exerciseId: string
+}
+
 export interface PlanInput {
   now: Date
   slots: PlanSlot[]
+  /** kommende Kurse: der Planer warnt, wenn ein Training am selben Tag davor dieselben Muskeln belastet */
+  courses?: Course[]
   exercises: Map<string, Exercise>
   templates: WorkoutTemplate[]
   targets: VolumeTarget[]
@@ -293,6 +302,7 @@ function weekWarnings(key: string, assignments: Assignment[], volume: VolumeCoun
       const muscles = [...new Set(a.option.blocked.map((b) => MUSCLE_SHORT[b.muscle]))].join(', ')
       warnings.push(`${formatDayTime(a.slot.start)}: ${muscles} noch nicht erholt vom Training davor.`)
     }
+    if (a.option) warnings.push(...courseClashes(a.slot, a.option.template, input))
   }
   if (anyOpen || slotsInWeek.length === 0) {
     const fmt = (n: number) => (Math.round(n * 10) / 10).toString().replace('.', ',')
@@ -304,6 +314,32 @@ function weekWarnings(key: string, assignments: Assignment[], volume: VolumeCoun
     }
   }
   return warnings
+}
+
+/** Mindestens so viele Sätze auf einen Hauptmuskel des Kurses, damit der Hinweis kommt. */
+const CLASH_SETS = 2
+
+/**
+ * Training und Kurs am selben Tag, das Training zuerst: Die Erholungsprüfung sieht das nicht, weil sie
+ * nur zurückschaut. Trifft das Training die Hauptmuskeln des Kurses, geht man vorbelastet hinein.
+ */
+function courseClashes(slot: PlanSlot, template: WorkoutTemplate, input: PlanInput): string[] {
+  const out: string[] = []
+  for (const c of input.courses ?? []) {
+    if (dayKey(c.start) !== dayKey(slot.start) || c.start <= slot.start) continue
+    const load = input.exercises.get(c.exerciseId)
+    if (!load) continue
+    const sets = new Map<MuscleId, number>()
+    for (const te of template.exercises) {
+      for (const m of input.exercises.get(te.exerciseId)?.primaryMuscles ?? []) {
+        if (load.primaryMuscles.includes(m)) sets.set(m, (sets.get(m) ?? 0) + te.sets)
+      }
+    }
+    const muscles = [...sets].filter(([, n]) => n >= CLASH_SETS).map(([m]) => MUSCLE_SHORT[m])
+    if (muscles.length === 0) continue
+    out.push(`${formatDayTime(slot.start)}: „${template.name}" belastet ${muscles.join(', ')} vor ${c.name} am selben Tag. Wenn es geht, ein anderes Workout wählen oder den Termin verlegen.`)
+  }
+  return out
 }
 
 export type SlotStatus = 'open' | 'done' | 'skipped' | 'missed'

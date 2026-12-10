@@ -6,9 +6,10 @@ import { PumpiDB } from '../db/schema.ts'
 import { ensureSeeded } from '../db/seed.ts'
 import { finishSession, startSession } from '../db/sessions.ts'
 import { addSlot, ensureWeek, saveWeekAsDefault } from '../db/week.ts'
-import { activityLogs, activitySets } from '../engine/activity.ts'
+import { activityCount, activityLogs, activitySets } from '../engine/activity.ts'
 import { countsForBlock } from '../engine/block.ts'
-import { slotStatus } from '../engine/planner.ts'
+import { planSlots, slotStatus } from '../engine/planner.ts'
+import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
 import { blockedMuscles, lastLoads } from '../engine/recovery.ts'
 import { addDays, weekStartOf } from '../engine/time.ts'
 import { loggedVolume } from '../engine/volume.ts'
@@ -73,6 +74,27 @@ describe('Einheiten', () => {
     expect(slotStatus({ id: 'c', start: new Date(2026, 11, 15, 19), sport: 'pole' }, [(await db.sessions.get(strength.id))!], [], NOW)).toBe('missed')
     // die gelernte Trainingsdauer bleibt unberührt
     expect((await db.settings.get('main'))!.durationFactor).toBe(1)
+  })
+
+  it('Einheiten der letzten 7 Tage zählen fürs Wochenziel, je Sportart getrennt', () => {
+    const s = (sport: 'pole' | 'tanzen', day: number, status: 'completed' | 'aborted' = 'completed') => ({ sport, status, activity: { minutes: 60, effort: 3 }, startedAt: new Date(2026, 11, day, 19).toISOString() })
+    const sessions = [s('pole', 8), s('pole', 10), s('pole', 15), s('tanzen', 12), s('pole', 14, 'aborted'), { status: 'completed' as const, startedAt: new Date(2026, 11, 15, 7).toISOString() }]
+    expect(activityCount(sessions, 'pole', addDays(NOW, -7), NOW)).toBe(2)
+    expect(activityCount(sessions, 'tanzen', addDays(NOW, -7), NOW)).toBe(1)
+  })
+
+  it('Warnung, wenn ein Zieh-Training am selben Tag vor dem Pole-Kurs liegt', () => {
+    const base = { now: new Date(2026, 11, 13, 12), exercises, templates: SEED_TEMPLATES, targets: SEED_TARGETS, settings: SEED_SETTINGS, logs: [], sessions: [] }
+    const course = { start: new Date(2026, 11, 15, 19), name: 'Pole Dance', exerciseId: POLE.activity!.exerciseId }
+    const slot = (hour: number, pinnedTemplateId: string) => ({ id: 'a', start: new Date(2026, 11, 15, hour), location: 'home' as const, maxMinutes: 30, open: true, pinnedTemplateId })
+    const warn = (hour: number, id: string, courses = [course]) => planSlots({ ...base, slots: [slot(hour, id)], courses }).weeks[0].warnings.filter((w) => w.includes('Pole Dance'))
+    expect(warn(7, 'std-2')).toHaveLength(1)
+    expect(warn(7, 'std-2')[0]).toContain('Lat')
+    // Drücken stört nicht, ein Training nach dem Kurs meldet die Erholungsprüfung, anderer Tag ist egal
+    expect(warn(7, 'std-4')).toEqual([])
+    expect(warn(21, 'std-2')).toEqual([])
+    expect(warn(7, 'std-2', [{ ...course, start: new Date(2026, 11, 16, 19) }])).toEqual([])
+    expect(warn(7, 'std-2', [])).toEqual([])
   })
 
   it('ein fester Kurs wandert in die Standardwoche und in jede neue Woche', async () => {

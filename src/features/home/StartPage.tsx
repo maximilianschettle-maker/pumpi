@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Lightbulb, Play } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { logActivity } from '../../db/activity.ts'
+import { DEFAULT_SESSIONS_PER_WEEK, activityCount } from '../../engine/activity.ts'
 import { useExerciseMap, useHistory, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
 import { heldSeconds, minutesText, stretchSummary } from '../../engine/stretch.ts'
@@ -273,7 +274,7 @@ export default function StartPage() {
           <div>
             <div className="font-semibold">Was und worauf trainierst du?</div>
             <p className="mt-1 text-sm text-gedimmt">
-              Wähle deine Sportarten (bisher Kraftsport und Calisthenics) und je Muskelgruppe dein Ziel: Muskelaufbau, Kraft,
+              Wähle deine Sportarten (Kraftsport, Calisthenics, Pole Dance, Tanzen, Stretching) und je Muskelgruppe dein Ziel: Muskelaufbau, Kraft,
               Kraftausdauer oder Erhalt. Daran richten sich Plan, Ampel und Empfehlungen aus. Beides lässt sich jederzeit ändern.
             </p>
           </div>
@@ -448,7 +449,26 @@ export default function StartPage() {
 
       {activities.length > 0 && (
         <section className="space-y-3">
-          <h2 className="ueberschrift">Einheit eintragen</h2>
+          <h2 className="ueberschrift">Einheiten</h2>
+          <div className="karte space-y-3 p-4">
+            {activities.map((m) => {
+              const goal = profile?.find((p) => p.sport === m.id)?.sessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK
+              const done = activityCount(history.sessions, m.id, addDays(now, -7), now)
+              return (
+                <div key={m.id}>
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="font-medium">{m.name}</span>
+                    <span className="tabular-nums text-gedimmt">
+                      {done} / {goal} in den letzten 7 Tagen
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-hoch">
+                    <div className={`h-full rounded-full ${done >= goal ? 'bg-gruen' : 'bg-akzent'}`} style={{ width: `${Math.min(100, (done / goal) * 100)}%` }} />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
           {unit ? (
             <div className="karte space-y-3 border-akzent p-4">
               <div className="font-semibold">{unit.module.name}</div>
@@ -483,7 +503,7 @@ export default function StartPage() {
             <div className="grid grid-cols-2 gap-2">
               {activities.map((m) => (
                 <button key={m.id} type="button" className="taste" onClick={() => setUnit({ module: m, minutes: m.activity!.defaultMinutes, effort: 3, day: today })}>
-                  {m.name}
+                  {m.name} eintragen
                 </button>
               ))}
             </div>

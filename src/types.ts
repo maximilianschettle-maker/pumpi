@@ -35,6 +35,8 @@ export interface ProfileEntry {
   mode?: string
   /** Stretching: Ziel in Minuten pro Woche */
   minutesPerWeek?: number
+  /** Einheiten (Pole Dance, Tanzen): Ziel in Einheiten pro Woche */
+  sessionsPerWeek?: number
 }
 
 export interface Exercise {

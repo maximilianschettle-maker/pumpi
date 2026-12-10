@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useProfile, useSettings } from '../../db/hooks.ts'
 import { setProfile } from '../../db/profile.ts'
 import { db } from '../../db/schema.ts'
+import { DEFAULT_SESSIONS_PER_WEEK } from '../../engine/activity.ts'
 import { MODULES, PLANNED_SPORTS } from '../../sports/index.ts'
 import { DEFAULT_STRETCH_MINUTES } from '../../sports/stretching.ts'
 import type { ProfileEntry, SportId } from '../../types.ts'
@@ -71,6 +72,19 @@ export default function ProfilePage() {
                       step={5}
                       label="Stretching-Ziel in Minuten pro Woche"
                       onChange={(v) => save(profile.map((p) => (p.sport === m.id ? { ...p, minutesPerWeek: Math.max(5, Math.round(v)) } : p)))}
+                    />
+                  </div>
+                </div>
+              )}
+              {entry && m.kind === 'activity' && (
+                <div className="space-y-2 border-t border-rand p-4">
+                  <div className="text-xs text-gedimmt">Ziel: Einheiten pro Woche</div>
+                  <div className="flex">
+                    <Stepper
+                      value={entry.sessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK}
+                      step={1}
+                      label={`${m.name}: Einheiten pro Woche`}
+                      onChange={(v) => save(profile.map((p) => (p.sport === m.id ? { ...p, sessionsPerWeek: Math.min(14, Math.max(1, Math.round(v))) } : p)))}
                     />
                   </div>
                 </div>
