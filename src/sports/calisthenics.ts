@@ -121,8 +121,4 @@ export const CALISTHENICS: SportModule = {
   exercises: EXERCISES,
   templates: TEMPLATES,
   skills: SKILLS,
-  options: [
-    { id: 'extra', label: 'Zur Auswahl', description: 'Dein Standardplan bleibt. Die Calisthenics-Workouts stehen als Alternative bereit.' },
-    { id: 'replaceHome', label: 'Statt der Home-Workouts', description: 'Di und Do abends werden Calisthenics Pull und Push. Die bisherigen Home-Workouts bleiben in der Bibliothek.' },
-  ],
 }

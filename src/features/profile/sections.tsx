@@ -78,24 +78,11 @@ export function SportsSection({ profile, compact = false }: { profile: ProfileEn
                   )}
                 </div>
               )}
-              {entry && m.options && active.has('kraft') && m.id !== 'kraft' && (
-                <div className="space-y-2 border-t border-rand p-4">
-                  <div className="text-xs text-gedimmt">Wie soll {m.name} in deinen Plan?</div>
-                  {m.options.map((o) => {
-                    const on = (entry.mode ?? m.options![0].id) === o.id
-                    return (
-                      <button
-                        key={o.id}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => save(profile.map((p) => (p.sport === m.id ? { ...p, mode: o.id } : p)))}
-                        className={`block w-full rounded-xl border px-3 py-2 text-left ${on ? 'border-akzent bg-akzent/10' : 'border-rand'}`}
-                      >
-                        <span className="block text-sm font-semibold">{o.label}</span>
-                        <span className="block text-xs text-gedimmt">{o.description}</span>
-                      </button>
-                    )
-                  })}
+              {entry && !compact && m.templates.length > 0 && (
+                <div className="border-t border-rand p-4">
+                  <Link to="/standardplan" className="taste w-full">
+                    Workouts im Standardplan einplanen
+                  </Link>
                 </div>
               )}
             </div>

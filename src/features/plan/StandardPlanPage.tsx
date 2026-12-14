@@ -1,63 +1,57 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChevronDown, Plus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useExerciseMap, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { saveStandardPlan, sortStandard } from '../../db/week.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
+import { proposeStandardWeek } from '../../engine/standardPlan.ts'
 import { templateVolume } from '../../engine/volume.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
 import { fixedSports } from '../../sports/fixed.ts'
 import { toEntries, type Entry } from './standardEntries.ts'
 import type { Exercise, Settings, SportId, VolumeTarget, WorkoutTemplate } from '../../types.ts'
-import { LOCATION_LABEL, WEEKDAY_SHORT } from '../../ui/labels.ts'
+import { LOCATION_LABEL, WEEKDAY_SHORT, formatSets } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 
 const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 const MINUTE_CHOICES = [15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 120]
 
-function EntryCard({
+function DayBadge({ entry }: { entry: Entry }) {
+  return (
+    <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-2xl bg-hoch text-sm font-bold leading-tight">
+      {WEEKDAY_SHORT[entry.weekday]}
+      <span className="text-[10px] font-normal text-gedimmt">{entry.time}</span>
+    </span>
+  )
+}
+
+/** Schritt 1: wann, was, wo und wie lange. Welches Workout es wird, entscheidet Schritt 2. */
+function TimeCard({
   entry,
   open,
-  templates,
   sports,
-  minutesOf,
   onToggle,
   onChange,
   onDelete,
 }: {
   entry: Entry
   open: boolean
-  templates: WorkoutTemplate[]
   sports: SportModule[]
-  minutesOf: (t: WorkoutTemplate) => number
   onToggle: () => void
   onChange: (patch: Partial<Entry>) => void
   onDelete: () => void
 }) {
   const module = entry.sport ? MODULE_BY_ID.get(entry.sport) : undefined
-  const template = templates.find((t) => t.id === entry.templateId)
-  const title = module ? module.name : template ? template.name : 'Training, die App wählt'
-  const need = template ? minutesOf(template) : 0
-  const here = templates.filter((t) => t.location === entry.location)
-  const other = templates.filter((t) => t.location !== entry.location)
-  const option = (t: WorkoutTemplate) => (
-    <option key={t.id} value={t.id}>
-      {t.name} (ca. {minutesOf(t)} Min.)
-    </option>
-  )
   return (
     <li className={`karte ${open ? 'border-akzent' : ''}`}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left active:opacity-70">
-        <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-2xl bg-hoch text-sm font-bold leading-tight">
-          {WEEKDAY_SHORT[entry.weekday]}
-          <span className="text-[10px] font-normal text-gedimmt">{entry.time}</span>
-        </span>
+        <DayBadge entry={entry} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{title}</span>
+          <span className="block truncate font-semibold">{module ? module.name : `Training ${LOCATION_LABEL[entry.location]}`}</span>
           <span className="block text-xs text-gedimmt">
-            {module ? '' : `${LOCATION_LABEL[entry.location]} · max. `}
+            {module ? '' : 'bis '}
             {entry.minutes} Min.
           </span>
         </span>
@@ -67,12 +61,16 @@ function EntryCard({
         <div className="space-y-2 border-t border-rand p-4">
           <label className="block space-y-1">
             <span className="text-xs text-gedimmt">Was</span>
-            <select className="feld" value={entry.sport} onChange={(e) => {
+            <select
+              className="feld"
+              value={entry.sport}
+              onChange={(e) => {
                 const sport = e.target.value as SportId | ''
                 // übliche Dauer der Sportart als Ausgangswert
                 const minutes = sport ? (MODULE_BY_ID.get(sport)?.activity?.defaultMinutes ?? 15) : 40
                 onChange({ sport, templateId: '', minutes })
-              }}>
+              }}
+            >
               <option value="">Training (Workout mit Übungen)</option>
               {sports.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -98,37 +96,19 @@ function EntryCard({
             </label>
           </div>
           {!entry.sport && (
-            <>
-              <div className="flex rounded-2xl bg-hoch p-1" role="group" aria-label="Ort">
-                {(['gym', 'home'] as const).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    aria-pressed={entry.location === l}
-                    onClick={() => onChange({ location: l, templateId: template && template.location !== l ? '' : entry.templateId })}
-                    className={`min-h-10 flex-1 rounded-xl text-sm font-semibold ${entry.location === l ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
-                  >
-                    {LOCATION_LABEL[l]}
-                  </button>
-                ))}
-              </div>
-              <label className="block space-y-1">
-                <span className="text-xs text-gedimmt">Workout</span>
-                <select
-                  className="feld"
-                  value={entry.templateId}
-                  onChange={(e) => {
-                    const t = templates.find((x) => x.id === e.target.value)
-                    // das Workout bringt seinen Ort mit; die Zeit wächst mit, damit es ungekürzt hineinpasst
-                    onChange({ templateId: e.target.value, ...(t ? { location: t.location, minutes: Math.max(entry.minutes, MINUTE_CHOICES.find((m) => m >= minutesOf(t)) ?? entry.minutes) } : {}) })
-                  }}
+            <div className="flex rounded-2xl bg-hoch p-1" role="group" aria-label="Ort">
+              {(['gym', 'home'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  aria-pressed={entry.location === l}
+                  onClick={() => entry.location !== l && onChange({ location: l, templateId: '' })}
+                  className={`min-h-10 flex-1 rounded-xl text-sm font-semibold ${entry.location === l ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
                 >
-                  <option value="">Die App wählt, was gerade am meisten bringt</option>
-                  <optgroup label={`Für ${LOCATION_LABEL[entry.location]}`}>{here.map(option)}</optgroup>
-                  {other.length > 0 && <optgroup label={`Für ${LOCATION_LABEL[entry.location === 'gym' ? 'home' : 'gym']}`}>{other.map(option)}</optgroup>}
-                </select>
-              </label>
-            </>
+                  {LOCATION_LABEL[l]}
+                </button>
+              ))}
+            </div>
           )}
           <label className="block space-y-1">
             <span className="text-xs text-gedimmt">{entry.sport ? 'Dauer' : 'Zeit, die du höchstens hast'}</span>
@@ -142,16 +122,71 @@ function EntryCard({
                 ))}
             </select>
           </label>
-          {template && need > entry.minutes && (
-            <p className="text-xs text-gelb">
-              „{template.name}" braucht etwa {need} Min. In {entry.minutes} Min. kürzt die App es.
-            </p>
-          )}
           <button type="button" onClick={onDelete} className="taste-gefahr w-full">
             <Trash2 size={16} aria-hidden /> Eintrag entfernen
           </button>
         </div>
       )}
+    </li>
+  )
+}
+
+/** Schritt 2: das Workout eines Trainingstermins, vorgeschlagen oder selbst gewählt. */
+function WorkoutCard({
+  entry,
+  templates,
+  gains,
+  proposed,
+  minutesOf,
+  onPick,
+}: {
+  entry: Entry
+  templates: WorkoutTemplate[]
+  /** was das gewählte Workout je Zielgruppe an Sätzen bringt, größtes zuerst */
+  gains: [string, number][]
+  /** kommt aus dem Vorschlag der App und wurde nicht von Hand geändert */
+  proposed: boolean
+  minutesOf: (t: WorkoutTemplate) => number
+  onPick: (templateId: string) => void
+}) {
+  const template = templates.find((t) => t.id === entry.templateId)
+  const need = template ? minutesOf(template) : 0
+  const here = templates.filter((t) => t.location === entry.location)
+  return (
+    <li className="karte space-y-3 p-4">
+      <div className="flex items-center gap-3">
+        <DayBadge entry={entry} />
+        <div className="min-w-0 flex-1">
+          {proposed && template && <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">Vorschlag</div>}
+          <div className="truncate font-semibold">{template ? template.name : 'Die App wählt jede Woche neu'}</div>
+          <div className="text-xs text-gedimmt">
+            {LOCATION_LABEL[entry.location]}
+            {template ? ` · ca. ${need} Min. · ${template.exercises.length} Übungen` : ` · bis ${entry.minutes} Min.`}
+          </div>
+        </div>
+      </div>
+      {gains.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {gains.map(([label, sets]) => (
+            <span key={label} className="chip">
+              {label} +{formatSets(sets)}
+            </span>
+          ))}
+        </div>
+      )}
+      {template && need > entry.minutes && (
+        <p className="text-xs text-gelb">
+          Braucht etwa {need} Min., du hast {entry.minutes}. Die App kürzt es an dem Tag.
+        </p>
+      )}
+      <select aria-label={`Workout am ${WEEKDAYS[entry.weekday - 1]}`} className="feld" value={entry.templateId} onChange={(e) => onPick(e.target.value)}>
+        <option value="">Die App wählt jede Woche neu</option>
+        {here.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name} (ca. {minutesOf(t)} Min.)
+          </option>
+        ))}
+      </select>
     </li>
   )
 }
@@ -166,23 +201,50 @@ export default function StandardPlanPage() {
   return <Editor initial={toEntries(stored, templates, !!settings.standardCustom)} templates={templates} exercises={exercises} targets={targets} settings={settings} />
 }
 
-/** Füllt sich einmal aus dem gespeicherten Stand; danach gehört die Liste der Bearbeitung. */
-function Editor({ initial, templates, exercises, targets, settings }: { initial: Entry[]; templates: WorkoutTemplate[]; exercises: Map<string, Exercise>; targets: VolumeTarget[]; settings: Settings }) {
+/** Der Standardplan als Schritt der Einrichtung: fängt leer an, solange noch kein eigener Plan gespeichert ist. */
+export function StandardPlanSetup({ onSaved }: { onSaved: () => void }) {
+  const templates = useTemplates()
+  const exercises = useExerciseMap()
+  const targets = useTargets()
+  const settings = useSettings()
+  const stored = useLiveQuery(async () => (await db.availabilityTemplates.toArray()).find((a) => a.isDefault)?.slots ?? [], [])
+  if (!templates || !exercises || !targets || !settings || !stored) return null
+  const initial = settings.standardCustom ? toEntries(stored, templates, true) : []
+  return <Editor initial={initial} templates={templates} exercises={exercises} targets={targets} settings={settings} onSaved={onSaved} />
+}
+
+/** Füllt sich einmal aus dem gespeicherten Stand; danach gehört die Liste der Bearbeitung. Mit `onSaved` eingebettet (ohne Kopf, ohne Sprung zur Woche). */
+function Editor({ initial, templates, exercises, targets, settings, onSaved }: { initial: Entry[]; templates: WorkoutTemplate[]; exercises: Map<string, Exercise>; targets: VolumeTarget[]; settings: Settings; onSaved?: () => void }) {
   const navigate = useNavigate()
   const profile = useProfile()
   const [entries, setEntries] = useState<Entry[]>(initial)
   const [openKey, setOpenKey] = useState<number | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
+  // welche Workouts aus dem letzten Vorschlag stammen; verfällt, sobald man eines selbst ändert
+  const [fromApp, setFromApp] = useState<Record<number, boolean>>({})
+  const [proposed, setProposed] = useState(false)
 
   const sports = useMemo(() => fixedSports(profile), [profile])
   const sorted = useMemo(() => sortStandard(entries), [entries])
+  const trainings = sorted.filter((e) => !e.sport)
   const chosen = useMemo(() => sorted.flatMap((e) => (e.sport ? [] : templates.filter((t) => t.id === e.templateId))), [sorted, templates])
   const volume = useMemo(() => templateVolume(chosen, exercises, targets), [chosen, exercises, targets])
 
   const factor = settings.durationFactor ?? 1
   const minutesOf = (t: WorkoutTemplate) => estimateMinutes(t, exercises, factor)
-  const free = sorted.filter((e) => !e.sport && !e.templateId).length
+  const gainsOf = (templateId: string): [string, number][] => {
+    const t = templates.find((x) => x.id === templateId)
+    if (!t) return []
+    const groups = templateVolume([t], exercises, targets).groups
+    return targets
+      .map((g): [string, number] => [g.label, groups[g.id] ?? 0])
+      .filter(([, sets]) => sets > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+  }
+  const free = trainings.filter((e) => !e.templateId).length
+  const short = targets.filter((t) => (volume.groups[t.id] ?? 0) < t.targetMin)
   // dieselbe Art zweimal am selben Tag ließe sich später nicht auseinanderhalten
   const clash = sorted.find((e, i) => sorted.some((o, j) => j < i && o.weekday === e.weekday && o.sport === e.sport))
 
@@ -191,12 +253,40 @@ function Editor({ initial, templates, exercises, targets, settings }: { initial:
     setDirty(true)
   }
 
-  function add() {
+  function addOn(weekday: number) {
     const key = Math.max(-1, ...entries.map((e) => e.key)) + 1
-    const taken = new Set(entries.map((e) => e.weekday))
-    const weekday = [1, 2, 3, 4, 5, 6, 7].find((d) => !taken.has(d)) ?? 6
     setEntries([...entries, { key, sport: '', weekday, time: '18:00', location: 'gym', minutes: 40, templateId: '' }])
     setOpenKey(key)
+    setDirty(true)
+  }
+
+  /** Tag antippen: ohne Eintrag kommt einer dazu, sonst klappt der erste auf. */
+  function tapDay(weekday: number) {
+    const first = sorted.find((e) => e.weekday === weekday)
+    if (first) setOpenKey(openKey === first.key ? null : first.key)
+    else addOn(weekday)
+  }
+
+  function propose() {
+    const result = proposeStandardWeek({
+      entries: sorted.map((e) => ({ weekday: e.weekday, time: e.time, location: e.location, maxMinutes: e.minutes, ...(e.sport ? { sport: e.sport } : {}) })),
+      exercises,
+      templates,
+      targets,
+      settings,
+    })
+    const next: Record<number, boolean> = {}
+    const picked = new Map<number, string>()
+    sorted.forEach((e, i) => {
+      const p = result[i]
+      if (!p) return
+      picked.set(e.key, p.templateId ?? '')
+      if (p.templateId) next[e.key] = true
+    })
+    setEntries((list) => list.map((e) => (picked.has(e.key) ? { ...e, templateId: picked.get(e.key)! } : e)))
+    setFromApp(next)
+    setProposed(true)
+    setOpenKey(null)
     setDirty(true)
   }
 
@@ -206,62 +296,116 @@ function Editor({ initial, templates, exercises, targets, settings }: { initial:
       db,
       sorted.map((e) => ({ weekday: e.weekday, time: e.time, location: e.location, maxMinutes: e.minutes, ...(e.sport ? { sport: e.sport } : {}), ...(e.templateId ? { templateId: e.templateId } : {}) })),
     )
-    navigate('/woche')
+    if (onSaved) onSaved()
+    else navigate('/woche')
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <Link to="/plan" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
-          <ArrowLeft size={18} aria-hidden /> Plan
-        </Link>
-        <h1 className="text-2xl font-bold">Standardplan</h1>
-        <p className="mt-1 text-sm text-gedimmt">
-          Deine normale Woche. Lege fest, an welchem Tag du was machst: ein bestimmtes Workout, ein Training, bei dem die App wählt, oder eine deiner anderen Sportarten.
-        </p>
-      </div>
-
-      <ul className="space-y-2">
-        {sorted.map((e) => (
-          <EntryCard
-            key={e.key}
-            entry={e}
-            open={openKey === e.key}
-            templates={templates}
-            sports={sports}
-            minutesOf={minutesOf}
-            onToggle={() => setOpenKey(openKey === e.key ? null : e.key)}
-            onChange={(change) => patch(e.key, change)}
-            onDelete={() => {
-              setEntries(entries.filter((x) => x.key !== e.key))
-              setDirty(true)
-            }}
-          />
-        ))}
-        {sorted.length === 0 && <li className="karte p-4 text-sm text-gedimmt">Noch keine Einträge. Füge deinen ersten Termin hinzu.</li>}
-      </ul>
-
-      <button type="button" onClick={add} className="taste w-full">
-        <Plus size={18} aria-hidden /> Eintrag hinzufügen
-      </button>
-      {sports.length === 0 && (
-        <p className="text-xs text-gedimmt">
-          Pole Dance, Tanzen oder Stretching einplanen? Wähle die Sportart zuerst im{' '}
-          <Link to="/profil" className="underline">
-            Profil
+    <div className="space-y-6">
+      {!onSaved && (
+        <div>
+          <Link to="/plan" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
+            <ArrowLeft size={18} aria-hidden /> Plan
           </Link>
-          .
-        </p>
+          <h1 className="text-2xl font-bold">Standardplan</h1>
+          <p className="mt-1 text-sm text-gedimmt">Deine normale Woche in zwei Schritten: Erst sagst du, wann du was machen kannst. Dann schlägt die App die passenden Workouts vor.</p>
+        </div>
       )}
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">1. Wann kannst du was?</h2>
+        <div className="flex gap-1.5" role="group" aria-label="Wochentage">
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => {
+            const count = sorted.filter((e) => e.weekday === d).length
+            return (
+              <button
+                key={d}
+                type="button"
+                onClick={() => tapDay(d)}
+                aria-label={`${WEEKDAYS[d - 1]}: ${count === 0 ? 'Eintrag hinzufügen' : 'Eintrag öffnen'}`}
+                className={`flex min-h-12 flex-1 flex-col items-center justify-center rounded-2xl text-sm font-bold ${count > 0 ? 'bg-akzent text-grund' : 'border border-rand bg-hoch text-gedimmt'}`}
+              >
+                {WEEKDAY_SHORT[d]}
+                {count === 0 && <Plus size={12} aria-hidden />}
+              </button>
+            )
+          })}
+        </div>
+        <p className="text-xs text-gedimmt">Tippe einen Tag an, um ihn dazuzunehmen. Dann stellst du ein: Training im Gym oder zu Hause, eine andere Sportart, Uhrzeit und wie viel Zeit du hast.</p>
+        <ul className="space-y-2">
+          {sorted.map((e) => (
+            <TimeCard
+              key={e.key}
+              entry={e}
+              open={openKey === e.key}
+              sports={sports}
+              onToggle={() => setOpenKey(openKey === e.key ? null : e.key)}
+              onChange={(change) => patch(e.key, change)}
+              onDelete={() => {
+                setEntries(entries.filter((x) => x.key !== e.key))
+                setDirty(true)
+              }}
+            />
+          ))}
+        </ul>
+        <button type="button" onClick={() => addOn([1, 2, 3, 4, 5, 6, 7].find((d) => !sorted.some((e) => e.weekday === d)) ?? 6)} className="taste w-full">
+          <Plus size={18} aria-hidden /> Weiterer Eintrag
+        </button>
+        {sports.length === 0 && (
+          <p className="text-xs text-gedimmt">
+            Pole Dance, Tanzen oder Stretching einplanen? Wähle die Sportart zuerst im{' '}
+            <Link to="/profil" className="underline">
+              Profil
+            </Link>
+            .
+          </p>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">2. Workouts</h2>
+        {trainings.length === 0 ? (
+          <p className="karte p-4 text-sm text-gedimmt">Noch kein Trainingstermin. Nimm oben mindestens einen Tag mit „Training" dazu.</p>
+        ) : (
+          <>
+            <button type="button" onClick={propose} className="taste-rahmen min-h-14 w-full text-base">
+              <Sparkles size={18} aria-hidden /> {proposed ? 'Neu vorschlagen' : 'Workouts vorschlagen lassen'}
+            </button>
+            <p className="text-xs text-gedimmt">
+              Die App verteilt Workouts so auf deine Termine, dass die Wochenziele je Muskelgruppe möglichst erreicht werden, die Zeit je Termin reicht und zwischen den Einheiten genug Erholung bleibt, auch nach deinen anderen Sportarten. Jeden Vorschlag kannst du ändern.
+            </p>
+            <ul className="space-y-2">
+              {trainings.map((e) => (
+                <WorkoutCard
+                  key={e.key}
+                  entry={e}
+                  templates={templates}
+                  gains={gainsOf(e.templateId)}
+                  proposed={!!fromApp[e.key]}
+                  minutesOf={minutesOf}
+                  onPick={(templateId) => {
+                    patch(e.key, { templateId })
+                    setFromApp((r) => ({ ...r, [e.key]: false }))
+                  }}
+                />
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       {chosen.length > 0 && (
         <section className="space-y-3">
           <h2 className="ueberschrift">Was diese Woche an Sätzen bringt</h2>
           <div className="karte p-4">
+            <p className={`mb-4 text-sm font-semibold ${short.length === 0 ? 'text-gruen' : ''}`}>
+              {short.length === 0 ? 'Alle Wochenziele sind erreicht.' : `Unter Ziel: ${short.map((t) => t.label).join(', ')}.`}
+            </p>
             <VolumeBars targets={targets} groups={volume.groups} />
             <p className="mt-4 text-xs text-gedimmt">
               Gezählt sind die fest gewählten Workouts.
-              {free > 0 ? ` ${free === 1 ? 'Ein Training' : `${free} Trainings`} wählt die App: Sie füllt damit, was dann noch fehlt.` : ''} Andere Sportarten zählen nicht als Sätze, ihre Belastung berücksichtigt die App bei der Erholung.
+              {free > 0 ? ` ${free === 1 ? 'Ein Training' : `${free} Trainings`} wählt die App jede Woche neu: Sie füllt damit, was dann noch fehlt.` : ''}
+              {short.length > 0 ? ' Mehr Termine oder mehr Zeit je Termin schließen die Lücken.' : ''} Andere Sportarten zählen nicht als Sätze, ihre Belastung berücksichtigt die App bei der Erholung.
             </p>
           </div>
         </section>
@@ -274,9 +418,9 @@ function Editor({ initial, templates, exercises, targets, settings }: { initial:
           </p>
         )}
         <button type="button" onClick={() => void save()} disabled={!dirty || saving || !!clash} className="taste-akzent min-h-14 w-full text-base">
-          Standardplan speichern
+          {onSaved ? 'Plan speichern und weiter' : 'Standardplan speichern'}
         </button>
-        <p className="text-xs text-gedimmt">
+        <p className={`text-xs text-gedimmt ${onSaved ? 'hidden' : ''}`}>
           Gilt ab heute für diese und die nächste Woche und für alle Wochen danach. Vergangene Tage und eingetragene Trainings bleiben. Einzelne Termine, die du in diesen beiden Wochen von Hand geändert hast, werden dabei ersetzt.
         </p>
       </section>

@@ -465,3 +465,17 @@ Rückmeldung aus dem Test: Der Standardplan war fest eingebaut, man konnte nur W
 - Stretching kann jetzt ein fester Termin sein; erledigt ist er durch eine Dehn-Runde am selben Tag.
 - Grenze: zwei Einträge derselben Art am selben Tag lassen sich nicht speichern, weil die App „erledigt" je Tag und Art erkennt.
 
+## 11j. Standardplan in zwei Schritten mit Vorschlag (14.12.2026, gebaut)
+
+Rückmeldung: Den Plan zu entwerfen war zu umständlich, die Vorschläge der App kamen nicht zur Geltung.
+
+- **Schritt 1, „Wann kannst du was?":** Leiste Mo–So, ein Tipp nimmt einen Tag dazu. Je Eintrag nur noch: Training (Gym oder Home) oder andere Sportart, Uhrzeit, verfügbare Zeit. Kein Workout an dieser Stelle.
+- **Schritt 2, „Workouts":** „Workouts vorschlagen lassen" belegt alle Trainingstermine auf einmal (`engine/standardPlan.ts`, rechnet mit dem Wochenplaner über zwei gleiche Wochen ohne Vorgeschichte und nimmt die zweite; andere Sportarten zählen für die Erholung). Je Termin steht das Workout mit dem, was es an Sätzen bringt; über die Auswahl darunter lässt es sich ändern oder auf „Die App wählt jede Woche neu" stellen.
+- Darunter die Wochenbilanz: „Alle Wochenziele sind erreicht" oder welche Gruppen unter Ziel bleiben.
+- Zur Auswahl je Termin stehen nur Workouts für den Ort des Termins.
+
+## 11k. Nichts mehr auf feste Wochentage zugeschnitten (14.12.2026, gebaut)
+
+- Die Calisthenics-Einstellung „Statt der Home-Workouts (Di und Do abends)" ist entfernt. Wo die Workouts einer Sportart stehen, bestimmt allein der Standardplan; im Profil führt eine Taste dorthin. Wer die alte Einstellung gespeichert und noch keinen eigenen Plan hat, behält ihr Verhalten, bis er einen Plan speichert.
+- Die Einrichtung hat einen fünften Schritt „Deine Woche": derselbe Zwei-Schritte-Editor wie unter Plan, er beginnt leer. Wer ihn überspringt, startet mit der Beispielwoche (Mo, Mi, Fr Gym; Di, Do zu Hause) und bekommt das im letzten Schritt gesagt.
+

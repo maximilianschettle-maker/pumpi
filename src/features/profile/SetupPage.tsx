@@ -4,11 +4,13 @@ import { useNavigate } from 'react-router-dom'
 import { saveBodyWeight } from '../../db/bodyWeight.ts'
 import { useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
+import { StandardPlanSetup } from '../plan/StandardPlanPage.tsx'
 import { GearSection, SportsSection } from './sections.tsx'
 
-const STEPS = ['Über dich', 'Sportarten', 'Equipment', 'Fertig'] as const
+const STEPS = ['Über dich', 'Sportarten', 'Equipment', 'Deine Woche', 'Fertig'] as const
+const LAST = STEPS.length - 1
 
-/** Einrichtung beim ersten Start: vier kurze Schritte, jeder lässt sich überspringen und später im Profil ändern. */
+/** Einrichtung beim ersten Start: fünf kurze Schritte, jeder lässt sich überspringen und später im Profil ändern. */
 export default function SetupPage() {
   const navigate = useNavigate()
   const profile = useProfile()
@@ -38,7 +40,7 @@ export default function SetupPage() {
       <div>
         <div className="flex items-center justify-between gap-3">
           <h1 className="bg-anlauf bg-clip-text text-2xl font-bold text-transparent">Pumpi</h1>
-          {step < 3 && (
+          {step < LAST && (
             <button type="button" className="min-h-11 px-2 text-sm text-gedimmt" onClick={() => void finish('/')}>
               Überspringen
             </button>
@@ -57,7 +59,7 @@ export default function SetupPage() {
             <div>
               <h2 className="text-xl font-bold">Willkommen</h2>
               <p className="mt-1 text-sm text-gedimmt">
-                Pumpi plant dein Training nach dem, was du machst und was dir fehlt. Vier kurze Schritte, alles lässt sich später im Profil ändern.
+                Pumpi plant dein Training nach dem, was du machst und was dir fehlt. Fünf kurze Schritte, alles lässt sich später ändern.
               </p>
             </div>
             <label className="block">
@@ -93,8 +95,17 @@ export default function SetupPage() {
         {step === 3 && (
           <>
             <div>
+              <h2 className="text-xl font-bold">Wie sieht deine Woche aus?</h2>
+              <p className="mt-1 text-sm text-gedimmt">Sag, an welchen Tagen du was machen kannst. Die App schlägt dann die passenden Workouts vor.</p>
+            </div>
+            <StandardPlanSetup onSaved={() => setStep(LAST)} />
+          </>
+        )}
+        {step === LAST && (
+          <>
+            <div>
               <h2 className="text-xl font-bold">{settings.name ? `Fertig, ${settings.name}` : 'Fertig'}</h2>
-              <p className="mt-1 text-sm text-gedimmt">Zwei Dinge lohnen sich noch, müssen aber nicht jetzt sein:</p>
+              <p className="mt-1 text-sm text-gedimmt">Das lohnt sich noch, muss aber nicht jetzt sein:</p>
             </div>
             <div className="karte divide-y divide-rand text-sm">
               <div className="p-4">
@@ -102,8 +113,10 @@ export default function SetupPage() {
                 <p className="mt-0.5 text-gedimmt">Muskelaufbau, Kraft, Kraftausdauer oder Erhalt. Ohne Angabe gilt überall Muskelaufbau.</p>
               </div>
               <div className="p-4">
-                <div className="font-semibold">Deine Trainingstage</div>
-                <p className="mt-0.5 text-gedimmt">Unter „Woche" stellst du ein, wann du wo trainierst und wann feste Kurse sind. Voreingestellt: Mo, Mi, Fr Gym, Di, Do zu Hause.</p>
+                <div className="font-semibold">Deine Woche</div>
+                <p className="mt-0.5 text-gedimmt">
+                  {settings.standardCustom ? 'Dein Plan ist gespeichert. Ändern kannst du ihn jederzeit unter Plan.' : 'Du hast noch keinen eigenen Plan. Bis dahin gilt eine Beispielwoche mit fünf Trainings; unter Plan stellst du deine eigene zusammen.'}
+                </p>
               </div>
             </div>
           </>
@@ -111,7 +124,7 @@ export default function SetupPage() {
       </div>
 
       <div className="space-y-2 pb-2">
-        {step === 3 ? (
+        {step === LAST ? (
           <>
             <button type="button" className="taste-akzent w-full" onClick={() => void finish('/')}>
               Los geht's
@@ -120,22 +133,22 @@ export default function SetupPage() {
               <button type="button" className="taste" onClick={() => void finish('/ziele')}>
                 Ziele wählen
               </button>
-              <button type="button" className="taste" onClick={() => void finish('/woche')}>
-                Trainingstage
+              <button type="button" className="taste" onClick={() => void finish('/standardplan')}>
+                Plan ändern
               </button>
             </div>
           </>
         ) : (
           <button
             type="button"
-            className="taste-akzent w-full"
+            className={step === 3 ? 'taste w-full' : 'taste-akzent w-full'}
             onClick={() => {
               if (step === 0) void leaveFirst()
               else if (step === 2 && !settings.homeGear) void db.settings.update('main', { homeGear: [] }).then(() => setStep(3))
               else setStep(step + 1)
             }}
           >
-            Weiter
+            {step === 3 ? 'Ohne eigenen Plan weiter' : 'Weiter'}
           </button>
         )}
         {step > 0 && (
