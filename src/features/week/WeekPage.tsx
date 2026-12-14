@@ -1,9 +1,9 @@
 import { aiCall, useAiCall, useAiStatus } from '../../ai/client.ts'
 import { ExplainAnswer } from '../../ai/contract.ts'
 import { explainFacts } from '../../ai/facts.ts'
-import { Check, ChevronRight, Pin, Plus, X } from 'lucide-react'
+import { CalendarRange, Check, ChevronRight, Pin, Plus, X } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { logActivity } from '../../db/activity.ts'
 import { useExerciseMap, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
@@ -391,7 +391,12 @@ export default function WeekPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Woche</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold">Woche</h1>
+          <Link to="/kalender" className="taste min-h-11">
+            <CalendarRange size={18} aria-hidden /> Kalender
+          </Link>
+        </div>
         <div className="mt-3 flex rounded-xl bg-hoch p-1" role="group" aria-label="Woche wählen">
           {(
             [

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Minus, Sparkles, Trash2, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useExerciseMap, useProfile, useTargets } from '../../db/hooks.ts'
 import { STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
 import { db } from '../../db/schema.ts'
@@ -35,6 +35,8 @@ function setText(l: SetLog, seconds: boolean): string {
 /** Ansicht eines beendeten oder abgebrochenen Trainings. */
 export default function SessionSummary({ session }: { session: Session }) {
   const navigate = useNavigate()
+  // aus dem Kalender geöffnet: der Rückweg führt dorthin
+  const back = (useLocation().state as { back?: string } | null)?.back
   const exercises = useExerciseMap()
   const logs = useLiveQuery(() => db.setLogs.where('sessionId').equals(session.id).toArray(), [session.id])
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -74,8 +76,8 @@ export default function SessionSummary({ session }: { session: Session }) {
   return (
     <div className="space-y-5">
       <div>
-        <Link to="/" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
-          <ArrowLeft size={18} aria-hidden /> Start
+        <Link to={back ?? '/'} className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
+          <ArrowLeft size={18} aria-hidden /> {back ? 'Kalender' : 'Start'}
         </Link>
         <h1 className="text-2xl font-bold">{session.templateName ?? 'Freies Workout'}</h1>
         <p className="mt-1 text-sm text-gedimmt">{date}</p>
@@ -209,7 +211,7 @@ export default function SessionSummary({ session }: { session: Session }) {
               className="taste-gefahr"
               onClick={async () => {
                 await deleteSession(db, session.id)
-                navigate('/', { replace: true })
+                navigate(back ?? '/', { replace: true })
               }}
             >
               Löschen

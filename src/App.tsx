@@ -4,6 +4,7 @@ import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { db } from './db/schema.ts'
 import { syncProfileContent } from './db/profile.ts'
 import { ensureSeeded } from './db/seed.ts'
+import CalendarPage from './features/calendar/CalendarPage.tsx'
 import SkillsPage from './features/skills/SkillsPage.tsx'
 import ExercisesPage from './features/exercises/ExercisesPage.tsx'
 import StartPage from './features/home/StartPage.tsx'
@@ -66,6 +67,7 @@ export default function App() {
           <Route path="/start" element={<PreviewPage />} />
           <Route path="/training/:id" element={<SessionPage />} />
           <Route path="/woche" element={<WeekPage />} />
+          <Route path="/kalender" element={<CalendarPage />} />
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/vorlage/:id" element={<TemplatePage />} />
           <Route path="/workout-neu" element={<NewWorkoutPage />} />
@@ -88,7 +90,7 @@ export default function App() {
             end={to === '/'}
             className={({ isActive }) =>
               `flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${
-                isActive || (to === '/plan' && inPlan) ? 'text-akzent' : 'text-gedimmt'
+                isActive || (to === '/plan' && inPlan) || (to === '/woche' && pathname === '/kalender') ? 'text-akzent' : 'text-gedimmt'
               }`
             }
           >

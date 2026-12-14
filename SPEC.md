@@ -392,3 +392,14 @@ Stand 10.12.2026: Kraftsport, Calisthenics, Pole Dance, Tanzen und Stretching si
 - **Ziel „Einheiten pro Woche" (gebaut 10.12.2026):** je Einheiten-Sportart im Profil einstellbar (`ProfileEntry.sessionsPerWeek`, Standard 1), gezählt über die letzten 7 Tage (`activityCount`), Fortschritt auf der Startseite.
 - **Warnung Training vor dem Kurs (gebaut 10.12.2026):** Liegt ein Training am selben Tag vor einem festen Kurs und trifft mit mindestens 2 Sätzen einen Hauptmuskel der Sportart (Pole: Lat, Unterarme, Core; Tanzen: Waden), steht das als Hinweis in der Woche (`courseClashes` in `src/engine/planner.ts`). Der Planer ändert die Belegung deshalb nicht von selbst. Training nach dem Kurs meldet wie bisher die Erholungsprüfung.
 - **Noch offen:** eigene Routinen und Haltezeiten, Dehn-Termine im Wochenplan, Ziele je Region; Pole-Figuren (auch als Skills); weitere Skills (Planche, Muscle-up).
+
+## 11c. Kalender (14.12.2026, gebaut)
+
+Monatsübersicht unter `/kalender`, erreichbar über die Taste „Kalender" in der Wochenansicht (kein eigener Tab).
+
+- Raster Montag bis Sonntag, Monate vor und zurück ohne Grenze, „Zu heute".
+- Punkte je Tag: Gym, Home, Einheit (Pole, Tanzen), Dehnen, dazu offene, verpasste und abgesagte Termine.
+- Tag antippen: Trainings mit Uhrzeit, Dauer, Sätzen, Muskelgruppen und Übungen; Tippen öffnet das Training samt Resümee, der Rückweg führt in den Kalender.
+- Offene Termine zeigen das Workout aus dem Wochenplaner und führen in die Wochenansicht.
+- Monat im Überblick: Einheiten, Trainingstage, Zeit, längste Serie am Stück, Häufigkeit je Workout, verpasste und abgesagte Termine.
+- Logik in `src/engine/calendar.ts`, Seite in `src/features/calendar/CalendarPage.tsx`. Auswahl steht in der Adresse (`?tag=`, `?monat=`).
