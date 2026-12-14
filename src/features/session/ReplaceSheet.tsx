@@ -30,8 +30,10 @@ export default function ReplaceSheet({ original, all, location, excludeIds, onPi
   // die Muskeln der ersetzten Übung stehen vorn
   const muscles = useMemo(() => {
     const own = original ? [...original.primaryMuscles, ...original.secondaryMuscles] : []
-    return [...own, ...MUSCLE_IDS.filter((m) => !own.includes(m))]
-  }, [original])
+    // nur Muskeln, für die es überhaupt Übungen gibt (Hüftbeuger kommen bisher nur in Sportprofilen vor)
+    const used = new Set(all.flatMap((e) => [...e.primaryMuscles, ...e.secondaryMuscles]))
+    return [...own, ...MUSCLE_IDS.filter((m) => !own.includes(m) && used.has(m))]
+  }, [original, all])
 
   const list = useMemo<Row[]>(() => {
     const needle = text.trim().toLowerCase()

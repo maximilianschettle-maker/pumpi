@@ -17,6 +17,7 @@ export const MUSCLE_IDS = [
   'waden',
   'unterer_ruecken',
   'core',
+  'hueftbeuger',
 ] as const
 export type MuscleId = (typeof MUSCLE_IDS)[number]
 
@@ -28,6 +29,33 @@ export type Daypart = 'morning' | 'evening'
 
 /** Sportarten-Module. Weitere (Stretching, Pole Dance, Tanzen) sind in SPEC.md Abschnitt 12 beschrieben. */
 export type SportId = 'kraft' | 'calisthenics' | 'pole' | 'tanzen' | 'stretching'
+
+/** Intensitätsstufen einer Einheit; je Stufe hat die Sportart einen MET-Wert. */
+export const INTENSITIES = ['leicht', 'mittel', 'intensiv', 'sehr_intensiv'] as const
+export type Intensity = (typeof INTENSITIES)[number]
+
+/** Trainingsaspekte, die eine Sportart neben den Muskeln anspricht. */
+export const DIMENSION_IDS = ['kraft', 'kraftausdauer', 'griffkraft', 'koordination', 'beweglichkeit', 'gleichgewicht', 'ausdauer', 'explosivkraft'] as const
+export type DimensionId = (typeof DIMENSION_IDS)[number]
+
+/**
+ * Sportprofil einer Einheiten-Sportart: alles Schätzwerte, zentral hinterlegt (src/sports/activities.ts)
+ * und je Gerät überschreibbar (Settings.sportProfiles).
+ */
+export interface SportLoadProfile {
+  category: string
+  /** MET je Intensitätsstufe, für die Kalorien */
+  met: Record<Intensity, number>
+  defaultIntensity: Intensity
+  /** Belastungsfaktor 0–1 je Muskel für eine Stunde bei Standardintensität */
+  muscles: Partial<Record<MuscleId, number>>
+  /** Gewichtung 0–1 je Trainingsaspekt */
+  dimensions: Partial<Record<DimensionId, number>>
+  /** geschätzter Regenerationsbedarf in Stunden: von (mäßig beansprucht) bis (voll beansprucht) */
+  recoveryHours: [number, number]
+}
+
+export type SportProfileOverride = Partial<Omit<SportLoadProfile, 'met'>> & { met?: Partial<Record<Intensity, number>> }
 
 export interface ProfileEntry {
   sport: SportId
@@ -138,8 +166,12 @@ export interface Session {
   backfilled?: boolean
   /** gesetzt bei Einheiten (Pole Dance, Tanzen); fehlt bei Krafttraining */
   sport?: SportId
-  /** Einheit ohne Sätze: Dauer in Minuten und Anstrengung 1–5 (fehlt beim Stretching) */
-  activity?: { minutes: number; effort?: number }
+  /**
+   * Einheit ohne Sätze. `intensity` bestimmt Kalorien und Belastung (fehlt bei alten Einträgen: aus `effort` abgeleitet),
+   * `effort` ist die gefühlte Anstrengung 1–5, `strained` die besonders beanspruchten Muskeln,
+   * `weightKg` das Körpergewicht beim Eintragen (für die Kalorien).
+   */
+  activity?: { minutes: number; effort?: number; intensity?: Intensity; strained?: MuscleId[]; weightKg?: number }
   /** Stretching: gehaltene Sekunden je Position */
   stretch?: { positionId: string; seconds: number }[]
 }
@@ -254,6 +286,10 @@ export interface Settings {
   profileReviewed?: boolean
   /** Equipment zu Hause (IDs aus engine/gear.ts); fehlt: noch nicht gefragt, alle Übungen stehen zur Wahl */
   homeGear?: string[]
+  /** eigene Werte für Sportprofile (MET, Muskel-Faktoren, Aspekte, Regeneration); fehlt: Standardwerte */
+  sportProfiles?: Partial<Record<SportId, SportProfileOverride>>
+  /** gemeldeter Muskelkater: diese Muskeln plant die App eine Zeit lang nicht hart ein */
+  soreness?: { muscles: MuscleId[]; at: string }
   /** aktuelle Stufe je Skill (Index in der Leiter); fehlt: erste Stufe bzw. die aus den Vorlagen */
   skillStages?: Record<string, number>
   /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */

@@ -20,6 +20,7 @@ import { checkTemplate, moveExercise, toggleSuperset } from '../../engine/editor
 import { estimateMinutes } from '../../engine/duration.ts'
 import { blockedMuscles, lastLoads, type Blocked } from '../../engine/recovery.ts'
 import { GOALS, repMismatches } from '../../engine/goals.ts'
+import { sportBlocks } from '../../engine/sportLoad.ts'
 import { groupBySuperset } from '../../engine/superset.ts'
 import { dayKey, formatDayTime, windowStart } from '../../engine/time.ts'
 import { loggedVolume, templateVolume } from '../../engine/volume.ts'
@@ -73,10 +74,11 @@ export default function TemplatePage() {
   const blocked = useMemo(() => {
     if (!template || !exercises || !history || !settings) return []
     const loads = lastLoads(history.logs, exercises, now)
+    const blocks = sportBlocks(history.sessions, settings)
     const byMuscle = new Map<string, Blocked>()
     for (const te of template.exercises) {
       const ex = exercises.get(te.exerciseId)
-      if (ex) for (const b of blockedMuscles(ex, loads, settings, now)) byMuscle.set(b.muscle, b)
+      if (ex) for (const b of blockedMuscles(ex, loads, settings, now, blocks)) byMuscle.set(b.muscle, b)
     }
     return [...byMuscle.values()]
   }, [template, exercises, history, settings, now])

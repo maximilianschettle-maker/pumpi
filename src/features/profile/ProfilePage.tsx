@@ -88,6 +88,9 @@ export default function ProfilePage() {
                       onChange={(v) => save(profile.map((p) => (p.sport === m.id ? { ...p, sessionsPerWeek: Math.min(14, Math.max(1, Math.round(v))) } : p)))}
                     />
                   </div>
+                  <Link to={`/sportprofil/${m.id}`} className="taste w-full">
+                    Kalorien- und Belastungswerte ansehen und anpassen
+                  </Link>
                 </div>
               )}
               {entry && m.options && active.has('kraft') && m.id !== 'kraft' && (

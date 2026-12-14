@@ -11,6 +11,7 @@ import { estimateMinutes } from '../../engine/duration.ts'
 import { FOCUS, draftWorkout, suggestMuscles, type FocusId } from '../../engine/editor.ts'
 import { MUSCLE_ORDER } from '../../engine/generate.ts'
 import { blockedMuscles, lastLoads } from '../../engine/recovery.ts'
+import { sportBlocks } from '../../engine/sportLoad.ts'
 import { windowStart } from '../../engine/time.ts'
 import { loggedVolume } from '../../engine/volume.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
@@ -43,7 +44,7 @@ export default function NewWorkoutPage() {
     const volume = loggedVolume(history.logs, exercises, targets, windowStart(now), now)
     const loads = lastLoads(history.logs, exercises, now)
     const blocked = new Set<MuscleId>()
-    for (const ex of exercises.values()) for (const b of blockedMuscles(ex, loads, settings, now)) blocked.add(b.muscle)
+    for (const ex of exercises.values()) for (const b of blockedMuscles(ex, loads, settings, now, sportBlocks(history.sessions, settings))) blocked.add(b.muscle)
     return suggestMuscles(targets, volume.groups, blocked)
   }, [exercises, targets, settings, history, now])
 
@@ -51,7 +52,7 @@ export default function NewWorkoutPage() {
     if (!exercises || !selectable || !targets || !settings || !history) return
     const volume = loggedVolume(history.logs, exercises, targets, windowStart(now), now)
     const loads = lastLoads(history.logs, exercises, now)
-    const blocked = selectable.flatMap((ex) => blockedMuscles(ex, loads, settings, now))
+    const blocked = selectable.flatMap((ex) => blockedMuscles(ex, loads, settings, now, sportBlocks(history.sessions, settings)))
     void aiDraft.run(async () => checkWorkout(await aiCall('/api/workout', WorkoutAnswer, workoutRequest(wish, selectable, targets, volume, blocked)), selectable))
   }
 

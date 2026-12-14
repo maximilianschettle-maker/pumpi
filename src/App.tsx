@@ -2,7 +2,9 @@ import { CalendarDays, ChartLine, ClipboardList, Database, Dumbbell, Home } from
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { db } from './db/schema.ts'
+import { removeLegacyActivityLogs } from './db/activity.ts'
 import { syncProfileContent } from './db/profile.ts'
+import SportProfilePage from './features/profile/SportProfilePage.tsx'
 import { ensureSeeded, syncSeedExercises } from './db/seed.ts'
 import CalendarPage from './features/calendar/CalendarPage.tsx'
 import SkillsPage from './features/skills/SkillsPage.tsx'
@@ -43,6 +45,7 @@ export default function App() {
     ensureSeeded(db)
       .then(() => syncSeedExercises(db))
       .then(() => syncProfileContent(db))
+      .then(() => removeLegacyActivityLogs(db))
       .then(() => {
         setState('bereit')
         // Bittet den Browser, die Daten nicht von sich aus zu löschen.
@@ -70,6 +73,7 @@ export default function App() {
           <Route path="/training/:id" element={<SessionPage />} />
           <Route path="/woche" element={<WeekPage />} />
           <Route path="/kalender" element={<CalendarPage />} />
+          <Route path="/sportprofil/:sport" element={<SportProfilePage />} />
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/vorlage/:id" element={<TemplatePage />} />
           <Route path="/workout-neu" element={<NewWorkoutPage />} />

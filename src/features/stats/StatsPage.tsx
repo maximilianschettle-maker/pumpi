@@ -15,6 +15,8 @@ import { addDays, windowStart } from '../../engine/time.ts'
 import { ampel, type Ampel } from '../../engine/volume.ts'
 import LineChart from '../../ui/LineChart.tsx'
 import MuscleMap from '../../ui/MuscleMap.tsx'
+import SportLoad from '../../ui/SportLoad.tsx'
+import { sportTotals } from '../../engine/sportLoad.ts'
 import { DAYPART_LABEL, LOCATION_LABEL, SKIP_REASON_LABEL, WEEKDAY_SHORT, formatSets } from '../../ui/labels.ts'
 
 const CELL: Record<Ampel, string> = { gruen: 'bg-gruen/20 text-gruen', gelb: 'bg-gelb/20 text-gelb', rot: 'bg-rot/15 text-rot' }
@@ -75,6 +77,11 @@ export default function StatsPage() {
   const running = new Set(data.sessions.filter((s) => s.status === 'running').map((s) => s.id))
   const logs = data.logs.filter((l) => !running.has(l.sessionId))
   const load = averageMuscleLoad(logs, exercises, periodStart, now)
+  // Sport-Belastung im selben Zeitraum, wie die Sätze auf eine Woche gemittelt
+  const sportWeeks = Math.max(1, (now.getTime() - periodStart.getTime()) / (7 * 24 * 3_600_000))
+  const sport = sportTotals(done, settings, periodStart, now, weights[weights.length - 1]?.kg)
+  const sportLoad = Object.fromEntries(Object.entries(sport.muscles).map(([m, v]) => [m, v / sportWeeks]))
+  const sportDims = Object.fromEntries(Object.entries(sport.dimensions).map(([d, v]) => [d, v / sportWeeks]))
 
   const weeks = weeklyVolume(logs, exercises, targets, now, 6)
   const adh = adherence(data.slots.filter((s) => !s.sport), data.sessions.filter((s) => !s.activity), now)
@@ -190,7 +197,7 @@ export default function StatsPage() {
           </div>
         </div>
         <div className="karte p-4">
-          <MuscleMap muscles={load} targets={targets} />
+          <MuscleMap muscles={load} targets={targets} sport={sportLoad} />
           <p className="mt-3 text-xs text-gedimmt">
             {period === 'week'
               ? 'Sätze der letzten 7 Tage.'
@@ -198,6 +205,20 @@ export default function StatsPage() {
           </p>
         </div>
       </section>
+
+      {sport.count > 0 && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Belastung durch Sport</h2>
+          <div className="karte space-y-3 p-4">
+            <p className="text-sm tabular-nums">
+              {sport.count} {sport.count === 1 ? 'Einheit' : 'Einheiten'}, {sport.minutes} Min.
+              {sport.kcalActive > 0 ? `, ca. ${sport.kcalActive} kcal aktiv (${sport.kcalTotal} gesamt)` : ''} seit {dateShort(periodStart).replace(/\.$/, '')}.
+            </p>
+            <SportLoad muscles={sportLoad} dimensions={sportDims} />
+            {period !== 'week' && <p className="text-xs text-gedimmt">Die Balken zeigen den Schnitt pro Woche.</p>}
+          </div>
+        </section>
+      )}
 
       <section className="space-y-3">
         <h2 className="ueberschrift">Volumen pro Woche</h2>

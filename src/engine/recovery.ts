@@ -45,11 +45,22 @@ export interface Blocked {
   readyAt: Date
 }
 
+/** Erholungszeit aus einer anderen Quelle als Kraft-Sätzen: Sport-Einheit (Pole, Tanzen) oder gemeldeter Muskelkater. */
+export interface MuscleBlock {
+  muscle: MuscleId
+  from: Date
+  until: Date
+  /** woher: Name der Sportart oder „Muskelkater" */
+  cause: string
+}
+
 /** Hauptmuskeln der Übung, die zum Zeitpunkt `at` noch nicht erholt sind. */
-export function blockedMuscles(exercise: Exercise, loads: Map<MuscleId, Date>, settings: RecoverySettings, at: Date): Blocked[] {
+export function blockedMuscles(exercise: Exercise, loads: Map<MuscleId, Date>, settings: RecoverySettings, at: Date, blocks: MuscleBlock[] = []): Blocked[] {
   const blocked: Blocked[] = []
   for (const muscle of exercise.primaryMuscles) {
-    const ready = readyAt(muscle, loads, settings)
+    let ready = readyAt(muscle, loads, settings)
+    // Sport und Muskelkater: gilt nur, wenn die Belastung vor dem Zeitpunkt liegt (kommende Kurse sperren nichts davor)
+    for (const b of blocks) if (b.muscle === muscle && b.from <= at && (!ready || b.until > ready)) ready = b.until
     if (ready && ready > at) blocked.push({ muscle, readyAt: ready })
   }
   return blocked

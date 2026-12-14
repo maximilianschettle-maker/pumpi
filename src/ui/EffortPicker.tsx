@@ -18,7 +18,7 @@ export default function EffortPicker({ value, onChange }: { value: number; onCha
           </button>
         ))}
       </div>
-      <div className="mt-1 text-center text-xs text-gedimmt">Anstrengung: {EFFORT_LABEL[value]}</div>
+      <div className="mt-1 text-center text-xs text-gedimmt">Anstrengung: {EFFORT_LABEL[value] || 'nicht angegeben'}</div>
     </div>
   )
 }

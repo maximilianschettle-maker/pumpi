@@ -417,3 +417,19 @@ Monatsübersicht unter `/kalender`, erreichbar über die Taste „Kalender" in d
 - Abfrage im Profil (Abschnitt „Equipment zu Hause"), Hinweis-Karte auf der Startseite, solange nichts angegeben ist: Klimmzugstange, Liegestützgriffe/Parallettes, Widerstandsbänder, Kurzhanteln, Ab-Wheel. Gespeichert in `settings.homeGear`.
 - Ohne Angabe bleibt alles wie bisher. Mit Angabe fallen zu Hause Übungen weg, für die etwas fehlt (Vorschläge, Ersetzen, erzeugte Workouts); bestehende Vorlagen werden nicht verändert. Mit Kurzhanteln kommen zehn Gym-Übungen für zu Hause dazu. Logik in `src/engine/gear.ts`.
 - 9 neue Übungen: an Griffen (Pike Push-ups, Pike Push-ups mit erhöhten Füßen, tiefe Liegestütze, Tuck-Sit) und mit Band (Seitheben, Face Pulls, Pull-Aparts, Curls, Trizepsdrücken). Neues Equipment „Band".
+
+## 11f. Sportprofile: Kalorien, Muskelbelastung, Erholung (Anforderungen vom 14.12.2026, gebaut)
+
+Ersetzt für Einheiten-Sportarten (Pole Dance, Tanzen) die frühere Rechnung mit Satz-Äquivalenten aus Abschnitt 12.
+
+- **Sportprofil** je Sportart, als Daten in `src/sports/activities.ts`: Kategorie, MET je Intensität (leicht, mittel, intensiv, sehr intensiv), Standardintensität, Belastungsfaktor 0–1 je Muskel, Gewichtung 0–1 je Trainingsaspekt (Kraft, Kraftausdauer, Griffkraft, Koordination, Beweglichkeit, Gleichgewicht, Herz-Kreislauf, Explosivkraft), Regenerationsbedarf von–bis in Stunden. Pole Dance: Werte aus den Anforderungen (4,6 MET mittel nach Nicholas et al. 2019, Rest geschätzt). Tanzen: eigene grobe Schätzung. Alles Modellparameter, keine Messwerte.
+- **Anpassbar ohne Programmänderung:** Profil → Sportart → „Kalorien- und Belastungswerte ansehen und anpassen" (`/sportprofil/:sport`), gespeichert in `Settings.sportProfiles`, zurücksetzbar. Die Rechen-Konstanten stehen in `SPORT_MODEL` (`src/engine/sportLoad.ts`).
+- **Eintragen:** Sportart, Dauer, Intensität. Freiwillig: gefühlte Anstrengung 1–5 und besonders beanspruchte Muskeln. Funktioniert ohne Uhr oder Tracker.
+- **Kalorien:** gesamt = MET × 3,5 × kg ÷ 200 × Min., aktiv = dasselbe mit MET − 1. Das Körpergewicht kommt aus Stats → Körpergewicht und wird beim Eintragen an der Einheit festgehalten. Eine Kalorienbilanz führt die App nicht; angezeigt werden aktive und gesamte Kalorien je Einheit und als Summe.
+- **Belastungsindex je Muskel:** Faktor × Stunden × (MET der Intensität ÷ MET der Standardintensität) × Anstrengung (±10 % je Stufe um 3). Besonders beanspruchte Muskeln zählen wie Faktor 1.
+- **Getrennt vom Krafttraining:** Einheiten erzeugen keine Sätze mehr und zählen nicht in die Satz-Ziele (der Index ist kein Maß für den Muskelaufbau-Reiz). Alte Satz-Äquivalente (`aktiv-*`) werden beim Start entfernt, die Einheiten bleiben. Anzeige: eigene Karte „Belastung durch Sport" (Start, Stats, Einheit); die Körper-Heatmap färbt Kraft-Sätze und Sport zusammen, weist beides beim Antippen getrennt aus.
+- **Erholung:** Ab Index 0,5 gilt ein Muskel als stark beansprucht: Erholung von der unteren Grenze (Index 0,5) bis zur oberen (Index 1 und mehr), bei Pole 24–48 Std. In dieser Zeit stufen Empfehlung, Wochenplaner und zusammengestellte Workouts Übungen für diese Muskeln herunter (`MuscleBlock` in `src/engine/recovery.ts`). Kommende feste Kurse zählen mit Standardintensität voraus.
+- **Muskelkater:** auf der Startseite meldbar; die gewählten Muskeln gelten 24 Std. als nicht erholt (`Settings.soreness`).
+- **Neuer Muskel Hüftbeuger** (`hueftbeuger`): bisher nur in Sportprofilen, der Heatmap und einer Dehnposition, noch an keiner Kraftübung.
+- **Weitere Sportarten** (Klettern, Schwimmen, Wandern, Yoga): je ein Profil plus Modul-Eintrag, keine Logik nötig. Noch nicht angelegt.
+- **Offen:** Kalorienbilanz, allgemeine Ermüdung über den Muskelkater hinaus, Hüftbeuger an Kraftübungen (Beinheben), Prüfung der Tanzen-Werte.

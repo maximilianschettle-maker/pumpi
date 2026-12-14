@@ -2,13 +2,15 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Minus, Sparkles, Trash2, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useExerciseMap, useProfile, useTargets } from '../../db/hooks.ts'
+import { useExerciseMap, useProfile, useSettings, useTargets } from '../../db/hooks.ts'
+import { INTENSITY_LABEL, activityBlocks, activityLoad, sportProfile } from '../../engine/sportLoad.ts'
+import SportLoad from '../../ui/SportLoad.tsx'
 import { STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
 import { db } from '../../db/schema.ts'
 import { deleteSession } from '../../db/sessions.ts'
 import { formatKg } from '../../engine/progression.ts'
 import { reviewHeadline, reviewSession, tonnage, type Trend } from '../../engine/review.ts'
-import { windowStart } from '../../engine/time.ts'
+import { formatDayTime, windowStart } from '../../engine/time.ts'
 import { loggedVolume } from '../../engine/volume.ts'
 import { sessionMinutes } from '../../engine/sessionStats.ts'
 import { heldSeconds, minutesText } from '../../engine/stretch.ts'
@@ -42,6 +44,8 @@ export default function SessionSummary({ session }: { session: Session }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const stretching = useProfile()?.some((p) => p.sport === 'stretching')
   const targets = useTargets()
+  const settings = useSettings()
+  const bodyWeight = useLiveQuery(async () => (await db.bodyWeights.orderBy('date').last()) ?? null, [])
   const strength = !session.activity && !session.stretch
   // Vergleichsdaten fürs Resümee: alle Sätze derselben Übungen, die 7 Tage vor dem Ende und das letzte Mal mit derselben Vorlage
   const context = useLiveQuery(async () => {
@@ -67,7 +71,11 @@ export default function SessionSummary({ session }: { session: Session }) {
     [context, exercises, targets],
   )
 
-  if (!exercises || !logs) return null
+  if (!exercises || !logs || bodyWeight === undefined) return null
+  const profile = session.activity ? sportProfile(session.sport, settings) : undefined
+  const activity = profile ? activityLoad(session.activity!, profile, bodyWeight?.kg) : undefined
+  const recovery = profile ? activityBlocks(new Date(session.startedAt), session.activity!, profile, '') : []
+  const longest = recovery.length ? recovery.reduce((a, b) => (b.until > a.until ? b : a)) : undefined
   const trendOf = new Map(review?.exercises.map((e) => [e.exerciseId, e]))
 
   const skipped = new Set(session.skippedExerciseIds ?? [])
@@ -87,7 +95,10 @@ export default function SessionSummary({ session }: { session: Session }) {
           {session.stretch ? (
             <span className="chip">{minutesText(heldSeconds(session.stretch))} Min. gehalten</span>
           ) : session.activity ? (
-            <span className="chip">Anstrengung {session.activity.effort} von 5</span>
+            <>
+              {activity && <span className="chip">Intensität {INTENSITY_LABEL[activity.intensity]}</span>}
+              {session.activity.effort ? <span className="chip">Anstrengung {session.activity.effort} von 5</span> : null}
+            </>
           ) : (
             <span className="chip">{setsLabel(logs.length)}</span>
           )}
@@ -160,11 +171,33 @@ export default function SessionSummary({ session }: { session: Session }) {
           Passend dazu dehnen (ca. 6 Min.)
         </Link>
       )}
-      {session.activity && !session.stretch && (
-        <p className="karte p-4 text-sm text-gedimmt">
-          Als Belastung gezählt: {logs.length} Satz-Äquivalente für {exercises.get(logs[0]?.exerciseId)?.primaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')}{' '}
-          (Schätzwert aus Dauer und Anstrengung). Sie fließen in Erholung, Heatmap und Wochenplan ein.
-        </p>
+      {activity && profile && (
+        <>
+          <div className="karte grid grid-cols-2 gap-3 p-4 text-center">
+            <div>
+              <div className="text-xl font-bold tabular-nums">{activity.kcal ? activity.kcal.active : '–'}</div>
+              <div className="text-xs text-gedimmt">kcal aktiv</div>
+            </div>
+            <div>
+              <div className="text-xl font-bold tabular-nums">{activity.kcal ? activity.kcal.total : '–'}</div>
+              <div className="text-xs text-gedimmt">kcal gesamt</div>
+            </div>
+            <p className="col-span-2 text-left text-xs text-gedimmt">
+              {activity.kcal
+                ? `${activity.met.toString().replace('.', ',')} MET × 3,5 × ${formatKg(activity.weightKg!)} kg ÷ 200 × ${session.activity!.minutes} Min. Aktiv heißt: ohne den Ruheumsatz, den du ohnehin verbrauchst.`
+                : 'Für die Kalorien fehlt dein Körpergewicht. Trag es unter Stats → Körpergewicht ein, dann rechnet die App es hier nach.'}
+            </p>
+          </div>
+          <div className="karte space-y-3 p-4">
+            <SportLoad muscles={activity.muscles} dimensions={activity.dimensions} full={1} />
+            {session.activity!.strained?.length ? (
+              <p className="text-xs text-gedimmt">Besonders beansprucht: {session.activity!.strained.map((m) => MUSCLE_SHORT[m]).join(', ')}.</p>
+            ) : null}
+            <p className="text-xs text-gedimmt">
+              Erholung eingeplant: {recovery.length > 0 ? `für ${recovery.length} ${recovery.length === 1 ? 'Muskel' : 'Muskeln'} (Index ab 0,5), am längsten ${MUSCLE_SHORT[longest!.muscle]} bis ${formatDayTime(longest!.until)}` : 'keine, die Belastung war dafür zu gering'}. So lange stuft die App Training für den jeweiligen Muskel herunter.
+            </p>
+          </div>
+        </>
       )}
       <ul className={`karte divide-y divide-rand ${session.activity ? 'hidden' : ''}`}>
         {session.plannedExercises.map((p) => {

@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react'
 import { useExerciseMap, useHistory, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { ensureWeek } from '../../db/week.ts'
-import { activityLogs } from '../../engine/activity.ts'
+import { activityBlocks, mainMuscles, sportBlocks, sportProfile } from '../../engine/sportLoad.ts'
 import { MODULE_BY_ID } from '../../sports/index.ts'
 import { planSlots, slotStatus, type Assignment, type Plan, type SlotStatus } from '../../engine/planner.ts'
 import { addDays, dayKey, weekStartOf } from '../../engine/time.ts'
@@ -55,14 +55,12 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
       })
       .sort((a, b) => a.start.getTime() - b.start.getTime())
     // Kommende Kurse (Pole, Tanzen) zählen schon mit, damit der Planer ihre Belastung berücksichtigt
-    const upcoming = rows.flatMap((r) => {
-      const activity = r.slot.sport && r.status === 'open' ? MODULE_BY_ID.get(r.slot.sport)?.activity : undefined
-      return activity ? activityLogs(`geplant-${r.slot.id}`, activity.exerciseId, r.start, r.slot.maxMinutes, 3, activity.setsPerHour) : []
+    const open = rows.flatMap((r) => {
+      const profile = r.slot.sport && r.status === 'open' ? sportProfile(r.slot.sport, settings) : undefined
+      return profile ? [{ row: r, profile, name: MODULE_BY_ID.get(r.slot.sport!)!.name }] : []
     })
-    const courses = rows.flatMap((r) => {
-      const module = r.slot.sport && r.status === 'open' ? MODULE_BY_ID.get(r.slot.sport) : undefined
-      return module?.activity ? [{ start: r.start, name: module.name, exerciseId: module.activity.exerciseId }] : []
-    })
+    const upcoming = open.flatMap(({ row, profile, name }) => activityBlocks(row.start, { minutes: row.slot.maxMinutes }, profile, name))
+    const courses = open.map(({ row, profile, name }) => ({ start: row.start, name, muscles: mainMuscles(profile) }))
     const strength = sessions.filter((s) => !s.activity)
     const plan = planSlots({
       now,
@@ -79,7 +77,8 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
       templates,
       targets,
       settings,
-      logs: upcoming.length ? history.logs.concat(upcoming) : history.logs,
+      logs: history.logs,
+      blocks: sportBlocks(sessions, settings).concat(upcoming),
       sessions: strength,
     })
     const byId = new Map(plan.assignments.map((a) => [a.slot.id, a]))

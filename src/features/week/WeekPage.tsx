@@ -7,7 +7,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { logActivity } from '../../db/activity.ts'
 import { useExerciseMap, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
-import EffortPicker from '../../ui/EffortPicker.tsx'
+import ActivityForm from '../../ui/ActivityForm.tsx'
+import { INTENSITY_LABEL, intensityOf, sportProfile } from '../../engine/sportLoad.ts'
 import { deloadActive } from '../../engine/block.ts'
 import { db } from '../../db/schema.ts'
 import { backfillSession } from '../../db/sessions.ts'
@@ -113,7 +114,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
 function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; weekStart: Date; onClose: () => void; onPreview: () => void }) {
   const { slot, assignment, status } = row
   const [form, setForm] = useState<FormState>({ sport: slot.sport ?? '', weekday: isoWeekday(row.start), time: timeOf(row.start), location: slot.location, minutes: slot.maxMinutes })
-  const [effort, setEffort] = useState(3)
+  const settings = useSettings()
   const module = slot.sport ? MODULE_BY_ID.get(slot.sport) : undefined
   const [confirmDelete, setConfirmDelete] = useState(false)
   const changed = form.weekday !== isoWeekday(row.start) || form.time !== timeOf(row.start) || form.location !== slot.location || form.minutes !== slot.maxMinutes || form.sport !== (slot.sport ?? '')
@@ -212,21 +213,20 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
 
       {module && status === 'done' && (
         <p className="text-sm text-gruen">
-          {module.name} eingetragen{row.session?.activity ? `: ${row.session.activity.minutes} Min., Anstrengung ${row.session.activity.effort} von 5` : ''}.
+          {module.name} eingetragen{row.session?.activity ? `: ${row.session.activity.minutes} Min., Intensität ${INTENSITY_LABEL[intensityOf(row.session.activity, sportProfile(module.id, settings)!)]}` : ''}.
         </p>
       )}
       {module && status === 'open' && !canLog && <p className="text-sm text-gedimmt">Fester Termin. Am Tag selbst kannst du ihn hier als gemacht eintragen.</p>}
       {canLog && (
         <section className="space-y-2">
           <h3 className="ueberschrift">{module.name} eintragen</h3>
-          <EffortPicker value={effort} onChange={setEffort} />
-          <button
-            type="button"
-            className="taste-akzent w-full"
-            onClick={() => void logActivity(db, module.id, { start: row.start, minutes: slot.maxMinutes, effort, slotId: slot.id }).then(onClose)}
-          >
-            {slot.maxMinutes} Min. als gemacht eintragen
-          </button>
+          <ActivityForm
+            module={module}
+            minutes={slot.maxMinutes}
+            day={dayKey(row.start)}
+            submitLabel="Als gemacht eintragen"
+            onSubmit={(v) => logActivity(db, module.id, { start: row.start, minutes: v.minutes, intensity: v.intensity, effort: v.effort, strained: v.strained, slotId: slot.id }).then(onClose)}
+          />
         </section>
       )}
 

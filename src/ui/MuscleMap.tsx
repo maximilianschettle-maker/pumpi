@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { heatColor, referenceSets } from '../engine/heat.ts'
+import { SPORT_MODEL } from '../engine/sportLoad.ts'
 import { MUSCLE_SHORT } from '../seed/exercises.ts'
 import type { MuscleId, VolumeTarget } from '../types.ts'
 import { formatSets } from './labels.ts'
@@ -22,6 +23,7 @@ const FRONT: Shape[] = [
   { muscle: 'core', d: 'M102,122 C108,124 114,124 119,122 C121,150 120,180 115,204 L102,214 Z' },
   { muscle: 'adduktoren', d: 'M103,230 L109,226 C110,250 113,276 116,298 C109,280 105,256 103,230 Z' },
   { muscle: 'quads', d: 'M112,224 C122,214 139,216 144,230 C147,258 144,288 139,304 C132,311 124,310 119,303 C115,280 112,252 112,224 Z' },
+  { muscle: 'hueftbeuger', d: 'M121,198 C128,200 136,204 142,212 C135,212 126,214 117,221 C119,213 120,205 121,198 Z' },
   { muscle: 'waden', d: 'M121,332 C128,326 138,328 141,338 C142,358 140,378 136,394 C131,396 127,394 125,390 C122,372 120,352 121,332 Z' },
 ]
 
@@ -44,10 +46,13 @@ interface Props {
   /** Sätze je Muskel im Zeitraum */
   muscles: Partial<Record<MuscleId, number>>
   targets: VolumeTarget[]
+  /** Belastungsindex je Muskel aus Sport-Einheiten im selben Zeitraum; färbt mit, wird aber getrennt ausgewiesen */
+  sport?: Partial<Record<MuscleId, number>>
 }
 
 /** Körper von vorn und hinten als Umriss; jeder Muskel ist nach seinem Anteil am Wochenziel eingefärbt. */
-export default function MuscleMap({ muscles, targets }: Props) {
+export default function MuscleMap({ muscles, targets, sport }: Props) {
+  const sportIndex = (m: MuscleId) => sport?.[m] ?? 0
   const [picked, setPicked] = useState<MuscleId | null>(null)
 
   const figure = (shapes: Shape[], label: string): ReactNode => (
@@ -56,7 +61,7 @@ export default function MuscleMap({ muscles, targets }: Props) {
         <g key={transform ?? 'r'} transform={transform}>
           {shapes.map((s) => {
             const sets = muscles[s.muscle] ?? 0
-            const color = heatColor(sets / referenceSets(s.muscle, targets))
+            const color = heatColor(sets / referenceSets(s.muscle, targets) + sportIndex(s.muscle) / SPORT_MODEL.fullWeek)
             const active = picked === s.muscle
             return (
               <path
@@ -99,6 +104,7 @@ export default function MuscleMap({ muscles, targets }: Props) {
           <>
             <span className="font-semibold">{MUSCLE_SHORT[picked]}:</span> {formatSets(sets)} {sets === 1 ? 'Satz' : 'Sätze'}, Wochenziel{' '}
             {referenceSets(picked, targets)}
+            {sportIndex(picked) > 0 && <span className="text-gedimmt"> · Sport-Belastung {formatSets(sportIndex(picked))}</span>}
           </>
         ) : (
           <span className="text-gedimmt">Muskel antippen für Details</span>
@@ -109,6 +115,9 @@ export default function MuscleMap({ muscles, targets }: Props) {
         <span className="h-2 flex-1 rounded-full" style={{ background: 'linear-gradient(90deg, #2F8CF0, #8C6FE0 40%, #F0894E 80%, #F6CB85)' }} />
         <span>Ziel erreicht</span>
       </div>
+      {sport && Object.keys(sport).length > 0 && (
+        <p className="mt-2 text-[11px] text-gedimmt">Die Farbe zeigt Kraft-Sätze und Sport-Belastung zusammen. Die Sätze-Zahl und die Ziele zählen nur Krafttraining.</p>
+      )}
     </div>
   )
 }

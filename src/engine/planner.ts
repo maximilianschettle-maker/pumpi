@@ -1,4 +1,5 @@
 import { MUSCLE_SHORT } from '../seed/exercises.ts'
+import type { MuscleBlock } from './recovery.ts'
 import type { Exercise, Location, MuscleId, Session, SetLog, Settings, SkipEvent, VolumeTarget, WorkoutTemplate } from '../types.ts'
 import { fitToMinutes } from './duration.ts'
 import { scoreCandidate, type PlanState, type Scored } from './score.ts'
@@ -32,11 +33,11 @@ export interface PlanSlot {
   open: boolean
 }
 
-/** Fester Termin einer Einheiten-Sportart (Kurs) mit der Belastungs-Übung des Moduls. */
+/** Fester Termin einer Einheiten-Sportart (Kurs) mit den Hauptmuskeln der Sportart. */
 export interface Course {
   start: Date
   name: string
-  exerciseId: string
+  muscles: MuscleId[]
 }
 
 export interface PlanInput {
@@ -44,6 +45,8 @@ export interface PlanInput {
   slots: PlanSlot[]
   /** kommende Kurse: der Planer warnt, wenn ein Training am selben Tag davor dieselben Muskeln belastet */
   courses?: Course[]
+  /** Erholungszeiten aus Sport-Einheiten (auch kommenden Kursen) und Muskelkater */
+  blocks?: MuscleBlock[]
   exercises: Map<string, Exercise>
   templates: WorkoutTemplate[]
   targets: VolumeTarget[]
@@ -128,7 +131,7 @@ export function planSlots(input: PlanInput): Plan {
   const allLogs = (node: Node) => (node.synthetic.length ? input.logs.concat(node.synthetic) : input.logs)
 
   function expand(node: Node, slot: PlanSlot, at: Date): Step[] {
-    const state = stateFromHistory({ now: at, logs: allLogs(node), exercises, targets, settings })
+    const state = stateFromHistory({ now: at, logs: allLogs(node), exercises, targets, settings, blocks: input.blocks })
     const base = { slot, at, state, ranked: [] as Scored[], pinned: false }
     const day = dayKey(slot.start)
     if (trainedDays.has(day) || node.steps.some((s) => s.chosen && dayKey(s.slot.start) === day)) {
@@ -300,7 +303,7 @@ function weekWarnings(key: string, assignments: Assignment[], volume: VolumeCoun
     if (a.note) warnings.push(`${formatDayTime(a.slot.start)}: ${a.note}`)
     if (a.option && a.option.blocked.length > 0) {
       const muscles = [...new Set(a.option.blocked.map((b) => MUSCLE_SHORT[b.muscle]))].join(', ')
-      warnings.push(`${formatDayTime(a.slot.start)}: ${muscles} noch nicht erholt vom Training davor.`)
+      warnings.push(`${formatDayTime(a.slot.start)}: ${muscles} noch nicht erholt von der Belastung davor.`)
     }
     if (a.option) warnings.push(...courseClashes(a.slot, a.option.template, input))
   }
@@ -327,12 +330,10 @@ function courseClashes(slot: PlanSlot, template: WorkoutTemplate, input: PlanInp
   const out: string[] = []
   for (const c of input.courses ?? []) {
     if (dayKey(c.start) !== dayKey(slot.start) || c.start <= slot.start) continue
-    const load = input.exercises.get(c.exerciseId)
-    if (!load) continue
     const sets = new Map<MuscleId, number>()
     for (const te of template.exercises) {
       for (const m of input.exercises.get(te.exerciseId)?.primaryMuscles ?? []) {
-        if (load.primaryMuscles.includes(m)) sets.set(m, (sets.get(m) ?? 0) + te.sets)
+        if (c.muscles.includes(m)) sets.set(m, (sets.get(m) ?? 0) + te.sets)
       }
     }
     const muscles = [...sets].filter(([, n]) => n >= CLASH_SETS).map(([m]) => MUSCLE_SHORT[m])

@@ -1,7 +1,7 @@
 import type { Exercise, Location, MuscleId, Session, SetLog, Settings, SkipEvent, VolumeTarget, WorkoutTemplate } from '../types.ts'
 import { fitToMinutes } from './duration.ts'
 import { generateWorkout } from './generate.ts'
-import { lastLoads } from './recovery.ts'
+import { lastLoads, type MuscleBlock } from './recovery.ts'
 import { scoreCandidate, type Candidate, type PlanState, type ScoreContext, type Scored } from './score.ts'
 import { HOUR_MS, addDays, dayKey, formatDayTime, windowStart } from './time.ts'
 import { ampel, loggedVolume, type VolumeCount } from './volume.ts'
@@ -23,6 +23,8 @@ export interface SuggestInput {
   /** beendete und abgebrochene Trainings, nicht das laufende */
   sessions: Pick<Session, 'startedAt' | 'templateId'>[]
   skips: Pick<SkipEvent, 'date'>[]
+  /** Erholungszeiten aus Sport-Einheiten und Muskelkater (engine/sportLoad.ts) */
+  blocks?: MuscleBlock[]
 }
 
 export interface Option extends Scored {
@@ -77,11 +79,12 @@ function fmt(n: number): string {
 
 /** Stand aus der Historie: Volumen im Fenster und letzte Belastung je Muskel. */
 export function stateFromHistory(
-  input: Pick<SuggestInput, 'now' | 'logs' | 'exercises' | 'targets' | 'settings'>,
+  input: Pick<SuggestInput, 'now' | 'logs' | 'exercises' | 'targets' | 'settings' | 'blocks'>,
 ): PlanState {
   return {
     volume: loggedVolume(input.logs, input.exercises, input.targets, windowStart(input.now), input.now),
     loads: lastLoads(input.logs, input.exercises, input.now),
+    blocks: input.blocks,
     targets: input.targets,
     settings: input.settings,
     exercises: input.exercises,

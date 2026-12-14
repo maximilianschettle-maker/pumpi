@@ -1,4 +1,4 @@
-import type { Exercise, SportId, WorkoutTemplate } from '../types.ts'
+import type { Exercise, SportId, SportLoadProfile, WorkoutTemplate } from '../types.ts'
 import type { Skill } from './skills.ts'
 import { POLE, TANZEN } from './activities.ts'
 import { CALISTHENICS } from './calisthenics.ts'
@@ -15,8 +15,8 @@ export interface SportModule {
   kind?: 'activity' | 'mobility'
   summary: string
   detail?: string
-  /** nur Einheiten: Belastungs-Übung, Satz-Äquivalente je Stunde bei mittlerer Anstrengung, übliche Dauer */
-  activity?: { exerciseId: string; setsPerHour: number; defaultMinutes: number }
+  /** nur Einheiten: übliche Dauer und das Sportprofil (MET, Muskel-Faktoren, Aspekte, Regeneration) */
+  activity?: { defaultMinutes: number; load: SportLoadProfile }
   /** kommen beim Aktivieren in die Datenbank */
   exercises: Exercise[]
   templates: WorkoutTemplate[]

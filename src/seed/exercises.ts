@@ -48,6 +48,7 @@ export const MUSCLE_SHORT: Record<MuscleId, string> = {
   waden: 'Waden',
   unterer_ruecken: 'Unterer Rücken',
   core: 'Core',
+  hueftbeuger: 'Hüftbeuger',
 }
 
 export const SEED_EXERCISES: Exercise[] = parsed.exercises.map(({ isCore, ...rest }) => ({

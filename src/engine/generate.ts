@@ -44,7 +44,7 @@ export function generateWorkout(
 
   const profile = profileOf(state.settings)
   const pool = withGear([...state.exercises.values()], state.settings.homeGear).filter(
-    (ex) => exerciseActive(ex, profile) && ex.locations.includes(ctx.location) && blockedMuscles(ex, state.loads, state.settings, ctx.at).length === 0,
+    (ex) => exerciseActive(ex, profile) && ex.locations.includes(ctx.location) && blockedMuscles(ex, state.loads, state.settings, ctx.at, state.blocks).length === 0,
   )
   const picked: Exercise[] = []
   let minutes = 0

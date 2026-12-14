@@ -1,6 +1,6 @@
 import type { Exercise, Location, MuscleId, Settings, VolumeTarget, WorkoutTemplate } from '../types.ts'
 import { estimateMinutes } from './duration.ts'
-import { LEG_MUSCLES, blockedMuscles, type Blocked } from './recovery.ts'
+import { LEG_MUSCLES, blockedMuscles, type Blocked, type MuscleBlock } from './recovery.ts'
 import { daypartOf, isoWeekday } from './time.ts'
 import { deficit, groupWeight, type VolumeCount } from './volume.ts'
 
@@ -33,6 +33,8 @@ export interface PlanState {
   volume: VolumeCount
   /** letzte harte Belastung je Muskel */
   loads: Map<MuscleId, Date>
+  /** Erholungszeiten aus Sport-Einheiten und Muskelkater */
+  blocks?: MuscleBlock[]
   targets: VolumeTarget[]
   settings: Pick<Settings, 'legRecoveryHours' | 'upperRecoveryHours' | 'durationFactor' | 'profile' | 'homeGear'>
   exercises: Map<string, Exercise>
@@ -97,7 +99,7 @@ export function scoreCandidate(candidate: Candidate, state: PlanState, ctx: Scor
     const ex = state.exercises.get(te.exerciseId)
     if (!ex) continue
     if (ex.isStaple) staples++
-    const blocked = blockedMuscles(ex, state.loads, state.settings, ctx.at)
+    const blocked = blockedMuscles(ex, state.loads, state.settings, ctx.at, state.blocks)
     for (const b of blocked) blockedByMuscle.set(b.muscle, b)
     if (blocked.length > 0) blockedSets += te.sets
     for (const t of state.targets) {

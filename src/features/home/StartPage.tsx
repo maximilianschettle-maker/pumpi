@@ -2,15 +2,17 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Lightbulb } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { logActivity } from '../../db/activity.ts'
+import { logActivity, setSoreness } from '../../db/activity.ts'
+import { INTENSITY_LABEL, activeSoreness, intensityOf, sportBlocks, sportProfile, sportTotals } from '../../engine/sportLoad.ts'
+import { MUSCLE_SHORT } from '../../seed/exercises.ts'
+import ActivityForm from '../../ui/ActivityForm.tsx'
+import SportLoad from '../../ui/SportLoad.tsx'
 import { DEFAULT_SESSIONS_PER_WEEK, activityCount } from '../../engine/activity.ts'
 import { useExerciseMap, useHistory, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
 import { heldSeconds, minutesText, stretchSummary } from '../../engine/stretch.ts'
 import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
 import { activeSkills, currentStage, stageReady } from '../../sports/skills.ts'
-import EffortPicker from '../../ui/EffortPicker.tsx'
-import Stepper from '../../ui/Stepper.tsx'
 import { db } from '../../db/schema.ts'
 import { setDeload, skipToday, startFreeSession, unskipToday } from '../../db/sessions.ts'
 import { acceptTip, dismissTip, ensureTip } from '../../db/tips.ts'
@@ -18,7 +20,7 @@ import { countsForBlock, deloadActive } from '../../engine/block.ts'
 import { backupDue, sessionMinutes } from '../../engine/sessionStats.ts'
 import { blockProgress, suggest, type Option } from '../../engine/suggest.ts'
 import { addDays, dayKey } from '../../engine/time.ts'
-import type { Location } from '../../types.ts'
+import { MUSCLE_IDS, type Location, type MuscleId, type Session, type Settings } from '../../types.ts'
 import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL as REASON_LABEL, formatSets, setsLabel } from '../../ui/labels.ts'
 import MuscleMap from '../../ui/MuscleMap.tsx'
 import VolumeBars from '../../ui/VolumeBars.tsx'
@@ -26,6 +28,11 @@ import type { PreviewState } from '../session/PreviewPage.tsx'
 import { useWeekPlan } from '../week/useWeekPlan.ts'
 
 const MINUTE_CHOICES = [15, 20, 30, 40, 60]
+
+function activityText(s: Session, settings: Settings): string {
+  const profile = sportProfile(s.sport, settings)
+  return profile && s.activity ? `Intensität ${INTENSITY_LABEL[intensityOf(s.activity, profile)]}` : 'Einheit'
+}
 
 
 const CHOICE_KEY = 'pumpi.start'
@@ -105,7 +112,10 @@ export default function StartPage() {
   const profile = useProfile()
   const activities = (profile ?? []).map((p) => MODULE_BY_ID.get(p.sport)).filter((m): m is SportModule => !!m?.activity)
   // Einheit, die gerade eingetragen wird
-  const [unit, setUnit] = useState<{ module: SportModule; minutes: number; effort: number; day: string } | null>(null)
+  const [unit, setUnit] = useState<SportModule | null>(null)
+  const bodyWeight = useLiveQuery(async () => (await db.bodyWeights.orderBy('date').last()) ?? null, [])
+  // Muskelkater melden: undefined = zu, sonst die gerade gewählten Muskeln
+  const [soreDraft, setSoreDraft] = useState<MuscleId[] | undefined>()
   const [volumeView, setVolumeView] = useState<'body' | 'bars'>(() => (localStorage.getItem('pumpi.volumen') === 'bars' ? 'bars' : 'body'))
   const [forceTrain, setForceTrain] = useState(false)
 
@@ -130,10 +140,15 @@ export default function StartPage() {
       // Einheiten wie Pole oder Tanzen sind kein Workout: sie sperren den Tag nicht
       sessions: history.sessions.filter((s) => !s.activity),
       skips: history.skips,
+      blocks: sportBlocks(history.sessions, settings),
     })
   }, [now, choice, exercises, templates, targets, settings, history])
 
-  if (!exercises || !templates || !targets || !settings || !history || !suggestion || !setCounts || !week) return null
+  if (!exercises || !templates || !targets || !settings || !history || !suggestion || !setCounts || !week || bodyWeight === undefined) return null
+
+  // Sport-Einheiten der letzten 7 Tage: getrennt von den Kraft-Sätzen
+  const sport = sportTotals(history.sessions, settings, addDays(now, -7), now, bodyWeight?.kg)
+  const sore = activeSoreness(settings, now)
 
   // Passt die Wahl zum heutigen Termin, steht dessen Workout aus dem Wochenplan vorn: Start und Woche sagen dasselbe.
   const planned =
@@ -454,40 +469,34 @@ export default function StartPage() {
               )
             })}
           </div>
+          {sport.count > 0 && (
+            <p className="text-xs text-gedimmt tabular-nums">
+              Letzte 7 Tage: {sport.minutes} Min.
+              {sport.kcalActive > 0 ? `, ca. ${sport.kcalActive} kcal aktiv (${sport.kcalTotal} gesamt)` : ''}
+              {sport.withoutWeight > 0 ? '. Für die Kalorien fehlt das Körpergewicht (Stats → Körpergewicht).' : '.'}
+            </p>
+          )}
           {unit ? (
             <div className="karte space-y-3 border-akzent p-4">
-              <div className="font-semibold">{unit.module.name}</div>
-              <div>
-                <div className="mb-1 text-xs text-gedimmt">Dauer in Minuten</div>
-                <div className="flex">
-                  <Stepper value={unit.minutes} step={15} label="Dauer in Minuten" onChange={(v) => setUnit({ ...unit, minutes: Math.max(5, Math.round(v)) })} />
-                </div>
-              </div>
-              <EffortPicker value={unit.effort} onChange={(effort) => setUnit({ ...unit, effort })} />
-              <input type="date" aria-label="Tag der Einheit" className="feld" max={today} value={unit.day} onChange={(e) => setUnit({ ...unit, day: e.target.value || unit.day })} />
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  className="taste-akzent"
-                  disabled={unit.day > today}
-                  onClick={async () => {
-                    // heute: gerade zu Ende gegangen; an früheren Tagen: abends
-                    const start = unit.day === today ? new Date(now.getTime() - unit.minutes * 60_000) : new Date(`${unit.day}T19:00:00`)
-                    await logActivity(db, unit.module.id, { start, minutes: unit.minutes, effort: unit.effort })
-                    setUnit(null)
-                  }}
-                >
-                  Eintragen
-                </button>
-                <button type="button" className="taste" onClick={() => setUnit(null)}>
-                  Abbrechen
-                </button>
-              </div>
+              <div className="font-semibold">{unit.name}</div>
+              <ActivityForm
+                module={unit}
+                minutes={unit.activity!.defaultMinutes}
+                day={today}
+                maxDay={today}
+                onCancel={() => setUnit(null)}
+                onSubmit={async (v) => {
+                  // heute: gerade zu Ende gegangen; an früheren Tagen: abends
+                  const start = v.day === today ? new Date(now.getTime() - v.minutes * 60_000) : new Date(`${v.day}T19:00:00`)
+                  await logActivity(db, unit.id, { start, minutes: v.minutes, intensity: v.intensity, effort: v.effort, strained: v.strained })
+                  setUnit(null)
+                }}
+              />
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
               {activities.map((m) => (
-                <button key={m.id} type="button" className="taste" onClick={() => setUnit({ module: m, minutes: m.activity!.defaultMinutes, effort: 3, day: today })}>
+                <button key={m.id} type="button" className="taste" onClick={() => setUnit(m)}>
                   {m.name} eintragen
                 </button>
               ))}
@@ -523,11 +532,71 @@ export default function StartPage() {
         </div>
         <div className="karte p-4">
           {volumeView === 'body' ? (
-            <MuscleMap muscles={suggestion.volume.muscles} targets={targets} />
+            <MuscleMap muscles={suggestion.volume.muscles} targets={targets} sport={sport.muscles} />
           ) : (
             <VolumeBars targets={targets} groups={suggestion.volume.groups} />
           )}
           {deload && <p className="mt-4 text-xs text-gedimmt">Deload-Woche: Diese Sätze zählen nicht mit, rote Balken sind jetzt in Ordnung.</p>}
+        </div>
+      </section>
+
+      {sport.count > 0 && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Belastung durch Sport, letzte 7 Tage</h2>
+          <div className="karte p-4">
+            <SportLoad muscles={sport.muscles} dimensions={sport.dimensions} />
+          </div>
+        </section>
+      )}
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">Muskelkater</h2>
+        <div className="karte space-y-3 p-4">
+          {soreDraft ? (
+            <>
+              <p className="text-xs text-gedimmt">Wo? Diese Muskeln plant die App in den nächsten 24 Stunden nicht hart ein.</p>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Muskeln mit Muskelkater">
+                {MUSCLE_IDS.map((m) => {
+                  const on = soreDraft.includes(m)
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setSoreDraft(on ? soreDraft.filter((x) => x !== m) : [...soreDraft, m])}
+                      className={`min-h-9 rounded-full border px-3 text-xs ${on ? 'border-akzent bg-akzent/15 text-akzent' : 'border-rand text-gedimmt'}`}
+                    >
+                      {MUSCLE_SHORT[m]}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className="taste-akzent" onClick={() => void setSoreness(db, soreDraft).then(() => setSoreDraft(undefined))}>
+                  Speichern
+                </button>
+                <button type="button" className="taste" onClick={() => setSoreDraft(undefined)}>
+                  Abbrechen
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-sm">
+                {sore.length > 0 ? `Gemeldet: ${sore.map((m) => MUSCLE_SHORT[m]).join(', ')}. Empfehlung und Wochenplan nehmen darauf Rücksicht.` : 'Hast du Muskelkater? Dann plant die App die Muskeln heute nicht hart ein.'}
+              </p>
+              <div className={sore.length > 0 ? 'grid grid-cols-2 gap-2' : ''}>
+                <button type="button" className="taste w-full" onClick={() => setSoreDraft(sore)}>
+                  {sore.length > 0 ? 'Ändern' : 'Muskelkater melden'}
+                </button>
+                {sore.length > 0 && (
+                  <button type="button" className="taste" onClick={() => void setSoreness(db, [])}>
+                    Ist weg
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </section>
 
@@ -545,7 +614,7 @@ export default function StartPage() {
                     <div className="mt-0.5 text-xs text-gedimmt">
                       {new Date(s.startedAt).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
                       {s.stretch ? minutesText(heldSeconds(s.stretch)) : sessionMinutes(s)} Min. ·{' '}
-                      {s.stretch ? (s.stretch.length === 1 ? '1 Position' : `${s.stretch.length} Positionen`) : s.activity ? `Anstrengung ${s.activity.effort} von 5` : setsLabel(setCounts.get(s.id) ?? 0)}
+                      {s.stretch ? (s.stretch.length === 1 ? '1 Position' : `${s.stretch.length} Positionen`) : s.activity ? activityText(s, settings) : setsLabel(setCounts.get(s.id) ?? 0)}
                       {s.status === 'aborted' && ' · abgebrochen'}
                     </div>
                   </div>

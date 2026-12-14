@@ -2,7 +2,7 @@ import type { StretchPosition, StretchRoutine } from '../engine/stretch.ts'
 import type { SportModule } from './index.ts'
 
 export const STRETCH_POSITIONS: StretchPosition[] = [
-  { id: 'hueftbeuger', name: 'Hüftbeuger im Ausfallschritt', region: 'huefte', muscles: ['quads'], seconds: 45, sides: true, hint: 'Hinteres Knie am Boden, Becken nach vorn schieben, Oberkörper aufrecht. Gedehnt wird die Seite des hinteren Beins.' },
+  { id: 'hueftbeuger', name: 'Hüftbeuger im Ausfallschritt', region: 'huefte', muscles: ['hueftbeuger', 'quads'], seconds: 45, sides: true, hint: 'Hinteres Knie am Boden, Becken nach vorn schieben, Oberkörper aufrecht. Gedehnt wird die Seite des hinteren Beins.' },
   { id: 'taube', name: 'Taube', region: 'huefte', muscles: ['glutes'], seconds: 45, sides: true, hint: 'Vorderes Bein angewinkelt vor dir ablegen, hinteres Bein lang nach hinten. Oberkörper nach vorn sinken lassen.' },
   { id: 'liegende-vier', name: 'Liegende Vier', region: 'huefte', muscles: ['glutes'], seconds: 40, sides: true, hint: 'Auf dem Rücken: einen Knöchel auf das andere Knie legen und das untere Bein zu dir ziehen.' },
   { id: 'schmetterling', name: 'Schmetterling', region: 'huefte', muscles: ['adduktoren'], seconds: 60, sides: false, hint: 'Im Sitzen die Fußsohlen aneinander, Knie nach außen sinken lassen, Rücken lang.' },
