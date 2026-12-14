@@ -1,3 +1,4 @@
+import InfoButton from '../../ui/ExerciseInfo.tsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, Plus, Search, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -191,7 +192,8 @@ function ExerciseForm({ initial, id, onDone }: { initial: ExerciseInput; id?: st
 function ExerciseRow({ ex, open, onToggle, onEdit }: { ex: Exercise; open: boolean; onToggle: () => void; onEdit: () => void }) {
   return (
     <li className="karte">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left">
+      <div className="flex items-center">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-1 text-left">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 font-medium">
             <span className="truncate">{ex.name}</span>
@@ -205,6 +207,8 @@ function ExerciseRow({ ex, open, onToggle, onEdit }: { ex: Exercise; open: boole
         </div>
         <ChevronDown size={18} className={`shrink-0 text-gedimmt transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
       </button>
+      <InfoButton exercise={ex} className="mr-1" />
+      </div>
       {open && (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-rand px-4 py-3 text-sm">
           <dt className="text-gedimmt">Hauptmuskeln</dt>

@@ -403,3 +403,11 @@ Monatsübersicht unter `/kalender`, erreichbar über die Taste „Kalender" in d
 - Offene Termine zeigen das Workout aus dem Wochenplaner und führen in die Wochenansicht.
 - Monat im Überblick: Einheiten, Trainingstage, Zeit, längste Serie am Stück, Häufigkeit je Workout, verpasste und abgesagte Termine.
 - Logik in `src/engine/calendar.ts`, Seite in `src/features/calendar/CalendarPage.tsx`. Auswahl steht in der Adresse (`?tag=`, `?monat=`).
+
+## 11d. Übungs-Anleitungen, Muskelfilter, mehr Körpergewichts-Übungen (14.12.2026, gebaut)
+
+- Info-Knopf an jeder Übung (Training, Vorschau, Vorlage, Übungsliste, Ersetzen-Fenster): zwei bis drei Strichfigur-Skizzen, Ablauf in zwei bis drei Schritten, ein Hinweis „Achte auf".
+- Skizzen werden aus Haltungen gerechnet (`src/exerciseInfo/figure.ts`, `poses.ts`), Texte stehen in `src/exerciseInfo/info.ts`. Die Texte sind selbst geschrieben und nicht fachlich geprüft. Kontrollblatt aller Skizzen unter `/figuren` (nicht verlinkt).
+- Ersetzen-Fenster: Filter nach Muskelgruppe (Hauptmuskel zuerst, danach „arbeitet mit"); die Vorschläge ohne Filter greifen weiter (anderer Hauptmuskel, Nebenmuskel), damit es zu Hause immer Alternativen gibt.
+- 19 neue Körpergewichts-Übungen im Startbestand (u. a. Reverse Snow Angels, T- und W-Raises, Face Pulls mit Handtuch, Rudern unter dem Tisch breit und im Untergriff, Negative Klimmzüge, Hamstring Slides, Reverse Nordics, Cossack Squats, Copenhagen Plank), 5 neue im Calisthenics-Modul (Handstand-Liegestütze, Wall Walks, Planche Lean, Shrimp Squats, Dragon Flag negativ).
+- Neue Übungen des Startbestands werden beim Start in bestehende Datenbanken nachgezogen (`syncSeedExercises`), ohne Vorhandenes zu überschreiben.

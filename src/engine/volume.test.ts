@@ -13,9 +13,9 @@ const ex = (id: string) => {
 const target = (id: string) => SEED_TARGETS.find((t) => t.id === id)!
 
 describe('Seed', () => {
-  it('enthält 87 Übungen mit eindeutigen IDs', () => {
-    expect(SEED_EXERCISES).toHaveLength(87)
-    expect(new Set(SEED_EXERCISES.map((e) => e.id)).size).toBe(87)
+  it('enthält 106 Übungen mit eindeutigen IDs', () => {
+    expect(SEED_EXERCISES).toHaveLength(106)
+    expect(new Set(SEED_EXERCISES.map((e) => e.id)).size).toBe(106)
   })
 
   it('Vorlagen verweisen nur auf Übungen, die am Ort der Vorlage möglich sind', () => {

@@ -20,6 +20,20 @@ export async function ensureSeeded(db: PumpiDB): Promise<boolean> {
   )
 }
 
+/**
+ * Beim Start: Übungen nachziehen, die ein Update zum Startbestand hinzugefügt hat.
+ * Was es schon gibt (auch von dir geändert), bleibt unangetastet. Liefert die Zahl der neuen Übungen.
+ */
+export async function syncSeedExercises(db: PumpiDB): Promise<number> {
+  return db.transaction('rw', db.settings, db.exercises, async () => {
+    if (!(await db.settings.get('main'))) return 0
+    const have = new Set(await db.exercises.toCollection().primaryKeys())
+    const missing = SEED_EXERCISES.filter((e) => !have.has(e.id))
+    if (missing.length > 0) await db.exercises.bulkAdd(missing)
+    return missing.length
+  })
+}
+
 /** Löscht alles und spielt den Seed neu ein. */
 export async function resetToSeed(db: PumpiDB): Promise<void> {
   await db.transaction('rw', db.tables, async () => {

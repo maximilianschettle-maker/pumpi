@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { db } from './db/schema.ts'
 import { syncProfileContent } from './db/profile.ts'
-import { ensureSeeded } from './db/seed.ts'
+import { ensureSeeded, syncSeedExercises } from './db/seed.ts'
 import CalendarPage from './features/calendar/CalendarPage.tsx'
 import SkillsPage from './features/skills/SkillsPage.tsx'
+import FiguresPage from './features/exercises/FiguresPage.tsx'
 import ExercisesPage from './features/exercises/ExercisesPage.tsx'
 import StartPage from './features/home/StartPage.tsx'
 import GoalsPage from './features/goals/GoalsPage.tsx'
@@ -40,6 +41,7 @@ export default function App() {
 
   useEffect(() => {
     ensureSeeded(db)
+      .then(() => syncSeedExercises(db))
       .then(() => syncProfileContent(db))
       .then(() => {
         setState('bereit')
@@ -78,6 +80,7 @@ export default function App() {
           <Route path="/ziele" element={<GoalsPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/uebungen" element={<ExercisesPage />} />
+          <Route path="/figuren" element={<FiguresPage />} />
           <Route path="/daten" element={<DataPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -1746,6 +1746,394 @@
    "minutesPerSet": 1.5,
    "isCore": false,
    "unit": "reps"
+  },
+  {
+   "id": "reverse-snow-angels",
+   "name": "Reverse Snow Angels (bäuchlings)",
+   "primaryMuscles": [
+    "schulter_hinten",
+    "schulter_seite"
+   ],
+   "secondaryMuscles": [
+    "ruecken_oben"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "t-raises-baeuchlings",
+   "name": "T-Raises bäuchlings",
+   "primaryMuscles": [
+    "schulter_hinten"
+   ],
+   "secondaryMuscles": [
+    "ruecken_oben"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "w-raises-baeuchlings",
+   "name": "W-Raises bäuchlings",
+   "primaryMuscles": [
+    "schulter_hinten"
+   ],
+   "secondaryMuscles": [
+    "ruecken_oben"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "face-pulls-handtuch",
+   "name": "Face Pulls mit Handtuch an der Tür",
+   "primaryMuscles": [
+    "schulter_hinten"
+   ],
+   "secondaryMuscles": [
+    "ruecken_oben",
+    "bizeps"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "rudern-unter-dem-tisch-breit",
+   "name": "Rudern unter dem Tisch, breit",
+   "primaryMuscles": [
+    "ruecken_oben",
+    "schulter_hinten"
+   ],
+   "secondaryMuscles": [
+    "ruecken_lat",
+    "bizeps"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 2,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "rudern-unter-dem-tisch-untergriff",
+   "name": "Rudern unter dem Tisch, Untergriff",
+   "primaryMuscles": [
+    "ruecken_lat",
+    "bizeps"
+   ],
+   "secondaryMuscles": [
+    "ruecken_oben"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 2,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "klimmzuege-negativ",
+   "name": "Negative Klimmzüge",
+   "primaryMuscles": [
+    "ruecken_lat"
+   ],
+   "secondaryMuscles": [
+    "bizeps",
+    "ruecken_oben"
+   ],
+   "locations": [
+    "gym",
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 3,
+   "repMax": 6,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "scapula-klimmzuege",
+   "name": "Scapula-Klimmzüge",
+   "primaryMuscles": [
+    "ruecken_oben"
+   ],
+   "secondaryMuscles": [
+    "ruecken_lat"
+   ],
+   "locations": [
+    "gym",
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 8,
+   "repMax": 12,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "dead-hang",
+   "name": "Dead Hang (hängen)",
+   "primaryMuscles": [
+    "unterarme"
+   ],
+   "secondaryMuscles": [
+    "ruecken_lat"
+   ],
+   "locations": [
+    "gym",
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 20,
+   "repMax": 60,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "seconds"
+  },
+  {
+   "id": "trizeps-extensions-am-tisch",
+   "name": "Trizeps-Extensions am Tisch",
+   "primaryMuscles": [
+    "trizeps"
+   ],
+   "secondaryMuscles": [
+    "core"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "dive-bomber-liegestuetze",
+   "name": "Dive-Bomber-Liegestütze",
+   "primaryMuscles": [
+    "schulter_vorne",
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "trizeps"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 12,
+   "minutesPerSet": 2,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "hamstring-slides",
+   "name": "Hamstring Slides (Handtuch)",
+   "primaryMuscles": [
+    "hamstrings"
+   ],
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "reverse-nordics",
+   "name": "Reverse Nordics",
+   "primaryMuscles": [
+    "quads"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 6,
+   "repMax": 12,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "wandsitzen",
+   "name": "Wandsitzen",
+   "primaryMuscles": [
+    "quads"
+   ],
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 30,
+   "repMax": 90,
+   "minutesPerSet": 2,
+   "isCore": false,
+   "unit": "seconds"
+  },
+  {
+   "id": "cossack-squats",
+   "name": "Cossack Squats",
+   "primaryMuscles": [
+    "quads",
+    "adduktoren"
+   ],
+   "secondaryMuscles": [
+    "glutes"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 12,
+   "minutesPerSet": 2,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "copenhagen-plank",
+   "name": "Copenhagen Plank",
+   "primaryMuscles": [
+    "adduktoren"
+   ],
+   "secondaryMuscles": [
+    "core"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 15,
+   "repMax": 40,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "seconds"
+  },
+  {
+   "id": "seitstuetz",
+   "name": "Seitstütz",
+   "primaryMuscles": [
+    "core"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym",
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 20,
+   "repMax": 60,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "seconds"
+  },
+  {
+   "id": "beinheben-liegend",
+   "name": "Beinheben liegend",
+   "primaryMuscles": [
+    "core"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "gym",
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "reverse-hyperextensions-tisch",
+   "name": "Reverse Hyperextensions am Tisch",
+   "primaryMuscles": [
+    "unterer_ruecken",
+    "glutes"
+   ],
+   "secondaryMuscles": [
+    "hamstrings"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 15,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
   }
  ]
 }

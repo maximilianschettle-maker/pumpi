@@ -16,6 +16,7 @@ import type { Exercise, TemplateExercise, WorkoutTemplate } from '../../types.ts
 import { LOCATION_LABEL } from '../../ui/labels.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import VolumeBars from '../../ui/VolumeBars.tsx'
+import InfoButton from '../../ui/ExerciseInfo.tsx'
 import ReplaceSheet from './ReplaceSheet.tsx'
 
 /** Was die Vorschau braucht. Wird beim Navigieren als Router-State mitgegeben. */
@@ -136,8 +137,8 @@ function Preview({ initial }: { initial: PreviewState }) {
                 if (!ex) return null
                 if (!editing) {
                   return (
-                    <li key={te.exerciseId} className="flex items-start justify-between gap-3 px-4 py-3">
-                      <div className="min-w-0">
+                    <li key={te.exerciseId} className="flex items-start gap-3 py-3 pl-4 pr-1">
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 font-medium">
                           {ex.name}
                           {ex.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
@@ -147,7 +148,8 @@ function Preview({ initial }: { initial: PreviewState }) {
                           {ex.secondaryMuscles.length > 0 && ` · ${ex.secondaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')}`}
                         </div>
                       </div>
-                      <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{repText(te, ex)}</span>
+                      <span className="shrink-0 whitespace-nowrap pt-0.5 text-sm font-semibold tabular-nums">{repText(te, ex)}</span>
+                      <InfoButton exercise={ex} className="-my-2" />
                     </li>
                   )
                 }

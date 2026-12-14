@@ -27,6 +27,7 @@ import { setsLabel } from '../../ui/labels.ts'
 import { clearRestNotification } from '../../ui/notify.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import { useWakeLock } from '../../ui/useWakeLock.ts'
+import InfoButton from '../../ui/ExerciseInfo.tsx'
 import ReplaceSheet from './ReplaceSheet.tsx'
 import RestTimer from './RestTimer.tsx'
 import SessionSummary from './SessionSummary.tsx'
@@ -237,6 +238,7 @@ function RunningSession({ session }: { session: Session }) {
                         <p className="mt-1 text-xs text-gelb">{PLATEAU_TEXT}</p>
                       )}
                     </div>
+                    <InfoButton exercise={ex} className="-mr-2 -mt-1" />
                     <button
                       type="button"
                       aria-label={`Aktionen für ${ex.name}`}

@@ -28,6 +28,12 @@ const EXERCISES: Exercise[] = (
     { id: 'cali-pistol-gestuetzt', name: 'Pistol Squats mit Festhalten', primaryMuscles: ['quads', 'glutes'], secondaryMuscles: ['adduktoren'], type: 'compound', repMin: 5, repMax: 10, minutesPerSet: 2.5, isStaple: true, unit: 'reps' },
     { id: 'cali-pistol-box', name: 'Pistol Squats auf eine Box', primaryMuscles: ['quads', 'glutes'], secondaryMuscles: ['adduktoren'], type: 'compound', repMin: 5, repMax: 10, minutesPerSet: 2.5, isStaple: true, unit: 'reps' },
     { id: 'cali-hollow-hold', name: 'Hollow Body Hold', primaryMuscles: ['core'], secondaryMuscles: [], type: 'isolation', repMin: 20, repMax: 60, minutesPerSet: 1.5, isStaple: false, unit: 'seconds' },
+    // weitere Übungen als Alternativen
+    { id: 'cali-handstand-liegestuetze-wand', name: 'Handstand-Liegestütze an der Wand', primaryMuscles: ['schulter_vorne'], secondaryMuscles: ['trizeps', 'schulter_seite'], type: 'compound', repMin: 3, repMax: 8, minutesPerSet: 2.5, isStaple: false, unit: 'reps' },
+    { id: 'cali-wall-walks', name: 'Wall Walks', primaryMuscles: ['schulter_vorne'], secondaryMuscles: ['core', 'trizeps'], type: 'compound', repMin: 3, repMax: 6, minutesPerSet: 2.5, isStaple: false, unit: 'reps' },
+    { id: 'cali-planche-lean', name: 'Planche Lean (halten)', primaryMuscles: ['schulter_vorne'], secondaryMuscles: ['core', 'brust'], type: 'compound', repMin: 15, repMax: 40, minutesPerSet: 1.5, isStaple: false, unit: 'seconds' },
+    { id: 'cali-shrimp-squats', name: 'Shrimp Squats', primaryMuscles: ['quads', 'glutes'], secondaryMuscles: [], type: 'compound', repMin: 4, repMax: 10, minutesPerSet: 2.5, isStaple: false, unit: 'reps' },
+    { id: 'cali-dragon-flag-negativ', name: 'Dragon Flag (negativ)', primaryMuscles: ['core'], secondaryMuscles: ['ruecken_lat'], type: 'isolation', repMin: 3, repMax: 8, minutesPerSet: 2, isStaple: false, unit: 'reps' },
   ] satisfies Seed[]
 ).map((e) => ({ locations: ['home', 'gym'], ...e, equipment: 'bodyweight', source: 'seed', sports: ['calisthenics'] }))
 

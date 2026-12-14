@@ -1,8 +1,9 @@
 import { Search, Star, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { similarExercises } from '../../engine/similar.ts'
+import { exercisesForMuscle, similarExercises } from '../../engine/similar.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
-import type { Exercise, Location } from '../../types.ts'
+import { MUSCLE_IDS, type Exercise, type Location, type MuscleId } from '../../types.ts'
+import InfoButton from '../../ui/ExerciseInfo.tsx'
 import { EQUIPMENT_LABEL } from '../../ui/labels.ts'
 
 interface Props {
@@ -16,17 +17,45 @@ interface Props {
   onClose: () => void
 }
 
-/** Auswahl einer Übung: beim Ersetzen ähnliche zuerst, per Suche alle Übungen am selben Ort. */
+interface Row {
+  exercise: Exercise
+  /** der gewählte Muskel arbeitet nur mit */
+  minor?: boolean
+}
+
+/** Auswahl einer Übung: beim Ersetzen ähnliche zuerst, dazu Filter nach Muskelgruppe und Suche über alle Übungen am selben Ort. */
 export default function ReplaceSheet({ original, all, location, excludeIds, onPick, onClose }: Props) {
   const [text, setText] = useState('')
-  const list = useMemo(() => {
+  const [muscle, setMuscle] = useState<MuscleId | null>(null)
+  // die Muskeln der ersetzten Übung stehen vorn
+  const muscles = useMemo(() => {
+    const own = original ? [...original.primaryMuscles, ...original.secondaryMuscles] : []
+    return [...own, ...MUSCLE_IDS.filter((m) => !own.includes(m))]
+  }, [original])
+
+  const list = useMemo<Row[]>(() => {
     const needle = text.trim().toLowerCase()
-    if (!needle && original) return similarExercises(original, all, location, excludeIds)
-    const exclude = new Set(original ? [original.id, ...excludeIds] : excludeIds)
+    const exclude = original ? [original.id, ...excludeIds] : excludeIds
+    if (muscle) {
+      return exercisesForMuscle(muscle, all, location, exclude)
+        .filter((r) => r.exercise.name.toLowerCase().includes(needle))
+        .map((r) => ({ exercise: r.exercise, minor: !r.primary }))
+    }
+    if (!needle && original) return similarExercises(original, all, location, excludeIds, true).map((exercise) => ({ exercise }))
+    const skip = new Set(exclude)
     return all
-      .filter((e) => !exclude.has(e.id) && e.locations.includes(location) && e.name.toLowerCase().includes(needle))
+      .filter((e) => !skip.has(e.id) && e.locations.includes(location) && e.name.toLowerCase().includes(needle))
       .sort((a, b) => Number(b.isStaple) - Number(a.isStaple) || a.name.localeCompare(b.name, 'de'))
-  }, [text, original, all, location, excludeIds])
+      .map((exercise) => ({ exercise }))
+  }, [text, muscle, original, all, location, excludeIds])
+
+  const heading = muscle
+    ? `Übungen für ${MUSCLE_SHORT[muscle]}`
+    : text.trim()
+      ? 'Suchergebnis'
+      : original
+        ? 'Ähnliche Übungen'
+        : 'Stammübungen zuerst'
 
   return (
     <div className="fixed inset-0 z-30 flex flex-col justify-end bg-black/60" role="dialog" aria-modal="true" aria-label={original ? 'Übung ersetzen' : 'Übung hinzufügen'}>
@@ -45,20 +74,39 @@ export default function ReplaceSheet({ original, all, location, excludeIds, onPi
           <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gedimmt" aria-hidden />
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Alle Übungen durchsuchen" className="feld pl-10" />
         </label>
-        <div className="px-4 pt-3 text-xs text-gedimmt">{text.trim() ? 'Suchergebnis' : original ? 'Ähnliche Übungen' : 'Stammübungen zuerst'}</div>
+        <div className="mt-2 flex gap-1.5 overflow-x-auto px-4 pb-1" role="group" aria-label="Nach Muskelgruppe filtern">
+          {muscles.map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={muscle === m}
+              onClick={() => setMuscle(muscle === m ? null : m)}
+              className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold ${muscle === m ? 'bg-akzent text-grund' : 'bg-hoch text-gedimmt'}`}
+            >
+              {MUSCLE_SHORT[m]}
+            </button>
+          ))}
+        </div>
+        <div className="px-4 pt-2 text-xs text-gedimmt">{heading}</div>
         <ul className="flex-1 space-y-2 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          {list.length === 0 && <li className="text-sm text-gedimmt">Keine passende Übung gefunden.</li>}
-          {list.map((e) => (
-            <li key={e.id}>
-              <button type="button" onClick={() => onPick(e)} className="karte w-full px-4 py-3 text-left active:opacity-70">
+          {list.length === 0 && (
+            <li className="text-sm text-gedimmt">
+              Keine passende Übung gefunden.{!muscle && original ? ' Wähle oben eine Muskelgruppe, um weiterzusuchen.' : ''}
+            </li>
+          )}
+          {list.map(({ exercise: e, minor }) => (
+            <li key={e.id} className="karte flex items-center">
+              <button type="button" onClick={() => onPick(e)} className="min-w-0 flex-1 py-3 pl-4 pr-1 text-left active:opacity-70">
                 <div className="flex items-center gap-1.5 font-medium">
                   {e.name}
                   {e.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
                 </div>
                 <div className="mt-0.5 text-xs text-gedimmt">
                   {e.primaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')} · {EQUIPMENT_LABEL[e.equipment]} · {e.repMin}–{e.repMax}
+                  {minor && muscle ? ` · ${MUSCLE_SHORT[muscle]} arbeitet mit` : ''}
                 </div>
               </button>
+              <InfoButton exercise={e} className="mr-1" />
             </li>
           ))}
         </ul>

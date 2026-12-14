@@ -25,6 +25,7 @@ import { dayKey, formatDayTime, windowStart } from '../../engine/time.ts'
 import { loggedVolume, templateVolume } from '../../engine/volume.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Exercise, Preference, TemplateExercise } from '../../types.ts'
+import InfoButton from '../../ui/ExerciseInfo.tsx'
 import ReplaceSheet from '../session/ReplaceSheet.tsx'
 import Stepper from '../../ui/Stepper.tsx'
 import { LOCATION_LABEL, PREFERENCE_LABEL, slotLabel } from '../../ui/labels.ts'
@@ -281,8 +282,8 @@ export default function TemplatePage() {
                   )
                 }
                 return (
-                  <li key={j} className="flex items-start justify-between gap-3 px-4 py-3">
-                    <div className="min-w-0">
+                  <li key={j} className="flex items-start gap-3 py-3 pl-4 pr-1">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 font-medium">
                         {ex.name}
                         {ex.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
@@ -292,7 +293,8 @@ export default function TemplatePage() {
                         {ex.secondaryMuscles.length > 0 && ` · ${ex.secondaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')}`}
                       </div>
                     </div>
-                    <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">{repText(te, ex)}</span>
+                    <span className="shrink-0 whitespace-nowrap pt-0.5 text-sm font-semibold tabular-nums">{repText(te, ex)}</span>
+                    <InfoButton exercise={ex} className="-my-2" />
                   </li>
                 )
               })}
