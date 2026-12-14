@@ -52,7 +52,7 @@ function SlotForm({ value, onChange }: { value: FormState; onChange: (v: FormSta
           <option value="">Training (die App wählt das Workout)</option>
           {activities.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.name} (fester Termin)
+              {m.name}
             </option>
           ))}
         </select>
@@ -217,7 +217,7 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
           {module.name} eingetragen{row.session?.activity ? `: ${row.session.activity.minutes} Min.${module.activity ? `, Intensität ${INTENSITY_LABEL[intensityOf(row.session.activity, sportProfile(module.id, settings)!)]}` : ''}` : ''}.
         </p>
       )}
-      {module?.activity && status === 'open' && !canLog && <p className="text-sm text-gedimmt">Fester Termin. Am Tag selbst kannst du ihn hier als gemacht eintragen.</p>}
+      {module?.activity && status === 'open' && !canLog && <p className="text-sm text-gedimmt">Am Tag selbst kannst du die Einheit hier als gemacht eintragen.</p>}
       {module && !module.activity && status !== 'done' && (
         <Link to="/dehnen" className="taste-akzent w-full">
           Dehn-Routine wählen
@@ -315,7 +315,7 @@ function SlotCard({
         {WEEKDAY_SHORT[isoWeekday(row.start)]} {dateText(row.start)}
       </span>
       <span>
-        {timeOf(row.start)} · {module ? 'fester Termin' : LOCATION_LABEL[slot.location]} · {slot.maxMinutes} Min.
+        {timeOf(row.start)} · {module ? '' : `${LOCATION_LABEL[slot.location]} · `}{slot.maxMinutes} Min.
       </span>
     </div>
   )

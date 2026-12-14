@@ -1,12 +1,16 @@
 import { ChevronRight, Heart, Pencil, Plus } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useExerciseMap, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
+import { db } from '../../db/schema.ts'
+import { MODULE_BY_ID } from '../../sports/index.ts'
+import { toEntries } from './standardEntries.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
 import { templateVolume } from '../../engine/volume.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Exercise, MuscleId, WorkoutTemplate } from '../../types.ts'
-import { LOCATION_LABEL, formatSets, slotLabel } from '../../ui/labels.ts'
+import { LOCATION_LABEL, WEEKDAY_SHORT, formatSets, slotLabel } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 
 function TemplateRow({
@@ -46,6 +50,7 @@ export default function PlanPage() {
   const templates = useTemplates()
   const targets = useTargets()
   const settings = useSettings()
+  const stored = useLiveQuery(async () => (await db.availabilityTemplates.toArray()).find((a) => a.isDefault)?.slots ?? [], [])
 
   const standard = useMemo(
     () => (templates ?? []).filter((t) => t.isStandard).sort((a, b) => (a.standardPos ?? 9) - (b.standardPos ?? 9)),
@@ -63,8 +68,10 @@ export default function PlanPage() {
     [standard, exercises, targets],
   )
 
-  if (!exercises || !templates || !targets || !week) return null
-  const factor = settings?.durationFactor ?? 1
+  if (!exercises || !templates || !targets || !week || !stored || !settings) return null
+  const factor = settings.durationFactor ?? 1
+  // die ganze Standardwoche: feste Workouts, freie Trainings und andere Sportarten
+  const entries = toEntries(stored, templates, !!settings.standardCustom)
 
   // Muskeln ohne eigenes Ziel werden nur mitgezählt und angezeigt.
   const withTarget = new Set(targets.flatMap((t) => t.muscles))
@@ -99,12 +106,34 @@ export default function PlanPage() {
         <Link to="/standardplan" className="taste-rahmen w-full">
           <Pencil size={16} aria-hidden /> Standardplan bearbeiten
         </Link>
-        <div className="space-y-2">
-          {standard.map((t) => (
-            <TemplateRow key={t.id} template={t} exercises={exercises} factor={factor} />
-          ))}
-          {standard.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Kein festes Workout im Standardplan: Die App wählt an jedem Trainingstermin selbst.</p>}
-        </div>
+        <ul className="space-y-2">
+          {entries.map((e) => {
+            const module = e.sport ? MODULE_BY_ID.get(e.sport) : undefined
+            const template = templates.find((t) => t.id === e.templateId)
+            return (
+              <li key={e.key}>
+                <Link to={template ? `/vorlage/${template.id}` : '/standardplan'} className="karte flex min-h-16 items-center gap-3 px-4 py-3 active:opacity-70">
+                  <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-2xl bg-hoch text-sm font-bold leading-tight">
+                    {WEEKDAY_SHORT[e.weekday]}
+                    <span className="text-[10px] font-normal text-gedimmt">{e.time}</span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{module ? module.name : template ? template.name : 'Training, die App wählt'}</span>
+                    <span className="block text-xs text-gedimmt">
+                      {module
+                        ? `${e.minutes} Min.`
+                        : template
+                          ? `${LOCATION_LABEL[template.location]} · ca. ${estimateMinutes(template, exercises, factor)} Min. · ${template.exercises.length} Übungen`
+                          : `${LOCATION_LABEL[e.location]} · max. ${e.minutes} Min.`}
+                    </span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                </Link>
+              </li>
+            )
+          })}
+          {entries.length === 0 && <li className="karte p-4 text-sm text-gedimmt">Noch keine Einträge im Standardplan.</li>}
+        </ul>
       </section>
 
       <section className="space-y-3">

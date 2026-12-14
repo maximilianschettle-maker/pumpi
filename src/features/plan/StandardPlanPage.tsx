@@ -9,43 +9,13 @@ import { estimateMinutes } from '../../engine/duration.ts'
 import { templateVolume } from '../../engine/volume.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
 import { fixedSports } from '../../sports/fixed.ts'
-import type { AvailabilitySlot, Exercise, Location, Settings, SportId, VolumeTarget, WorkoutTemplate } from '../../types.ts'
+import { toEntries, type Entry } from './standardEntries.ts'
+import type { Exercise, Settings, SportId, VolumeTarget, WorkoutTemplate } from '../../types.ts'
 import { LOCATION_LABEL, WEEKDAY_SHORT } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 
 const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 const MINUTE_CHOICES = [15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 120]
-
-interface Entry {
-  key: number
-  /** '' = Training mit Übungen; sonst fester Termin dieser Sportart */
-  sport: SportId | ''
-  weekday: number
-  time: string
-  location: Location
-  minutes: number
-  /** '' = die App wählt das Workout */
-  templateId: string
-}
-
-/**
- * Die gespeicherte Standardwoche als Einträge. Solange der Plan noch nie selbst zusammengestellt wurde,
- * stehen die Workouts des eingebauten Standardplans an ihren Wochentagen, damit man vom Ist-Stand aus ändert.
- */
-function toEntries(slots: AvailabilitySlot[], templates: WorkoutTemplate[], custom: boolean): Entry[] {
-  const used = new Set<string>()
-  return sortStandard(slots).map((s, key) => {
-    let templateId = s.templateId && templates.some((t) => t.id === s.templateId) ? s.templateId : ''
-    if (!custom && !s.sport && !templateId) {
-      const match = templates.find((t) => t.isStandard && t.preferredSlot?.weekday === s.weekday && t.location === s.location && !used.has(t.id))
-      if (match) {
-        used.add(match.id)
-        templateId = match.id
-      }
-    }
-    return { key, sport: s.sport ?? '', weekday: s.weekday, time: s.time, location: s.location, minutes: s.maxMinutes, templateId }
-  })
-}
 
 function EntryCard({
   entry,
@@ -87,7 +57,7 @@ function EntryCard({
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold">{title}</span>
           <span className="block text-xs text-gedimmt">
-            {module ? 'fester Termin' : LOCATION_LABEL[entry.location]} · {module ? '' : 'max. '}
+            {module ? '' : `${LOCATION_LABEL[entry.location]} · max. `}
             {entry.minutes} Min.
           </span>
         </span>
@@ -276,7 +246,7 @@ function Editor({ initial, templates, exercises, targets, settings }: { initial:
       </button>
       {sports.length === 0 && (
         <p className="text-xs text-gedimmt">
-          Pole Dance, Tanzen oder Stretching als feste Termine? Wähle die Sportart zuerst im{' '}
+          Pole Dance, Tanzen oder Stretching einplanen? Wähle die Sportart zuerst im{' '}
           <Link to="/profil" className="underline">
             Profil
           </Link>
