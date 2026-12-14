@@ -18,7 +18,7 @@ import { acceptTip, dismissTip, ensureTip } from '../../db/tips.ts'
 import { countsForBlock, deloadActive } from '../../engine/block.ts'
 import { backupDue, sessionMinutes } from '../../engine/sessionStats.ts'
 import { blockProgress, suggest, type Option } from '../../engine/suggest.ts'
-import { addDays, dayKey } from '../../engine/time.ts'
+import { addDays, dayKey, timeOf } from '../../engine/time.ts'
 import { MUSCLE_IDS, type Location, type MuscleId, type Session, type Settings } from '../../types.ts'
 import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL as REASON_LABEL, formatSets, setsLabel } from '../../ui/labels.ts'
 import MuscleMap from '../../ui/MuscleMap.tsx'
@@ -107,6 +107,89 @@ function OptionCard({ option, name, onOpen }: { option: Option; name?: string; o
   )
 }
 
+const LIVE_KEY = 'pumpi.einheit'
+
+/** Eine gestartete Einheit (Tanzen, Pole Dance …): nur die Startzeit, damit „Beenden" die Dauer kennt. */
+interface LiveUnit {
+  slotId: string
+  startedAt: string
+}
+
+function storedLive(today: string): LiveUnit | undefined {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LIVE_KEY) ?? 'null') as (LiveUnit & { day: string }) | null
+    return raw && raw.day === today ? { slotId: raw.slotId, startedAt: raw.startedAt } : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Was heute laut Plan außer Krafttraining ansteht: eine Einheit wie Tanzen oder Pole Dance, oder Stretching.
+ * „Starten" lässt die Zeit mitlaufen, „Beenden" trägt die Einheit mit der gemessenen Dauer ein.
+ */
+function SportToday({ row, module, live, now, onStart, onStop }: { row: WeekSlot; module: SportModule; live?: LiveUnit; now: Date; onStart: () => void; onStop: () => void }) {
+  // 'stop' = nach dem Beenden, 'late' = ohne Timer nachtragen
+  const [form, setForm] = useState<'stop' | 'late' | null>(null)
+  const elapsed = live ? Math.max(1, Math.round((now.getTime() - new Date(live.startedAt).getTime()) / 60_000)) : 0
+  const head = (
+    <>
+      <div className="text-xs font-bold uppercase tracking-wider text-akzent">
+        {live ? 'Läuft' : 'Heute'} · {timeOf(row.start)} · {row.slot.maxMinutes} Min.
+      </div>
+      <div className="font-display text-3xl font-bold leading-none">{module.name}</div>
+    </>
+  )
+  if (!module.activity) {
+    return (
+      <div className="karte space-y-2.5 p-5">
+        {head}
+        <p className="text-sm text-schrift/90">Steht heute in deinem Plan. Wähle eine Routine, der Timer führt dich durch.</p>
+        <Link to="/dehnen" className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
+          <Play size={22} className="fill-grund" aria-hidden /> Starten
+        </Link>
+      </div>
+    )
+  }
+  if (form) {
+    return (
+      <div className="karte space-y-3 border-akzent p-5">
+        {head}
+        <ActivityForm
+          module={module}
+          minutes={form === 'stop' ? elapsed : row.slot.maxMinutes}
+          day={dayKey(row.start)}
+          submitLabel="Eintragen"
+          onCancel={() => setForm(null)}
+          onSubmit={async (v) => {
+            const start = form === 'stop' && live ? new Date(live.startedAt) : row.start
+            await logActivity(db, module.id, { start, minutes: v.minutes, intensity: v.intensity, effort: v.effort, strained: v.strained, slotId: row.slot.id })
+            onStop()
+          }}
+        />
+      </div>
+    )
+  }
+  return (
+    <div className={`karte space-y-2.5 p-5 ${live ? 'border-akzent' : ''}`}>
+      {head}
+      <p className="text-sm text-schrift/90">{live ? `Seit ${elapsed} Min. Wenn du fertig bist, trägst du nur noch die Intensität ein.` : 'Steht heute in deinem Plan.'}</p>
+      {live ? (
+        <button type="button" onClick={() => setForm('stop')} className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
+          Beenden und eintragen
+        </button>
+      ) : (
+        <button type="button" onClick={onStart} className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
+          <Play size={22} className="fill-grund" aria-hidden /> Starten
+        </button>
+      )}
+      <button type="button" onClick={live ? onStop : () => setForm('late')} className="taste w-full">
+        {live ? 'Abbrechen' : 'Schon gemacht? Ohne Timer eintragen'}
+      </button>
+    </div>
+  )
+}
+
 const DAY_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
 
 /** Die laufende Woche auf einen Blick: heute hervorgehoben, Punkt für erledigt, geplant oder verpasst. */
@@ -164,9 +247,10 @@ export default function StartPage() {
   const [soreDraft, setSoreDraft] = useState<MuscleId[] | undefined>()
   const [volumeView, setVolumeView] = useState<'body' | 'bars'>(() => (localStorage.getItem('pumpi.volumen') === 'bars' ? 'bars' : 'body'))
   const [forceTrain, setForceTrain] = useState(false)
+  const [live, setLive] = useState<LiveUnit | undefined>(() => storedLive(today))
 
-  // Der heutige Termin aus dem Wochenplan gibt Ort und Zeit vor, sonst Gym mit 40 Minuten
-  const todaysSlot = useMemo(() => week?.slots.find((s) => dayKey(s.start) === today && s.status !== 'missed'), [week, today])
+  // Der heutige Trainingstermin aus dem Wochenplan gibt Ort und Zeit vor, sonst Gym mit 40 Minuten
+  const todaysSlot = useMemo(() => week?.slots.find((s) => dayKey(s.start) === today && !s.slot.sport && s.status !== 'missed'), [week, today])
   const choice: Choice = useMemo(() => {
     if (override) return override
     return todaysSlot ? { location: todaysSlot.slot.location, minutes: todaysSlot.slot.maxMinutes } : { location: 'gym', minutes: 40 }
@@ -216,7 +300,30 @@ export default function StartPage() {
   const block = blockProgress(history.sessions.filter(countsForBlock).length, settings.blockLengthSessions)
   const deload = deloadActive(settings, now)
   const todaysSkip = history.skips.find((s) => dayKey(new Date(s.date)) === today)
-  const showOptions = !running && (suggestion.status === 'train' || forceTrain)
+  // Einheiten anderer Sportarten, die heute im Plan stehen und noch offen sind
+  const sportToday = week.slots.flatMap((row) => {
+    const module = row.slot.sport && dayKey(row.start) === today && row.status === 'open' ? MODULE_BY_ID.get(row.slot.sport) : undefined
+    return module ? [{ row, module }] : []
+  })
+  const sportDone = week.slots.flatMap((row) => {
+    const module = row.slot.sport && dayKey(row.start) === today && row.status === 'done' ? MODULE_BY_ID.get(row.slot.sport) : undefined
+    return module ? [module.name] : []
+  })
+  // Steht heute kein Training im Plan (nur eine andere Sportart oder gar nichts), drängt sich kein Workout vor.
+  // Ohne eigenen Plan bleibt es beim Vorschlag, sonst stünde die Startseite an freien Tagen leer da.
+  const sportOnly = !todaysSlot && (sportToday.length > 0 || sportDone.length > 0 || !!settings.standardCustom)
+  const showOptions = !running && (suggestion.status === 'train' || forceTrain) && (!sportOnly || forceTrain)
+
+  function startUnit(slotId: string) {
+    const next = { slotId, startedAt: new Date().toISOString() }
+    localStorage.setItem(LIVE_KEY, JSON.stringify({ day: today, ...next }))
+    setLive(next)
+  }
+
+  function stopUnit() {
+    localStorage.removeItem(LIVE_KEY)
+    setLive(undefined)
+  }
 
   function choose(patch: Partial<Choice>) {
     const next = { ...choice, ...patch }
@@ -339,9 +446,42 @@ export default function StartPage() {
         </Link>
       )}
 
-      {!running && (
+      {sportToday.length > 0 && (
         <section className="space-y-3">
-          <h2 className="ueberschrift">Was jetzt?</h2>
+          <h2 className="ueberschrift">Heute im Plan</h2>
+          {sportToday.map(({ row, module }) => (
+            <SportToday
+              key={row.slot.id}
+              row={row}
+              module={module}
+              now={now}
+              live={live?.slotId === row.slot.id ? live : undefined}
+              onStart={() => startUnit(row.slot.id)}
+              onStop={stopUnit}
+            />
+          ))}
+        </section>
+      )}
+
+      {!running && sportOnly && !forceTrain && (
+        <section className="space-y-3">
+          {sportToday.length === 0 && (
+            <>
+              <h2 className="ueberschrift">Heute</h2>
+              <p className="karte p-4 text-sm">
+                {sportDone.length > 0 ? `${sportDone.join(' und ')} ist für heute eingetragen. Kein Training im Plan.` : 'Heute steht nichts in deinem Plan. Erhol dich gut.'}
+              </p>
+            </>
+          )}
+          <button type="button" className="taste w-full text-gedimmt" onClick={() => setForceTrain(true)}>
+            {sportToday.length > 0 ? 'Zusätzlich ein Workout vorschlagen' : 'Trotzdem ein Workout vorschlagen'}
+          </button>
+        </section>
+      )}
+
+      {!running && !(sportOnly && !forceTrain) && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">{sportToday.length > 0 ? 'Workout' : 'Was jetzt?'}</h2>
 
           {suggestion.status === 'skippedToday' && !forceTrain && (
             <div className="karte space-y-3 p-4">

@@ -479,3 +479,10 @@ Rückmeldung: Den Plan zu entwerfen war zu umständlich, die Vorschläge der App
 - Die Calisthenics-Einstellung „Statt der Home-Workouts (Di und Do abends)" ist entfernt. Wo die Workouts einer Sportart stehen, bestimmt allein der Standardplan; im Profil führt eine Taste dorthin. Wer die alte Einstellung gespeichert und noch keinen eigenen Plan hat, behält ihr Verhalten, bis er einen Plan speichert.
 - Die Einrichtung hat einen fünften Schritt „Deine Woche": derselbe Zwei-Schritte-Editor wie unter Plan, er beginnt leer. Wer ihn überspringt, startet mit der Beispielwoche (Mo, Mi, Fr Gym; Di, Do zu Hause) und bekommt das im letzten Schritt gesagt.
 
+## 11l. Startseite folgt dem Plan (14.12.2026, gebaut)
+
+- Steht heute eine andere Sportart im Plan (Tanzen, Pole Dance, Stretching), zeigt die Startseite sie oben unter „Heute im Plan" mit der großen Taste „Starten".
+- **Starten** lässt bei Tanzen und Pole Dance die Zeit mitlaufen (nur die Startzeit wird auf dem Gerät gemerkt, übersteht Schließen der App am selben Tag). **Beenden und eintragen** öffnet das Formular mit der gemessenen Dauer; es fehlt nur noch die Intensität. „Ohne Timer eintragen" trägt mit der geplanten Dauer nach. Bei Stretching führt „Starten" zu den Routinen.
+- Steht heute kein Training im Plan, schlägt die Startseite von sich aus kein Workout vor: nur die Sportart, danach „… ist für heute eingetragen", an freien Tagen „Heute steht nichts in deinem Plan". Ein Workout gibt es auf Wunsch über eine Taste. An freien Tagen gilt das nur mit selbst gespeichertem Plan.
+- Stehen Training und andere Sportart am selben Tag an, erscheinen beide.
+
