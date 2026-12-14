@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
+import { notifyRestOver } from '../../ui/notify.ts'
 
 interface Props {
   endsAt: number
   onAdd: (seconds: number) => void
+  /** Mitteilung schicken, wenn die Pause vorbei ist */
+  notify?: boolean
   onClose: () => void
 }
 
 /** Pausen-Leiste am unteren Rand. Rechnet mit Zeitstempeln, läuft also auch nach einem App-Wechsel richtig. */
-export default function RestTimer({ endsAt, onAdd, onClose }: Props) {
+export default function RestTimer({ endsAt, onAdd, onClose, notify }: Props) {
   const [now, setNow] = useState(() => Date.now())
   const fired = useRef(false)
 
@@ -23,8 +26,9 @@ export default function RestTimer({ endsAt, onAdd, onClose }: Props) {
     if (over && !fired.current) {
       fired.current = true
       navigator.vibrate?.([200, 100, 200])
+      if (notify) void notifyRestOver()
     }
-  }, [over])
+  }, [over, notify])
 
   const mm = Math.floor(Math.max(0, left) / 60)
   const ss = String(Math.max(0, left) % 60).padStart(2, '0')
@@ -41,12 +45,17 @@ export default function RestTimer({ endsAt, onAdd, onClose }: Props) {
           <div className="text-3xl font-bold tabular-nums leading-none">{over ? 'Weiter' : `${mm}:${ss}`}</div>
         </div>
         {!over && (
-          <button type="button" onClick={() => onAdd(15)} className="taste">
-            +15 s
-          </button>
+          <>
+            <button type="button" onClick={() => onAdd(-15)} aria-label="Pause um 15 Sekunden kürzen" className="taste px-3">
+              −15
+            </button>
+            <button type="button" onClick={() => onAdd(30)} aria-label="Pause um 30 Sekunden verlängern" className="taste px-3">
+              +30
+            </button>
+          </>
         )}
         <button type="button" onClick={onClose} className={over ? 'taste bg-grund/20 text-grund' : 'taste'}>
-          {over ? 'OK' : 'Überspringen'}
+          {over ? 'OK' : 'Weiter'}
         </button>
       </div>
     </div>

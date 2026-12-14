@@ -1,4 +1,4 @@
-import type { Exercise, GoalId, TemplateExercise, VolumeTarget, WorkoutTemplate } from '../types.ts'
+import type { Exercise, GoalId, MuscleId, TemplateExercise, VolumeTarget, WorkoutTemplate } from '../types.ts'
 import { estimateMinutes } from './duration.ts'
 import { templateVolume } from './volume.ts'
 
@@ -105,4 +105,39 @@ export function repMismatches(items: TemplateExercise[], exercises: Map<string, 
     if (te.repMax < reps[0] || te.repMin > reps[1]) out.push({ exerciseId: te.exerciseId, goal: target.goal, reps })
   }
   return out
+}
+
+/** Bereiche, um mehrere Zielgruppen auf einmal zu wählen. `null` = alle. */
+export const TARGET_SETS: { id: string; label: string; muscles: MuscleId[] | null }[] = [
+  { id: 'alle', label: 'Alle', muscles: null },
+  { id: 'oberkoerper', label: 'Oberkörper', muscles: ['brust', 'ruecken_lat', 'ruecken_oben', 'schulter_vorne', 'schulter_seite', 'schulter_hinten', 'bizeps', 'trizeps', 'unterarme'] },
+  { id: 'unterkoerper', label: 'Unterkörper', muscles: ['quads', 'hamstrings', 'glutes', 'adduktoren', 'waden'] },
+  { id: 'push', label: 'Push (Drücken)', muscles: ['brust', 'schulter_vorne', 'schulter_seite', 'trizeps'] },
+  { id: 'pull', label: 'Pull (Ziehen)', muscles: ['ruecken_lat', 'ruecken_oben', 'schulter_hinten', 'bizeps', 'unterarme'] },
+  { id: 'beine', label: 'Beine', muscles: ['quads', 'hamstrings', 'adduktoren', 'waden'] },
+  { id: 'po', label: 'Po', muscles: ['glutes'] },
+  { id: 'schultern', label: 'Schultern', muscles: ['schulter_vorne', 'schulter_seite', 'schulter_hinten'] },
+  { id: 'arme', label: 'Arme', muscles: ['bizeps', 'trizeps', 'unterarme'] },
+  { id: 'rumpf', label: 'Rumpf', muscles: ['core', 'unterer_ruecken'] },
+]
+
+/** IDs der Zielgruppen, die zu einem Bereich gehören. */
+export function targetsInSet(targets: VolumeTarget[], setId: string): string[] {
+  const set = TARGET_SETS.find((s) => s.id === setId)
+  if (!set) return []
+  return targets.filter((t) => set.muscles === null || t.muscles.some((m) => set.muscles!.includes(m))).map((t) => t.id)
+}
+
+/** Abschnitte der Ziele-Liste: jede Zielgruppe steht in genau einem. */
+export const TARGET_REGIONS: { id: string; label: string; muscles: MuscleId[] }[] = [
+  { id: 'druecken', label: 'Oberkörper, Drücken', muscles: ['brust', 'schulter_vorne', 'schulter_seite', 'trizeps'] },
+  { id: 'ziehen', label: 'Oberkörper, Ziehen', muscles: ['ruecken_lat', 'ruecken_oben', 'schulter_hinten', 'bizeps', 'unterarme'] },
+  { id: 'beine', label: 'Beine und Po', muscles: ['quads', 'hamstrings', 'glutes', 'adduktoren', 'waden'] },
+  { id: 'rumpf', label: 'Rumpf', muscles: ['core', 'unterer_ruecken'] },
+]
+
+/** Zielgruppen nach Abschnitt, in der Reihenfolge der Abschnitte. Leere Abschnitte fehlen. */
+export function targetsByRegion(targets: VolumeTarget[]): { id: string; label: string; targets: VolumeTarget[] }[] {
+  const regionOf = (t: VolumeTarget) => TARGET_REGIONS.find((r) => r.muscles.includes(t.muscles[0]))?.id ?? 'rumpf'
+  return TARGET_REGIONS.map((r) => ({ id: r.id, label: r.label, targets: targets.filter((t) => regionOf(t) === r.id) })).filter((r) => r.targets.length > 0)
 }

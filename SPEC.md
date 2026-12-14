@@ -314,6 +314,19 @@ Technik:
 - Apple Health / Google Fit
 - **Garmin anbinden** (Wunsch vom 09.12.2026): Wir tracken alle Workouts mit Garmin-Uhren. Idee: Trainings mit Garmin abgleichen (Dauer, Puls, Kalorien übernehmen bzw. Workouts an die Uhr schicken). Vorher klären, welche Garmin-API für Privatnutzer zugänglich ist und ob dafür ein Backend nötig wird.
 
+  - **Pausen von der Uhr steuern** (Wunsch vom 14.12.2026): Eine PWA kann nicht mit der Uhr sprechen. Dafür bräuchte es eine eigene Connect-IQ-App auf der Uhr und eine native Begleit-App oder einen Server dazwischen. Gebaut ist nur die Brücke über Handy-Mitteilungen (siehe 11b).
+
+## 11b. Feedback vom 14.12.2026 (gebaut)
+
+- **RIR nachtragen:** Jeder geloggte Satz ist antippbar und zeigt dann die RIR-Auswahl, nicht nur der zuletzt geloggte.
+- **Vorschau vor dem Start (`/start`, `PreviewPage`):** Ein Vorschlag auf der Startseite oder ein Termin der Woche öffnet erst die Vorschau: Name, Dauer, Übungen, Einfluss aufs Wochenvolumen. Dort lässt sich das Workout für dieses eine Mal anpassen (Sätze, Wiederholungen, Reihenfolge, Supersatz, ersetzen, entfernen, hinzufügen; reine Funktionen in `src/engine/draft.ts`) und umbenennen, die Vorlage bleibt unverändert. Gestartet wird erst dort. Die Vorlagen-Seite startet weiter direkt und hat „Nur für heute anpassen".
+- **Pause:** ohne Obergrenze, 0 schaltet den Timer ab. Im Training oben rechts einstellbar, Timer mit −15/+30. Richtwerte mit Quellen in `src/engine/rest.ts`.
+- **Mitteilung am Pausenende** (Daten → Training, aus Standard): geht über den Service Worker, eine verbundene Uhr zeigt sie als Handy-Mitteilung. Nur solange Pumpi offen ist; auf Handy und Uhr ungeprüft.
+- **Resümee nach dem Training** (`src/engine/review.ts`): je Übung Vergleich mit dem letzten Mal (gesteigert, gehalten, weniger, neu), Bestleistungen, bewegtes Gewicht gegen das letzte Mal mit derselben Vorlage, Einfluss aufs Wochenvolumen. Deload und nachgetragene Trainings ohne Vergleich.
+- **Ziele:** „Mehrere auf einmal" mit Bereichen (Alle, Oberkörper, Unterkörper, Push, Pull, Beine, Po, Schultern, Arme, Rumpf) und einzeln an- und abwählbaren Gruppen; die Liste steht in Abschnitten (Drücken, Ziehen, Beine und Po, Rumpf).
+- **Woche:** Jeder offene Termin hat „Workout ansehen" (auch nächste Woche). Eigener Name je Termin (`Slot.customName`), er geht ins Training über.
+- **Nachtragen:** Für einen vergangenen Termin stehen alle Workouts zur Wahl, nicht nur die des Termin-Orts. Verpasste Termine lassen sich ändern.
+
 ## 12. Konzept: Mehrere Sportarten und Profil (Wunsch vom 09.12.2026, noch nicht gebaut)
 
 **Ziel:** Jede Person wählt am Anfang ihre Sportarten (Kraftsport, Calisthenics, Stretching, Pole Dance, Tanzen) und kann das Profil jederzeit ändern. Plan, Ziele und Vorschläge richten sich danach.

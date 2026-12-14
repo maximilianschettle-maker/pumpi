@@ -11,6 +11,8 @@ import { db } from '../../db/schema.ts'
 import { resetToSeed } from '../../db/seed.ts'
 import { setDeload } from '../../db/sessions.ts'
 import { deloadActive } from '../../engine/block.ts'
+import { REST_GUIDE, REST_SOURCE, clampRest } from '../../engine/rest.ts'
+import { askNotifyPermission, notifySupported } from '../../ui/notify.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import AiSection from './AiSection.tsx'
 import { AI_ENABLED } from '../../ai/client.ts'
@@ -128,7 +130,19 @@ export default function DataPage() {
           <div className="karte space-y-4 p-4">
             <div>
               <div className="mb-1.5 text-sm">Pause nach einem Satz bzw. Supersatz (Sekunden)</div>
-              <Stepper value={settings.restSeconds} step={15} label="Pause in Sekunden" onChange={(v) => void db.settings.update('main', { restSeconds: Math.max(15, Math.round(v)) })} />
+              <Stepper value={settings.restSeconds} step={15} label="Pause in Sekunden" onChange={(v) => void db.settings.update('main', { restSeconds: clampRest(v) })} />
+              <p className="mt-1.5 text-xs text-gedimmt">
+                Ohne Obergrenze: Tippe auf die Zahl für einen beliebigen Wert. 0 schaltet den Timer ab. Im Training lässt sich die Pause oben rechts ändern.
+              </p>
+              <ul className="mt-2 space-y-1 text-sm">
+                {REST_GUIDE.map((g) => (
+                  <li key={g.label} className="flex justify-between gap-3">
+                    <span className="text-gedimmt">{g.label}</span>
+                    <span className="shrink-0 font-semibold tabular-nums">{g.range}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-xs text-gedimmt">{REST_SOURCE}</p>
             </div>
             <div>
               <div className="mb-1.5 text-sm">Ruhetag empfehlen nach so vielen Trainingstagen am Stück</div>
@@ -171,6 +185,29 @@ export default function DataPage() {
                 className="h-6 w-6 accent-akzent"
               />
             </label>
+            {notifySupported() && (
+              <div>
+                <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+                  Mitteilung am Ende der Pause
+                  <input
+                    type="checkbox"
+                    checked={settings.restNotify === true}
+                    onChange={async (e) => {
+                      if (!e.target.checked) return void db.settings.update('main', { restNotify: false })
+                      const ok = await askNotifyPermission()
+                      if (ok) await db.settings.update('main', { restNotify: true })
+                      else setMessage({ kind: 'fehler', text: 'Mitteilungen sind für Pumpi im Browser gesperrt. Erlaube sie in den Website-Einstellungen und schalte die Option dann noch einmal ein.' })
+                    }}
+                    className="h-6 w-6 accent-akzent"
+                  />
+                </label>
+                <p className="text-xs text-gedimmt">
+                  Für die Uhr: Eine verbundene Uhr (z. B. Garmin über Garmin Connect) zeigt Handy-Mitteilungen an und vibriert dann am Ende der
+                  Pause. Voraussetzung: Pumpi ist geöffnet und Mitteilungen von Chrome bzw. Pumpi sind in der Uhren-App zugelassen. Die Pause
+                  von der Uhr aus starten oder überspringen geht damit nicht.
+                </p>
+              </div>
+            )}
           </div>
         </section>
       )}

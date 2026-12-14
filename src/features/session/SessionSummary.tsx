@@ -1,17 +1,30 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, Minus, Sparkles, Trash2, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useExerciseMap, useProfile } from '../../db/hooks.ts'
+import { useExerciseMap, useProfile, useTargets } from '../../db/hooks.ts'
 import { STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
 import { db } from '../../db/schema.ts'
 import { deleteSession } from '../../db/sessions.ts'
 import { formatKg } from '../../engine/progression.ts'
+import { reviewHeadline, reviewSession, tonnage, type Trend } from '../../engine/review.ts'
+import { windowStart } from '../../engine/time.ts'
+import { loggedVolume } from '../../engine/volume.ts'
 import { sessionMinutes } from '../../engine/sessionStats.ts'
 import { heldSeconds, minutesText } from '../../engine/stretch.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Session, SetLog } from '../../types.ts'
 import { LOCATION_LABEL, setsLabel } from '../../ui/labels.ts'
+import VolumeBars from '../../ui/VolumeBars.tsx'
+
+const TREND: Record<Trend, { icon: typeof TrendingUp; color: string; label: string }> = {
+  up: { icon: TrendingUp, color: 'text-gruen', label: 'Gesteigert' },
+  same: { icon: Minus, color: 'text-gedimmt', label: 'Gehalten' },
+  down: { icon: TrendingDown, color: 'text-gelb', label: 'Weniger' },
+  first: { icon: Sparkles, color: 'text-akzent', label: 'Neu' },
+}
+
+const kgText = (kg: number) => kg.toLocaleString('de-DE')
 
 function setText(l: SetLog, seconds: boolean): string {
   const reps = `${l.reps}${seconds ? ' Sek.' : ''}`
@@ -26,8 +39,34 @@ export default function SessionSummary({ session }: { session: Session }) {
   const logs = useLiveQuery(() => db.setLogs.where('sessionId').equals(session.id).toArray(), [session.id])
   const [confirmDelete, setConfirmDelete] = useState(false)
   const stretching = useProfile()?.some((p) => p.sport === 'stretching')
+  const targets = useTargets()
+  const strength = !session.activity && !session.stretch
+  // Vergleichsdaten fürs Resümee: alle Sätze derselben Übungen, die 7 Tage vor dem Ende und das letzte Mal mit derselben Vorlage
+  const context = useLiveQuery(async () => {
+    if (!strength) return null
+    const ids = [...new Set((await db.setLogs.where('sessionId').equals(session.id).toArray()).map((l) => l.exerciseId))]
+    const history = await db.setLogs.where('exerciseId').anyOf(ids).toArray()
+    const end = new Date(session.endedAt ?? session.startedAt)
+    const window = (await db.setLogs.where('loggedAt').between(windowStart(end).toISOString(), end.toISOString(), true, true).toArray()).filter((l) => l.sessionId !== session.id)
+    const previous = session.templateId
+      ? (await db.sessions.where('status').equals('completed').toArray())
+          .filter((s) => s.templateId === session.templateId && s.startedAt < session.startedAt && !s.isDeload && !s.backfilled)
+          .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))[0]
+      : undefined
+    const previousKg = previous ? tonnage(await db.setLogs.where('sessionId').equals(previous.id).toArray()) : undefined
+    return { history, window, end, previousKg, previousDate: previous?.startedAt }
+  }, [session.id, session.endedAt, strength])
+  const review = useMemo(
+    () => (strength && exercises && logs && targets && context ? reviewSession(session, logs, context.history, exercises, targets) : undefined),
+    [strength, session, logs, context, exercises, targets],
+  )
+  const before = useMemo(
+    () => (context && exercises && targets ? loggedVolume(context.window, exercises, targets, windowStart(context.end), context.end) : undefined),
+    [context, exercises, targets],
+  )
 
   if (!exercises || !logs) return null
+  const trendOf = new Map(review?.exercises.map((e) => [e.exerciseId, e]))
 
   const skipped = new Set(session.skippedExerciseIds ?? [])
   const date = new Date(session.startedAt).toLocaleString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
@@ -56,6 +95,54 @@ export default function SessionSummary({ session }: { session: Session }) {
         </div>
       </div>
 
+      {review && logs.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Resümee</h2>
+          <div className="karte space-y-3 p-4">
+            <p className="text-sm">{reviewHeadline(review)}</p>
+            {review.comparable && (
+              <div className="grid grid-cols-4 gap-2 text-center">
+                {(['up', 'same', 'down', 'first'] as const).map((t) => {
+                  const Icon = TREND[t].icon
+                  return (
+                    <div key={t} className="rounded-xl bg-hoch px-1 py-2">
+                      <Icon size={16} className={`mx-auto ${TREND[t].color}`} aria-hidden />
+                      <div className="mt-1 text-lg font-bold tabular-nums leading-none">{review[t]}</div>
+                      <div className="mt-1 text-[11px] text-gedimmt">{TREND[t].label}</div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+            {review.volumeKg > 0 && (
+              <p className="text-sm text-gedimmt">
+                Bewegtes Gewicht: <span className="font-semibold tabular-nums text-schrift">{kgText(review.volumeKg)} kg</span>
+                {context?.previousKg !== undefined && context.previousKg > 0 && review.comparable && (
+                  <>
+                    {' '}
+                    (letztes Mal am {new Date(context.previousDate!).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })}: {kgText(context.previousKg)} kg,{' '}
+                    <span className={review.volumeKg >= context.previousKg ? 'text-gruen' : 'text-gelb'}>
+                      {review.volumeKg >= context.previousKg ? '+' : '−'}
+                      {kgText(Math.abs(review.volumeKg - context.previousKg))} kg
+                    </span>
+                    )
+                  </>
+                )}
+              </p>
+            )}
+          </div>
+          {targets && before && !session.isDeload && (
+            <div className="karte p-4">
+              <VolumeBars targets={targets} groups={before.groups} added={review.added} hideEmpty />
+              <p className="mt-4 text-xs text-gedimmt">
+                Einfluss auf dein Wochenvolumen: der Stand der 7 Tage bis zu diesem Training, in Blau das, was es dazugebracht hat. Die Farbe der Zahl zeigt den
+                Stand danach.
+              </p>
+            </div>
+          )}
+        </section>
+      )}
+
       {session.stretch && (
         <ul className="karte divide-y divide-rand">
           {session.stretch.map((h) => (
@@ -82,10 +169,22 @@ export default function SessionSummary({ session }: { session: Session }) {
           const ex = exercises.get(p.exerciseId)
           const sets = logs.filter((l) => l.exerciseId === p.exerciseId).sort((a, b) => a.setNumber - b.setNumber)
           const original = p.substitutedFrom ? exercises.get(p.substitutedFrom) : undefined
+          const trend = trendOf.get(p.exerciseId)
+          const TrendIcon = trend ? TREND[trend.trend].icon : undefined
           return (
             <li key={p.exerciseId} className="px-4 py-3">
-              <div className="font-medium">{ex?.name ?? p.name}</div>
+              <div className="flex items-center gap-1.5 font-medium">
+                {ex?.name ?? p.name}
+                {trend?.record && <Trophy size={14} className="shrink-0 text-gelb" aria-label="Bestleistung" />}
+              </div>
               {original && <div className="text-xs text-gedimmt">statt {original.name}</div>}
+              {trend && TrendIcon && (
+                <div className={`mt-0.5 flex items-center gap-1 text-xs ${TREND[trend.trend].color}`}>
+                  <TrendIcon size={13} aria-hidden />
+                  {trend.text}
+                  {trend.record && ' · neue Bestleistung'}
+                </div>
+              )}
               <div className={`mt-0.5 text-sm tabular-nums ${sets.length ? '' : 'text-gedimmt'}`}>
                 {sets.length ? sets.map((l) => setText(l, ex?.unit === 'seconds')).join(' · ') : skipped.has(p.exerciseId) ? 'Übersprungen' : 'Nicht gemacht'}
               </div>

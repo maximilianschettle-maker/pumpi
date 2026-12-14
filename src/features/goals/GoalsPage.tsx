@@ -4,20 +4,11 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useExerciseMap, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
-import { GOALS, GOAL_IDS, applyGoal, budget, clampTarget, goalLabel } from '../../engine/goals.ts'
-import { isLegTarget } from '../../engine/score.ts'
+import { GOALS, GOAL_IDS, TARGET_SETS, applyGoal, budget, clampTarget, goalLabel, targetsByRegion, targetsInSet } from '../../engine/goals.ts'
 import type { GoalId, VolumeTarget } from '../../types.ts'
 import Stepper from '../../ui/Stepper.tsx'
 
-type Scope = 'alle' | 'beine' | 'oberkoerper'
-const SCOPE_LABEL: Record<Scope, string> = { alle: 'Alle Gruppen', beine: 'Beine und Po', oberkoerper: 'Oberkörper' }
-
-function inScope(t: VolumeTarget, scope: Scope): boolean {
-  if (scope === 'alle') return true
-  // Waden gehören zu den Beinen, auch wenn sie für die Erholung nicht als Beinmuskel zählen
-  const legs = isLegTarget(t) || t.muscles.includes('waden')
-  return scope === 'beine' ? legs : !legs && t.id !== 'core'
-}
+const chipClass = (active: boolean) => `min-h-9 rounded-lg px-3 text-xs font-semibold ${active ? 'bg-akzent text-grund' : 'bg-hoch text-gedimmt'}`
 
 function GoalSelect({ value, onChange, label }: { value: GoalId; onChange: (g: GoalId) => void; label: string }) {
   return (
@@ -38,7 +29,8 @@ export default function GoalsPage() {
   const exercises = useExerciseMap()
   const settings = useSettings()
   const availability = useLiveQuery(() => db.availabilityTemplates.toArray(), [])
-  const [scope, setScope] = useState<Scope>('beine')
+  // Zielgruppen, die gemeinsam ein Ziel bekommen sollen
+  const [picked, setPicked] = useState<string[]>([])
   const [scopeGoal, setScopeGoal] = useState<GoalId>('aufbau')
 
   const check = useMemo(() => {
@@ -73,81 +65,109 @@ export default function GoalsPage() {
 
       <section className="space-y-3">
         <h2 className="ueberschrift">Mehrere auf einmal</h2>
-        <div className="karte space-y-2 p-4">
-          <div className="grid grid-cols-2 gap-2">
-            <select aria-label="Bereich" value={scope} onChange={(e) => setScope(e.target.value as Scope)} className="feld">
-              {(Object.keys(SCOPE_LABEL) as Scope[]).map((s) => (
-                <option key={s} value={s}>
-                  {SCOPE_LABEL[s]}
-                </option>
-              ))}
-            </select>
-            <GoalSelect label="Ziel für den Bereich" value={scopeGoal} onChange={setScopeGoal} />
+        <div className="karte space-y-3 p-4">
+          <div>
+            <div className="mb-1.5 text-xs text-gedimmt">Bereich wählen</div>
+            <div className="flex flex-wrap gap-1.5">
+              {TARGET_SETS.map((set) => {
+                const ids = targetsInSet(targets, set.id)
+                if (ids.length === 0) return null
+                const active = ids.length === picked.length && ids.every((id) => picked.includes(id))
+                return (
+                  <button key={set.id} type="button" aria-pressed={active} onClick={() => setPicked(active ? [] : ids)} className={chipClass(active)}>
+                    {set.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
+          <div>
+            <div className="mb-1.5 text-xs text-gedimmt">Oder einzelne Gruppen an- und abwählen</div>
+            <div className="flex flex-wrap gap-1.5">
+              {targets.map((t) => {
+                const active = picked.includes(t.id)
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPicked(active ? picked.filter((id) => id !== t.id) : [...picked, t.id])}
+                    className={chipClass(active)}
+                  >
+                    {t.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          <GoalSelect label="Ziel für die Auswahl" value={scopeGoal} onChange={setScopeGoal} />
           <button
             type="button"
-            className="taste w-full"
-            onClick={() => void db.targets.bulkPut(targets.filter((t) => inScope(t, scope)).map((t) => applyGoal(t, scopeGoal)))}
+            className="taste-akzent w-full"
+            disabled={picked.length === 0}
+            onClick={() => void db.targets.bulkPut(targets.filter((t) => picked.includes(t.id)).map((t) => applyGoal(t, scopeGoal))).then(() => setPicked([]))}
           >
-            Übernehmen
+            {picked.length === 0 ? 'Erst Gruppen wählen' : `${goalLabel(scopeGoal)} für ${picked.length === 1 ? '1 Gruppe' : `${picked.length} Gruppen`} übernehmen`}
           </button>
         </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="ueberschrift">Je Muskelgruppe</h2>
-        <ul className="space-y-2">
-          {targets.map((t) => {
-            const goal = t.goal ?? 'eigen'
-            const preset = goal === 'eigen' ? undefined : GOALS[goal]
-            return (
-              <li key={t.id} className="karte space-y-2 p-4">
-                <div className="space-y-2">
-                  <div>
-                    <div className="font-semibold">{t.label}</div>
-                    <div className="text-xs text-gedimmt">
-                      Minimum {t.minimum} · Ziel {t.targetMin === t.targetMax ? t.targetMin : `${t.targetMin}–${t.targetMax}`} Sätze
-                      {preset?.reps && ` · ${preset.reps[0]}–${preset.reps[1]} Wdh`}
+      {targetsByRegion(targets).map((region) => (
+        <section key={region.id} className="space-y-3">
+          <h2 className="ueberschrift">{region.label}</h2>
+          <ul className="space-y-2">
+            {region.targets.map((t) => {
+              const goal = t.goal ?? 'eigen'
+              const preset = goal === 'eigen' ? undefined : GOALS[goal]
+              return (
+                <li key={t.id} className="karte space-y-2 p-4">
+                  <div className="space-y-2">
+                    <div>
+                      <div className="font-semibold">{t.label}</div>
+                      <div className="text-xs text-gedimmt">
+                        Minimum {t.minimum} · Ziel {t.targetMin === t.targetMax ? t.targetMin : `${t.targetMin}–${t.targetMax}`} Sätze
+                        {preset?.reps && ` · ${preset.reps[0]}–${preset.reps[1]} Wdh`}
+                      </div>
+                    </div>
+                    <div>
+                      <GoalSelect label={`Ziel für ${t.label}`} value={goal} onChange={(g) => save(applyGoal(t, g))} />
                     </div>
                   </div>
-                  <div>
-                    <GoalSelect label={`Ziel für ${t.label}`} value={goal} onChange={(g) => save(applyGoal(t, g))} />
-                  </div>
-                </div>
-                {preset && <p className="text-xs text-gedimmt">{preset.hint}</p>}
-                {goal === 'eigen' && (
-                  <div className="grid grid-cols-3 gap-2 text-xs text-gedimmt">
-                    {(
-                      [
-                        ['minimum', 'Minimum'],
-                        ['targetMin', 'Ziel von'],
-                        ['targetMax', 'Ziel bis'],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <div key={key}>
-                        <div className="mb-1">{label}</div>
-                        <div className="flex">
-                          <Stepper
-                            value={t[key]}
-                            step={1}
-                            label={`${t.label} ${label}`}
-                            onChange={(v) => {
-                              // „Ziel von" zieht „Ziel bis" mit, statt daran hängen zu bleiben
-                              const next = { ...t, goal: 'eigen' as const, [key]: v }
-                              if (key === 'targetMax' && v < t.targetMin) next.targetMin = v
-                              save(next)
-                            }}
-                          />
+                  {preset && <p className="text-xs text-gedimmt">{preset.hint}</p>}
+                  {goal === 'eigen' && (
+                    <div className="grid grid-cols-3 gap-2 text-xs text-gedimmt">
+                      {(
+                        [
+                          ['minimum', 'Minimum'],
+                          ['targetMin', 'Ziel von'],
+                          ['targetMax', 'Ziel bis'],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <div key={key}>
+                          <div className="mb-1">{label}</div>
+                          <div className="flex">
+                            <Stepper
+                              value={t[key]}
+                              step={1}
+                              label={`${t.label} ${label}`}
+                              onChange={(v) => {
+                                // „Ziel von" zieht „Ziel bis" mit, statt daran hängen zu bleiben
+                                const next = { ...t, goal: 'eigen' as const, [key]: v }
+                                if (key === 'targetMax' && v < t.targetMin) next.targetMin = v
+                                save(next)
+                              }}
+                            />
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      </section>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
 
       <p className="text-xs text-gedimmt">
         Grundlage: Für Muskelaufbau gelten 12–20 Wochensätze je Muskelgruppe als Standard (Baz-Valle 2022), mehr Sätze bringen

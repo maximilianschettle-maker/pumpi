@@ -187,6 +187,8 @@ export interface Slot {
   location: Location
   maxMinutes: number
   assignedTemplateId?: string
+  /** eigener Name für das Workout an diesem Termin; fehlt: Name der Vorlage */
+  customName?: string
   /** fester Termin einer Einheiten-Sportart (Kurs); der Planer belegt ihn nicht */
   sport?: SportId
   status: 'planned' | 'done' | 'skipped'
@@ -229,6 +231,8 @@ export interface Settings {
   restSeconds: number
   /** Ton am Ende der Pause. Fehlt der Wert, ist der Ton an. */
   restSound?: boolean
+  /** Mitteilung am Ende der Pause; das Handy reicht sie an eine verbundene Uhr weiter */
+  restNotify?: boolean
   blockLengthSessions: number
   legRecoveryHours: number
   upperRecoveryHours: number

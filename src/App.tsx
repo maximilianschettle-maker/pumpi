@@ -12,6 +12,7 @@ import NewWorkoutPage from './features/plan/NewWorkoutPage.tsx'
 import PlanPage from './features/plan/PlanPage.tsx'
 import TemplatePage from './features/plan/TemplatePage.tsx'
 import ProfilePage from './features/profile/ProfilePage.tsx'
+import PreviewPage from './features/session/PreviewPage.tsx'
 import SessionPage from './features/session/SessionPage.tsx'
 import DataPage from './features/settings/DataPage.tsx'
 import StretchPage from './features/stretch/StretchPage.tsx'
@@ -62,6 +63,7 @@ export default function App() {
       <main className="flex-1 overflow-y-auto px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))]">
         <Routes>
           <Route path="/" element={<StartPage />} />
+          <Route path="/start" element={<PreviewPage />} />
           <Route path="/training/:id" element={<SessionPage />} />
           <Route path="/woche" element={<WeekPage />} />
           <Route path="/plan" element={<PlanPage />} />

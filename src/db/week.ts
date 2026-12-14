@@ -71,6 +71,11 @@ export async function pinSlot(db: PumpiDB, id: string, templateId: string | unde
   await db.slots.update(id, { assignedTemplateId: templateId })
 }
 
+/** Eigener Name für das Workout an diesem Termin. Leer: wieder der Name der Vorlage. */
+export async function renameSlot(db: PumpiDB, id: string, name: string): Promise<void> {
+  await db.slots.update(id, { customName: name.trim().slice(0, 40) || undefined })
+}
+
 /** Sagt einen Termin ab. Die restliche Woche wird daraufhin neu belegt. */
 export async function cancelSlot(db: PumpiDB, slot: Slot, reason: SkipReason, plannedTemplateId?: string): Promise<void> {
   await db.skipEvents.add({ id: crypto.randomUUID(), date: slot.start, slotId: slot.id, plannedTemplateId, reason })

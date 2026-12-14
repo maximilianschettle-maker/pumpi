@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Check, MoreVertical, Plus, Star } from 'lucide-react'
+import { ArrowLeft, Check, MoreVertical, Plus, Star, Timer } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useActiveExercises, useExerciseMap, useSettings } from '../../db/hooks.ts'
@@ -19,10 +19,12 @@ import {
 } from '../../db/sessions.ts'
 import { deloadWeight } from '../../engine/block.ts'
 import { PLATEAU_TEXT, deloadHint, exerciseHistory, formatKg, hint, isPlateau, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
+import { REST_GUIDE, REST_SOURCE, clampRest, formatRest } from '../../engine/rest.ts'
 import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
 import type { Exercise, PlannedExercise, Session, SetLog } from '../../types.ts'
 import { cancelBeep, scheduleBeep } from '../../ui/beep.ts'
 import { setsLabel } from '../../ui/labels.ts'
+import { clearRestNotification } from '../../ui/notify.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import { useWakeLock } from '../../ui/useWakeLock.ts'
 import ReplaceSheet from './ReplaceSheet.tsx'
@@ -92,6 +94,9 @@ function RunningSession({ session }: { session: Session }) {
   const [adding, setAdding] = useState(false)
   const [confirmAbort, setConfirmAbort] = useState(false)
   const [notes, setNotes] = useState(session.notes ?? '')
+  // Satz, dessen RIR gerade nachgetragen wird (der zuletzt geloggte zeigt die Auswahl von selbst)
+  const [rirFor, setRirFor] = useState<string | null>(null)
+  const [restOpen, setRestOpen] = useState(false)
 
   useWakeLock(true)
   useEffect(() => cancelBeep, [])
@@ -119,6 +124,7 @@ function RunningSession({ session }: { session: Session }) {
   function stopRest() {
     setRest(null)
     cancelBeep()
+    if (settings?.restNotify) void clearRestNotification()
   }
 
   async function toggleSet(block: PlannedExercise[], p: PlannedExercise, setNumber: number, values: SetValues) {
@@ -128,6 +134,7 @@ function RunningSession({ session }: { session: Session }) {
       return
     }
     await logSet(db, session, p.exerciseId, setNumber, values)
+    setRirFor(null)
     const done = new Map<string, number>()
     for (const l of logs ?? []) done.set(l.exerciseId, (done.get(l.exerciseId) ?? 0) + 1)
     done.set(p.exerciseId, (done.get(p.exerciseId) ?? 0) + 1)
@@ -135,7 +142,7 @@ function RunningSession({ session }: { session: Session }) {
     const workoutDone = session.plannedExercises
       .filter((e) => !skipped.has(e.exerciseId))
       .every((e) => (done.get(e.exerciseId) ?? 0) >= e.sets)
-    if (!workoutDone && roundComplete(active, done, setNumber)) startRest(restSeconds)
+    if (!workoutDone && restSeconds > 0 && roundComplete(active, done, setNumber)) startRest(restSeconds)
     else stopRest()
   }
 
@@ -166,7 +173,37 @@ function RunningSession({ session }: { session: Session }) {
             Läuft seit <Elapsed startedAt={session.startedAt} /> · {setsLabel(logs.length)}
           </div>
         </div>
+        <button
+          type="button"
+          onClick={() => setRestOpen(!restOpen)}
+          aria-expanded={restOpen}
+          aria-label={`Pause einstellen, aktuell ${restSeconds > 0 ? formatRest(restSeconds) : 'aus'}`}
+          className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-hoch px-3 text-sm font-semibold tabular-nums text-gedimmt"
+        >
+          <Timer size={16} aria-hidden /> {restSeconds > 0 ? formatRest(restSeconds) : 'aus'}
+        </button>
       </div>
+
+      {restOpen && (
+        <div className="karte space-y-3 p-4">
+          <div>
+            <div className="mb-1.5 text-sm">Pause nach einem Satz bzw. Supersatz (Sekunden)</div>
+            <div className="flex">
+              <Stepper value={restSeconds} step={15} label="Pause in Sekunden" onChange={(v) => void db.settings.update('main', { restSeconds: clampRest(v) })} />
+            </div>
+            <p className="mt-1.5 text-xs text-gedimmt">Ohne Obergrenze: Tippe auf die Zahl für einen beliebigen Wert. 0 schaltet den Timer ab. Gilt ab der nächsten Pause.</p>
+          </div>
+          <ul className="space-y-1 text-sm">
+            {REST_GUIDE.map((g) => (
+              <li key={g.label} className="flex justify-between gap-3">
+                <span className="text-gedimmt">{g.label}</span>
+                <span className="shrink-0 font-semibold tabular-nums">{g.range}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-gedimmt">{REST_SOURCE}</p>
+        </div>
+      )}
 
       {blocks.map((block, i) => (
         <div key={i} className={`karte ${block.length > 1 ? 'border-l-4 border-l-akzent' : ''}`}>
@@ -257,14 +294,20 @@ function RunningSession({ session }: { session: Session }) {
                             <div className="flex items-center gap-1">
                               <span className="w-4 text-center text-sm font-semibold text-gedimmt">{setNumber}</span>
                               {logged ? (
-                                <div className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gruen/10 text-lg font-semibold tabular-nums text-gruen">
+                                <button
+                                  type="button"
+                                  aria-label={`${ex.name} Satz ${setNumber}: RIR eintragen`}
+                                  aria-expanded={lastLog?.id === logged.id || rirFor === logged.id}
+                                  onClick={() => setRirFor(rirFor === logged.id ? null : logged.id)}
+                                  className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gruen/10 text-lg font-semibold tabular-nums text-gruen active:opacity-70"
+                                >
                                   {logged.weightKg > 0 && <span>{formatKg(logged.weightKg)} kg ×</span>}
                                   <span>
                                     {logged.reps}
                                     {ex.unit === 'seconds' ? ' Sek.' : logged.weightKg > 0 ? '' : ' Wdh'}
                                   </span>
-                                  {logged.rir !== undefined && <span className="text-xs font-normal">RIR {logged.rir === 3 ? '3+' : logged.rir}</span>}
-                                </div>
+                                  <span className="text-xs font-normal">RIR {logged.rir === undefined ? '?' : logged.rir === 3 ? '3+' : logged.rir}</span>
+                                </button>
                               ) : (
                                 <>
                                   <Stepper grow="flex-[1.4]" value={values.weightKg} step={weightStep(ex)} label={`${ex.name} Satz ${setNumber} Gewicht`} onChange={(weightKg) => change({ weightKg })} />
@@ -286,7 +329,7 @@ function RunningSession({ session }: { session: Session }) {
                                 <Check size={22} strokeWidth={3} aria-hidden />
                               </button>
                             </div>
-                            {logged && lastLog?.id === logged.id && (
+                            {logged && (lastLog?.id === logged.id || rirFor === logged.id) && (
                               <div className="ml-5 mt-1.5 flex items-center gap-1.5" role="group" aria-label="Wiederholungen in Reserve">
                                 <span className="text-xs text-gedimmt">RIR</span>
                                 {RIR_CHOICES.map((r) => (
@@ -367,6 +410,7 @@ function RunningSession({ session }: { session: Session }) {
         <RestTimer
           key={rest}
           endsAt={rest}
+          notify={settings?.restNotify}
           onAdd={(s) => {
             const next = rest + s * 1000
             setRest(next)

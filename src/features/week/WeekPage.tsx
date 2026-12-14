@@ -10,16 +10,23 @@ import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
 import EffortPicker from '../../ui/EffortPicker.tsx'
 import { deloadActive } from '../../engine/block.ts'
 import { db } from '../../db/schema.ts'
-import { backfillSession, startSession } from '../../db/sessions.ts'
-import { addSlot, cancelSlot, deleteSlot, pinSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from '../../db/week.ts'
+import { backfillSession } from '../../db/sessions.ts'
+import { addSlot, cancelSlot, deleteSlot, pinSlot, renameSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from '../../db/week.ts'
 import { addDays, dayKey, isoWeekday, slotDate, timeOf } from '../../engine/time.ts'
 import type { Location, ProfileEntry, SportId } from '../../types.ts'
 import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL, WEEKDAY_SHORT, formatSets } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
+import type { PreviewState } from '../session/PreviewPage.tsx'
 import { useWeekPlan, type WeekSlot } from './useWeekPlan.ts'
 
 const MINUTE_CHOICES = [15, 20, 25, 30, 40, 45, 50, 60, 75, 90]
 const dateText = (d: Date) => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })
+
+/** Vorschau-Daten für das Workout eines Termins. */
+function previewOf(row: WeekSlot): PreviewState | undefined {
+  const option = row.assignment?.option
+  return option ? { template: option.template, reason: option.reason, trimmed: option.trimmed, name: row.slot.customName } : undefined
+}
 
 /** Einheiten-Sportarten aus dem Profil: für sie gibt es feste Termine (Kurse). */
 function activityModules(profile: ProfileEntry[] | undefined): SportModule[] {
@@ -103,7 +110,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   )
 }
 
-function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date; onClose: () => void }) {
+function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; weekStart: Date; onClose: () => void; onPreview: () => void }) {
   const { slot, assignment, status } = row
   const [form, setForm] = useState<FormState>({ sport: slot.sport ?? '', weekday: isoWeekday(row.start), time: timeOf(row.start), location: slot.location, minutes: slot.maxMinutes })
   const [effort, setEffort] = useState(3)
@@ -118,9 +125,16 @@ function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date
   const canBackfill = !slot.sport && (status === 'missed' || (status === 'open' && row.start < now))
   // eine Einheit lässt sich eintragen, sobald ihr Tag da ist
   const canLog = !!module && (status === 'missed' || (status === 'open' && dayKey(row.start) <= dayKey(now)))
+  // Nachtragen geht mit jedem Workout, egal für welchen Ort der Termin gedacht war: die des Termin-Orts stehen vorn
   const backfillChoices = (templates ?? [])
-    .filter((t) => t.location === slot.location && t.source !== 'generated')
-    .sort((a, b) => Number(b.isStandard) - Number(a.isStandard) || (a.standardPos ?? 0) - (b.standardPos ?? 0) || a.name.localeCompare(b.name, 'de'))
+    .filter((t) => t.source !== 'generated')
+    .sort(
+      (a, b) =>
+        Number(b.location === slot.location) - Number(a.location === slot.location) ||
+        Number(b.isStandard) - Number(a.isStandard) ||
+        (a.standardPos ?? 0) - (b.standardPos ?? 0) ||
+        a.name.localeCompare(b.name, 'de'),
+    )
 
   return (
     <Sheet title={`${WEEKDAY_SHORT[isoWeekday(row.start)]} ${dateText(row.start)} · ${timeOf(row.start)}`} onClose={onClose}>
@@ -133,11 +147,29 @@ function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date
             </button>
           )}
           {assignment.option && (
-            <div className="karte border-akzent px-4 py-3">
-              <div className="text-xs text-akzent">{assignment.pinned ? 'Selbst gewählt' : 'Geplant'}</div>
-              <div className="font-semibold">{assignment.option.template.name}</div>
-              <div className="text-xs text-gedimmt">{assignment.option.reason}</div>
-            </div>
+            <>
+              <div className="karte border-akzent px-4 py-3">
+                <div className="text-xs text-akzent">{assignment.pinned ? 'Selbst gewählt' : 'Geplant'}</div>
+                <div className="font-semibold">{slot.customName ?? assignment.option.template.name}</div>
+                {slot.customName && <div className="text-xs text-gedimmt">Vorlage: {assignment.option.template.name}</div>}
+                <div className="text-xs text-gedimmt">{assignment.option.reason}</div>
+              </div>
+              <button type="button" className="taste w-full" onClick={onPreview}>
+                Workout ansehen
+              </button>
+              <label className="block">
+                <span className="text-xs text-gedimmt">Eigener Name für diesen Termin</span>
+                <input
+                  className="feld mt-1"
+                  defaultValue={slot.customName ?? ''}
+                  placeholder={assignment.option.template.name}
+                  maxLength={40}
+                  onBlur={(e) => void renameSlot(db, slot.id, e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                />
+              </label>
+              <p className="text-xs text-gedimmt">Der Name gilt für diesen Termin und das Training daraus. Die Vorlage selbst benennst du unter Plan um.</p>
+            </>
           )}
           {choices.length > 0 && <p className="text-xs text-gedimmt">Stattdessen festlegen:</p>}
           {choices.map((o) => (
@@ -209,6 +241,7 @@ function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date
             {backfillChoices.map((t) => (
               <button key={t.id} type="button" className="taste" onClick={() => void backfillSession(db, t, exercises, row.start).then(onClose)}>
                 {t.name}
+                {t.location !== slot.location && <span className="font-normal text-gedimmt">{LOCATION_LABEL[t.location]}</span>}
               </button>
             ))}
           </div>
@@ -221,7 +254,7 @@ function SlotSheet({ row, weekStart, onClose }: { row: WeekSlot; weekStart: Date
         </button>
       )}
 
-      {(status === 'open' || status === 'skipped') && (
+      {status !== 'done' && (
         <section className="space-y-2">
           <h3 className="ueberschrift">Termin ändern</h3>
           <SlotForm value={form} onChange={setForm} />
@@ -259,13 +292,13 @@ function SlotCard({
   labels,
   today,
   onOpen,
-  onStart,
+  onPreview,
 }: {
   row: WeekSlot
   labels: Map<string, string>
   today: boolean
   onOpen: () => void
-  onStart: () => void
+  onPreview: () => void
 }) {
   const { slot, status, assignment } = row
   const option = assignment?.option
@@ -295,10 +328,11 @@ function SlotCard({
           <>
             <div className="mt-1 flex items-center gap-1.5 font-semibold">
               {assignment.pinned && <Pin size={14} className="shrink-0 text-akzent" aria-label="Selbst gewählt" />}
-              {option.template.name}
+              {slot.customName ?? option.template.name}
               {option.trimmed.length > 0 && <span className="font-normal text-gedimmt">(gekürzt)</span>}
             </div>
             <div className="mt-0.5 text-xs text-gedimmt">
+              {slot.customName ? `${option.template.name} · ` : ''}
               ca. {option.minutes} Min. · {option.template.exercises.length} Übungen
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -317,10 +351,10 @@ function SlotCard({
         {status === 'open' && module && <div className="mt-1 font-semibold">{module.name}</div>}
         {status === 'open' && !module && !option && <div className="mt-1 text-sm text-gedimmt">{assignment?.note ?? 'Frei'}</div>}
       </button>
-      {today && status === 'open' && option && (
+      {status === 'open' && option && (
         <div className="border-t border-rand p-3">
-          <button type="button" className="taste-akzent w-full" onClick={onStart}>
-            Jetzt starten
+          <button type="button" className={`${today ? 'taste-akzent' : 'taste'} w-full`} onClick={onPreview}>
+            {today ? 'Ansehen und starten' : 'Workout ansehen'}
           </button>
         </div>
       )}
@@ -428,10 +462,7 @@ export default function WeekPage() {
               labels={labelById}
               today={dayKey(r.start) === today}
               onOpen={() => setOpenId(r.slot.id)}
-              onStart={async () => {
-                const session = await startSession(db, r.assignment!.option!.template, exercises)
-                navigate(`/training/${session.id}`)
-              }}
+              onPreview={() => navigate('/start', { state: previewOf(r) })}
             />
           ))}
         </ul>
@@ -470,7 +501,7 @@ export default function WeekPage() {
         <p className="text-xs text-gedimmt">Neue Wochen starten mit der Standardwoche. Vergangene Tage bleiben beim Zurücksetzen unverändert.</p>
       </section>
 
-      {openRow && <SlotSheet key={openRow.slot.id} row={openRow} weekStart={weekStart} onClose={() => setOpenId(null)} />}
+      {openRow && <SlotSheet key={openRow.slot.id} row={openRow} weekStart={weekStart} onClose={() => setOpenId(null)} onPreview={() => navigate('/start', { state: previewOf(openRow) })} />}
 
       {adding && (
         <Sheet title="Termin hinzufügen" onClose={() => setAdding(null)}>

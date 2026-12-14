@@ -137,6 +137,12 @@ export default function TemplatePage() {
         </button>
       )}
 
+      {!running && !editing && template.exercises.length > 0 && (
+        <button type="button" className="taste -mt-3 w-full" onClick={() => navigate('/start', { state: { template } })}>
+          Nur für heute anpassen
+        </button>
+      )}
+
       {backfillDay === null ? (
         <button type="button" className="-mt-3 min-h-10 w-full text-sm text-gedimmt" onClick={() => setBackfillDay(dayKey(now))}>
           Vergessen zu loggen? Training nachtragen

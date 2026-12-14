@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronDown, ChevronRight, Lightbulb, Play } from 'lucide-react'
+import { ChevronRight, Lightbulb } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { logActivity } from '../../db/activity.ts'
@@ -12,16 +12,17 @@ import { activeSkills, currentStage, stageReady } from '../../sports/skills.ts'
 import EffortPicker from '../../ui/EffortPicker.tsx'
 import Stepper from '../../ui/Stepper.tsx'
 import { db } from '../../db/schema.ts'
-import { setDeload, skipToday, startFreeSession, startSession, unskipToday } from '../../db/sessions.ts'
+import { setDeload, skipToday, startFreeSession, unskipToday } from '../../db/sessions.ts'
 import { acceptTip, dismissTip, ensureTip } from '../../db/tips.ts'
 import { countsForBlock, deloadActive } from '../../engine/block.ts'
 import { backupDue, sessionMinutes } from '../../engine/sessionStats.ts'
 import { blockProgress, suggest, type Option } from '../../engine/suggest.ts'
 import { addDays, dayKey } from '../../engine/time.ts'
-import type { Exercise, Location } from '../../types.ts'
+import type { Location } from '../../types.ts'
 import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL as REASON_LABEL, formatSets, setsLabel } from '../../ui/labels.ts'
 import MuscleMap from '../../ui/MuscleMap.tsx'
 import VolumeBars from '../../ui/VolumeBars.tsx'
+import type { PreviewState } from '../session/PreviewPage.tsx'
 import { useWeekPlan } from '../week/useWeekPlan.ts'
 
 const MINUTE_CHOICES = [15, 20, 30, 40, 60]
@@ -45,74 +46,34 @@ function storedChoice(today: string): Choice | undefined {
   return undefined
 }
 
-function OptionCard({
-  option,
-  exercises,
-  primary,
-  disabled,
-  onStart,
-}: {
-  option: Option
-  exercises: Map<string, Exercise>
-  primary: boolean
-  disabled: boolean
-  onStart: () => void
-}) {
-  const [open, setOpen] = useState(false)
+/** Ein Vorschlag. Antippen öffnet die Vorschau, gestartet wird erst dort. */
+function OptionCard({ option, name, primary, onOpen }: { option: Option; name?: string; primary: boolean; onOpen: () => void }) {
   const { template } = option
   return (
-    <div className={`karte ${primary ? 'border-akzent' : ''}`}>
-      <div className="flex items-start gap-3 p-4">
-        <div className="min-w-0 flex-1">
-          {primary && <div className="text-xs font-semibold uppercase tracking-wider text-akzent">Empfehlung</div>}
-          <div className={`font-semibold ${primary ? 'text-lg' : ''}`}>
-            {template.name}
-            {option.trimmed.length > 0 && <span className="font-normal text-gedimmt"> (gekürzt)</span>}
-          </div>
-          <div className="mt-0.5 text-xs text-gedimmt">
-            {LOCATION_LABEL[template.location]} · ca. {option.minutes} Min. · {template.exercises.length} Übungen
-          </div>
-          <p className="mt-2 text-sm">{option.reason}</p>
-          {option.gains.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {option.gains.slice(0, 4).map((g) => (
-                <span key={g.target.id} className="chip">
-                  {g.target.label} +{formatSets(option.added[g.target.id])}
-                </span>
-              ))}
-            </div>
-          )}
+    <button type="button" onClick={onOpen} aria-label={`${name ?? template.name} ansehen`} className={`karte flex w-full items-center gap-3 p-4 text-left active:opacity-70 ${primary ? 'border-akzent' : ''}`}>
+      <div className="min-w-0 flex-1">
+        {primary && <div className="text-xs font-semibold uppercase tracking-wider text-akzent">Empfehlung</div>}
+        <div className={`font-semibold ${primary ? 'text-lg' : ''}`}>
+          {name ?? template.name}
+          {option.trimmed.length > 0 && <span className="font-normal text-gedimmt"> (gekürzt)</span>}
         </div>
-        <button
-          type="button"
-          onClick={onStart}
-          disabled={disabled}
-          aria-label={`${template.name} starten`}
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl active:opacity-70 disabled:opacity-40 ${primary ? 'bg-anlauf text-grund' : 'bg-hoch text-akzent'}`}
-        >
-          <Play size={20} className="fill-current" aria-hidden />
-        </button>
+        <div className="mt-0.5 text-xs text-gedimmt">
+          {name && name !== template.name ? `${template.name} · ` : ''}
+          {LOCATION_LABEL[template.location]} · ca. {option.minutes} Min. · {template.exercises.length} Übungen
+        </div>
+        <p className="mt-2 text-sm">{option.reason}</p>
+        {option.gains.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {option.gains.slice(0, 4).map((g) => (
+              <span key={g.target.id} className="chip">
+                {g.target.label} +{formatSets(option.added[g.target.id])}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        className="flex min-h-10 w-full items-center justify-between border-t border-rand px-4 text-xs text-gedimmt"
-      >
-        Übungen {open ? 'ausblenden' : 'anzeigen'}
-        <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
-      </button>
-      {open && (
-        <ul className="space-y-1 px-4 pb-3 text-sm">
-          {template.exercises.map((te) => (
-            <li key={te.exerciseId} className="flex justify-between gap-3">
-              <span className="min-w-0 truncate">{exercises.get(te.exerciseId)?.name ?? te.exerciseId}</span>
-              <span className="shrink-0 tabular-nums text-gedimmt">{te.amrap ? `${te.sets}×max` : `${te.sets}×${te.repMin}–${te.repMax}`}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      <ChevronRight size={20} className="shrink-0 text-gedimmt" aria-hidden />
+    </button>
   )
 }
 
@@ -199,9 +160,12 @@ export default function StartPage() {
     localStorage.setItem(CHOICE_KEY, JSON.stringify({ day: today, ...next }))
   }
 
-  async function start(option: Option) {
-    const session = await startSession(db, option.template, exercises!)
-    navigate(`/training/${session.id}`)
+  // Der eigene Name aus dem Wochenplan gehört zum heutigen Termin und seinem Workout
+  const plannedName = planned ? todaysSlot?.slot.customName : undefined
+
+  function open(option: Option) {
+    const state: PreviewState = { template: option.template, reason: option.reason, trimmed: option.trimmed, name: option === planned ? plannedName : undefined }
+    navigate('/start', { state })
   }
 
   async function startFree() {
@@ -359,7 +323,9 @@ export default function StartPage() {
 
               {suggestion.status === 'train' && suggestion.note && <p className="text-sm text-gedimmt">{suggestion.note}</p>}
 
-              {planned && <p className="text-xs text-gedimmt">Die Empfehlung kommt aus deinem Wochenplan.</p>}
+              <p className="text-xs text-gedimmt">
+                {planned ? 'Die Empfehlung kommt aus deinem Wochenplan. ' : ''}Tippe ein Workout an, um es anzusehen, anzupassen und zu starten.
+              </p>
 
               {options.length === 0 ? (
                 <p className="karte p-4 text-sm text-gedimmt">
@@ -368,7 +334,7 @@ export default function StartPage() {
                 </p>
               ) : (
                 options.map((o, i) => (
-                  <OptionCard key={o.template.id} option={o} exercises={exercises} primary={i === 0} disabled={false} onStart={() => void start(o)} />
+                  <OptionCard key={o.template.id} option={o} name={o === planned ? plannedName : undefined} primary={i === 0} onOpen={() => open(o)} />
                 ))
               )}
 
