@@ -242,7 +242,7 @@ export default function StatsPage() {
                   {weeks.map((w) => {
                     const sets = w.volume.groups[t.id] ?? 0
                     return (
-                      <td key={w.weekStart.toISOString()} className={`rounded py-1.5 ${w.sessions === 0 ? 'bg-hoch/40 text-gedimmt' : CELL[ampel(sets, t)]}`}>
+                      <td key={w.weekStart.toISOString()} className={`rounded py-1.5 ${w.sessions === 0 ? 'bg-white/5 text-gedimmt' : CELL[ampel(sets, t)]}`}>
                         {w.sessions === 0 ? '·' : formatSets(sets)}
                       </td>
                     )

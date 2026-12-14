@@ -14,26 +14,69 @@ body {
   overscroll-behavior-y: none;
 }
 
+@layer base {
+  h1 {
+    @apply font-display uppercase;
+    letter-spacing: -0.01em;
+  }
+  /* Auswahllisten öffnen sich als System-Liste: dort braucht es einen deckenden Grund */
+  select option {
+    background: #17181a;
+    color: #fff;
+  }
+}
+
 @layer components {
+  /* Grund der App: drei weiche Farbflecken aus dem Verlauf. Sie stehen still, der Inhalt scrollt darüber. */
+  .app-grund {
+    background:
+      radial-gradient(circle at 8% 4%, rgba(47, 140, 240, 0.42), transparent 42%),
+      radial-gradient(circle at 92% 44%, rgba(140, 111, 224, 0.36), transparent 42%),
+      radial-gradient(circle at 12% 92%, rgba(240, 137, 78, 0.32), transparent 44%),
+      #0a0a0b;
+  }
+  /* Glas-Karte. Ohne Weichzeichner: der Grund dahinter ist schon weich, das spart Leistung beim Scrollen. */
   .karte {
-    @apply rounded-2xl border border-rand bg-flaeche;
+    @apply rounded-3xl border border-rand;
+    background-color: rgba(255, 255, 255, 0.07);
+  }
+  /* Hervorgehobene Karte: dunkles Glas mit Rahmen im vollen Verlauf. Gilt auch für alle Karten mit `border-akzent`. */
+  .rahmen,
+  .karte.border-akzent {
+    border: 2px solid transparent;
+    background:
+      linear-gradient(rgba(22, 24, 30, 0.82), rgba(22, 24, 30, 0.82)) padding-box,
+      linear-gradient(100deg, #2f8cf0 0%, #4aa3ff 28%, #8c6fe0 52%, #f0894e 76%, #f6cb85 100%) border-box;
+  }
+  /* Durchscheinende Bedienebene (Navigation): hier scrollt Inhalt darunter durch, deshalb mit Weichzeichner. */
+  .glas {
+    @apply border border-rand;
+    background-color: rgba(30, 32, 38, 0.6);
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full bg-hoch px-2.5 py-1 text-xs text-gedimmt;
+    @apply inline-flex items-center gap-1 rounded-full bg-hoch px-2.5 py-1 text-xs text-schrift;
   }
   .taste {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-hoch px-4 text-sm font-semibold text-schrift active:opacity-70 disabled:opacity-40;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-rand bg-hoch px-4 text-sm font-semibold text-schrift active:opacity-70 disabled:opacity-40;
   }
+  /* die eine wichtigste Aktion: gefüllt, warm */
   .taste-akzent {
-    @apply taste bg-anlauf text-grund;
+    @apply taste border-0 bg-warm text-grund;
+  }
+  /* die zweitwichtigste Aktion: Glas mit Verlaufsrahmen */
+  .taste-rahmen {
+    @apply taste rahmen;
   }
   .taste-gefahr {
-    @apply taste bg-rot/15 text-rot;
+    @apply taste border-rot/30 bg-rot/15 text-rot;
   }
   .ueberschrift {
     @apply text-xs font-semibold uppercase tracking-wider text-gedimmt;
   }
   .feld {
-    @apply min-h-12 w-full rounded-xl border border-rand bg-flaeche px-3 text-sm text-schrift placeholder:text-gedimmt focus:border-akzent focus:outline-none;
+    @apply min-h-12 w-full rounded-2xl border border-rand px-3 text-sm text-schrift placeholder:text-gedimmt focus:border-akzent focus:outline-none;
+    background-color: rgba(255, 255, 255, 0.06);
   }
 }

@@ -441,3 +441,15 @@ Ersetzt für Einheiten-Sportarten (Pole Dance, Tanzen) die frühere Rechnung mit
 - **Startseite:** Begrüßung mit Namen; Skills, Stretching und Einheiten stehen unter „Deine Sportarten"; die Karte „Belastung durch Sport" steht nur noch in Stats (auf Start bleibt die Zeile mit Minuten und Kalorien samt Link); Muskelkater ist eine einzelne Taste, solange nichts gemeldet ist; „Letzte Trainings" zeigt drei, der Rest steht im Kalender.
 - **Offen:** neues Design (drei Entwürfe liegen zur Auswahl vor), Datensicherung außerhalb des Geräts.
 
+## 11h. Stil „Glas" (14.12.2026, gebaut)
+
+Gewählt aus den Entwürfen (Reihe 7 der Entwurfs-Seite). Nur Aussehen, keine neue Logik außer dem Sofort-Start.
+
+- **Grund:** Schwarz (`#0A0A0B`) mit drei weichen, feststehenden Farbflecken aus dem Anlauf-Verlauf (`.app-grund`).
+- **Karten:** durchscheinendes Glas (`.karte`), stark gerundet. Bewusst ohne Weichzeichner, der Grund ist schon weich; nur die Navigation zeichnet weich (`.glas`).
+- **Drei Stufen von Tasten:** gefüllt und warm (`.taste-akzent`, Kupfer zu Strohgelb) für die eine wichtigste Aktion je Bildschirm; Glas mit Verlaufsrahmen (`.taste-rahmen`, `.rahmen`) für die zweitwichtigste Aktion und für Hervorhebungen (heutiger Tag, nächster Termin, gewählte Sportart, laufende Pause); neutrales Glas (`.taste`) für alles andere.
+- **Akzentfarbe** ist Strohgelb statt Blau. Karten mit `border-akzent` bekommen automatisch den Verlaufsrahmen.
+- **Schrift:** Inter für Text, Space Grotesk für Seitentitel (Großbuchstaben) und große Zahlen. Beide liegen als Pakete in der App, damit sie offline funktionieren.
+- **Navigation:** schwebende Glas-Leiste mit abgerundeten Enden; der aktive Tab ist eine helle Pille.
+- **Startseite:** Datum und Begrüßung groß; die Empfehlung als große Karte mit „Starten" (startet sofort, ohne Umweg über die Vorschau) und „Workout ansehen und anpassen"; weitere Vorschläge als schlichte Zeilen; neue Wochenleiste Mo–So (heute mit Verlaufsrahmen, Punkt grün = erledigt, grau = geplant, rot = verpasst), führt zur Woche.
+- **Pause im Training:** schwebende Karte mit Verlaufsrahmen statt Leiste am Rand.

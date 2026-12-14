@@ -3,26 +3,28 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      // Palette „Anlauffarben": Stahl, der durch Hitze anläuft (data/20200618-IMG_9335.jpg).
-      // Grundtöne sind das dunkle Stahlgrau, der Akzent das Anlauf-Blau; der ganze Verlauf
-      // (Blau, Violett, Kupfer, Strohgelb) liegt als `bg-anlauf` auf den wichtigsten Tasten.
+      // Stil „Glas" (SPEC.md 11h): schwarzer Grund mit weichen Farbflecken aus dem Anlauf-Verlauf,
+      // darüber durchscheinende Karten. Der volle Verlauf (`bg-anlauf`) ist Erkennungszeichen und Rahmen,
+      // die warme Hälfte (`bg-warm`) gehört der einen wichtigsten Taste je Bildschirm.
       colors: {
-        grund: '#10151D', // App-Hintergrund
-        flaeche: '#1A222E', // Karten
-        hoch: '#26313F', // erhöhte Fläche (Chips, Tasten)
-        rand: '#394758',
-        schrift: '#F4E9D8', // warmes Strohweiß
-        gedimmt: '#9FACBD',
-        akzent: '#4AA3FF',
+        grund: '#0A0A0B', // App-Hintergrund
+        flaeche: '#17181A', // deckende Fläche (Blätter, Pausen-Leiste)
+        hoch: 'rgba(255, 255, 255, 0.10)', // erhöhte Glas-Fläche (Chips, Tasten, Balken-Spur)
+        rand: 'rgba(255, 255, 255, 0.18)',
+        schrift: '#FFFFFF',
+        gedimmt: '#B4B9C1',
+        akzent: '#F6CB85', // Strohgelb: gewählte Zustände, Hervorhebungen
         gruen: '#4ADE80',
         gelb: '#FFA64D',
         rot: '#FF7B72',
       },
       backgroundImage: {
         anlauf: 'linear-gradient(100deg, #2F8CF0 0%, #4AA3FF 28%, #8C6FE0 52%, #F0894E 76%, #F6CB85 100%)',
+        warm: 'linear-gradient(100deg, #F0894E 0%, #F6CB85 100%)',
       },
       fontFamily: {
-        sans: ['system-ui', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['"Inter Variable"', 'system-ui', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['"Space Grotesk"', '"Inter Variable"', 'system-ui', 'sans-serif'],
       },
     },
   },

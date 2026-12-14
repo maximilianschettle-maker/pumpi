@@ -67,8 +67,8 @@ export default function App() {
   }
 
   return (
-    <div className="mx-auto flex h-full max-w-xl flex-col">
-      <main className="flex-1 overflow-y-auto px-4 pb-6 pt-[max(1rem,env(safe-area-inset-top))]">
+    <div className="app-grund relative mx-auto flex h-full max-w-xl flex-col">
+      <main className={`flex-1 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] ${inSession ? 'pb-6' : 'pb-28'}`}>
         <Routes>
           <Route path="/" element={<StartPage />} />
           <Route path="/start" element={<PreviewPage />} />
@@ -92,19 +92,19 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-      <nav className={`border-t border-rand bg-flaeche pb-[env(safe-area-inset-bottom)] ${inSession ? 'hidden' : 'flex'}`}>
+      <nav className={`glas absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 gap-0.5 rounded-full p-1.5 ${inSession ? 'hidden' : 'flex'}`}>
         {TABS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
             end={to === '/'}
             className={({ isActive }) =>
-              `flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${
-                isActive || (to === '/plan' && inPlan) || (to === '/woche' && pathname === '/kalender') || (to === '/profil' && inProfile) ? 'text-akzent' : 'text-gedimmt'
+              `flex min-h-[3.25rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] ${
+                isActive || (to === '/plan' && inPlan) || (to === '/woche' && pathname === '/kalender') || (to === '/profil' && inProfile) ? 'bg-white/15 font-bold text-schrift' : 'text-gedimmt'
               }`
             }
           >
-            <Icon size={22} aria-hidden />
+            <Icon size={20} aria-hidden />
             {label}
           </NavLink>
         ))}

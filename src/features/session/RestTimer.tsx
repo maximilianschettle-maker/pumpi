@@ -37,9 +37,9 @@ export default function RestTimer({ endsAt, onAdd, onClose, notify }: Props) {
     <div
       role="timer"
       aria-label="Pause"
-      className={`fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] ${over ? 'border-gruen bg-gruen text-grund' : 'border-rand bg-flaeche'}`}
+      className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto max-w-xl rounded-3xl ${over ? 'border-2 border-gruen bg-gruen text-grund' : 'rahmen'}`}
     >
-      <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-3">
+      <div className="flex items-center gap-3 px-4 py-3">
         <div className="flex-1">
           <div className={`text-xs ${over ? 'text-grund/80' : 'text-gedimmt'}`}>{over ? 'Pause vorbei' : 'Pause'}</div>
           <div className="text-3xl font-bold tabular-nums leading-none">{over ? 'Weiter' : `${mm}:${ss}`}</div>

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Lightbulb } from 'lucide-react'
+import { ChevronRight, Lightbulb, Play } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { logActivity, setSoreness } from '../../db/activity.ts'
@@ -13,7 +13,7 @@ import { heldSeconds, minutesText, stretchSummary } from '../../engine/stretch.t
 import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
 import { activeSkills, currentStage, stageReady } from '../../sports/skills.ts'
 import { db } from '../../db/schema.ts'
-import { setDeload, skipToday, startFreeSession, unskipToday } from '../../db/sessions.ts'
+import { setDeload, skipToday, startFreeSession, startSession, unskipToday } from '../../db/sessions.ts'
 import { acceptTip, dismissTip, ensureTip } from '../../db/tips.ts'
 import { countsForBlock, deloadActive } from '../../engine/block.ts'
 import { backupDue, sessionMinutes } from '../../engine/sessionStats.ts'
@@ -24,7 +24,7 @@ import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL as REASON_LABEL, format
 import MuscleMap from '../../ui/MuscleMap.tsx'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 import type { PreviewState } from '../session/PreviewPage.tsx'
-import { useWeekPlan } from '../week/useWeekPlan.ts'
+import { useWeekPlan, type WeekSlot } from '../week/useWeekPlan.ts'
 
 const MINUTE_CHOICES = [15, 20, 30, 40, 60]
 
@@ -52,34 +52,81 @@ function storedChoice(today: string): Choice | undefined {
   return undefined
 }
 
-/** Ein Vorschlag. Antippen öffnet die Vorschau, gestartet wird erst dort. */
-function OptionCard({ option, name, primary, onOpen }: { option: Option; name?: string; primary: boolean; onOpen: () => void }) {
+/** Die Empfehlung: groß, mit der einen wichtigsten Taste. „Starten" beginnt sofort, „ansehen" öffnet die Vorschau. */
+function HeroCard({ option, name, onStart, onOpen }: { option: Option; name?: string; onStart: () => void; onOpen: () => void }) {
   const { template } = option
   return (
-    <button type="button" onClick={onOpen} aria-label={`${name ?? template.name} ansehen`} className={`karte flex w-full items-center gap-3 p-4 text-left active:opacity-70 ${primary ? 'border-akzent' : ''}`}>
+    <div className="karte space-y-2.5 p-5">
+      <div className="text-xs font-bold uppercase tracking-wider text-akzent">
+        Heute · {LOCATION_LABEL[template.location]} · ca. {option.minutes} Min.
+      </div>
+      <div className="font-display text-3xl font-bold leading-none">
+        {name ?? template.name}
+        {option.trimmed.length > 0 && <span className="font-sans text-base font-normal text-gedimmt"> (gekürzt)</span>}
+      </div>
+      <p className="text-sm text-schrift/90">
+        {name && name !== template.name ? `${template.name} · ` : ''}
+        {template.exercises.length} Übungen. {option.reason}
+      </p>
+      {option.gains.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {option.gains.slice(0, 4).map((g) => (
+            <span key={g.target.id} className="chip">
+              {g.target.label} +{formatSets(option.added[g.target.id])}
+            </span>
+          ))}
+        </div>
+      )}
+      <button type="button" onClick={onStart} className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
+        <Play size={22} className="fill-grund" aria-hidden /> Starten
+      </button>
+      <button type="button" onClick={onOpen} aria-label={`${name ?? template.name} ansehen`} className="taste-rahmen w-full">
+        Workout ansehen und anpassen
+      </button>
+    </div>
+  )
+}
+
+/** Ein weiterer Vorschlag. Antippen öffnet die Vorschau, gestartet wird erst dort. */
+function OptionCard({ option, name, onOpen }: { option: Option; name?: string; onOpen: () => void }) {
+  const { template } = option
+  return (
+    <button type="button" onClick={onOpen} aria-label={`${name ?? template.name} ansehen`} className="karte flex w-full items-center gap-3 p-4 text-left active:opacity-70">
       <div className="min-w-0 flex-1">
-        {primary && <div className="text-xs font-semibold uppercase tracking-wider text-akzent">Empfehlung</div>}
-        <div className={`font-semibold ${primary ? 'text-lg' : ''}`}>
+        <div className="font-semibold">
           {name ?? template.name}
           {option.trimmed.length > 0 && <span className="font-normal text-gedimmt"> (gekürzt)</span>}
         </div>
         <div className="mt-0.5 text-xs text-gedimmt">
-          {name && name !== template.name ? `${template.name} · ` : ''}
           {LOCATION_LABEL[template.location]} · ca. {option.minutes} Min. · {template.exercises.length} Übungen
         </div>
         <p className="mt-2 text-sm">{option.reason}</p>
-        {option.gains.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {option.gains.slice(0, 4).map((g) => (
-              <span key={g.target.id} className="chip">
-                {g.target.label} +{formatSets(option.added[g.target.id])}
-              </span>
-            ))}
-          </div>
-        )}
       </div>
       <ChevronRight size={20} className="shrink-0 text-gedimmt" aria-hidden />
     </button>
+  )
+}
+
+const DAY_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
+
+/** Die laufende Woche auf einen Blick: heute hervorgehoben, Punkt für erledigt, geplant oder verpasst. */
+function WeekStrip({ monday, today, slots }: { monday: Date; today: string; slots: WeekSlot[] }) {
+  return (
+    <Link to="/woche" aria-label="Zur Woche" className="karte flex gap-1 p-2 active:opacity-70">
+      {DAY_SHORT.map((label, i) => {
+        const date = addDays(monday, i)
+        const key = dayKey(date)
+        const mine = slots.filter((s) => dayKey(s.start) === key)
+        const dot = mine.some((s) => s.status === 'done') ? 'bg-gruen' : mine.some((s) => s.status === 'open') ? 'bg-gedimmt' : mine.some((s) => s.status === 'missed') ? 'bg-rot' : 'bg-transparent'
+        return (
+          <div key={label} className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 ${key === today ? 'rahmen' : 'border-2 border-transparent'}`}>
+            <span className="text-[11px] font-semibold text-gedimmt">{label}</span>
+            <span className="text-base font-bold tabular-nums">{date.getDate()}</span>
+            <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+          </div>
+        )
+      })}
+    </Link>
   )
 }
 
@@ -185,6 +232,13 @@ export default function StartPage() {
     navigate('/start', { state })
   }
 
+  /** Startet die Empfehlung sofort, so wie sie dasteht (gekürzt, mit dem Namen aus dem Wochenplan). */
+  async function startNow(option: Option) {
+    const name = option === planned ? plannedName : undefined
+    const session = await startSession(db, name ? { ...option.template, name } : option.template, exercises!)
+    navigate(`/training/${session.id}`)
+  }
+
   async function startFree() {
     const session = await startFreeSession(db, choice.location)
     navigate(`/training/${session.id}`)
@@ -192,9 +246,12 @@ export default function StartPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-baseline justify-between">
-        <h1 className="bg-anlauf bg-clip-text text-2xl font-bold text-transparent">{settings.name ? `Hallo ${settings.name}` : 'Pumpi'}</h1>
-        <span className="text-xs text-gedimmt">
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-semibold uppercase tracking-wider text-gedimmt">{now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <h1 className="mt-1 truncate text-4xl font-bold leading-none">{settings.name ? `Hallo ${settings.name}` : 'Pumpi'}</h1>
+        </div>
+        <span className="chip shrink-0">
           Block {block.blockNo} · {block.done}/{block.length}
         </span>
       </div>
@@ -340,7 +397,7 @@ export default function StartPage() {
               {suggestion.status === 'train' && suggestion.note && <p className="text-sm text-gedimmt">{suggestion.note}</p>}
 
               <p className="text-xs text-gedimmt">
-                {planned ? 'Die Empfehlung kommt aus deinem Wochenplan. ' : ''}Tippe ein Workout an, um es anzusehen, anzupassen und zu starten.
+                {planned ? 'Die Empfehlung kommt aus deinem Wochenplan. ' : ''}„Starten“ beginnt sofort. Die anderen Vorschläge öffnen sich erst zur Ansicht.
               </p>
 
               {options.length === 0 ? (
@@ -349,9 +406,13 @@ export default function StartPage() {
                   ein freies Workout.
                 </p>
               ) : (
-                options.map((o, i) => (
-                  <OptionCard key={o.template.id} option={o} name={o === planned ? plannedName : undefined} primary={i === 0} onOpen={() => open(o)} />
-                ))
+                options.map((o, i) =>
+                  i === 0 ? (
+                    <HeroCard key={o.template.id} option={o} name={o === planned ? plannedName : undefined} onStart={() => void startNow(o)} onOpen={() => open(o)} />
+                  ) : (
+                    <OptionCard key={o.template.id} option={o} onOpen={() => open(o)} />
+                  ),
+                )
               )}
 
               {suggestion.status === 'train' &&
@@ -395,6 +456,8 @@ export default function StartPage() {
           </div>
         </section>
       )}
+
+      <WeekStrip monday={week.thisWeek} today={today} slots={week.slots} />
 
       {(skills.length > 0 || stretchGoal !== undefined || activities.length > 0) && <h2 className="ueberschrift -mb-3">Deine Sportarten</h2>}
 
