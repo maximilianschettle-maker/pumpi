@@ -1,12 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Lightbulb } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { logActivity, setSoreness } from '../../db/activity.ts'
 import { INTENSITY_LABEL, activeSoreness, intensityOf, sportBlocks, sportProfile, sportTotals } from '../../engine/sportLoad.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import ActivityForm from '../../ui/ActivityForm.tsx'
-import SportLoad from '../../ui/SportLoad.tsx'
 import { DEFAULT_SESSIONS_PER_WEEK, activityCount } from '../../engine/activity.ts'
 import { useExerciseMap, useHistory, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
@@ -146,6 +145,9 @@ export default function StartPage() {
 
   if (!exercises || !templates || !targets || !settings || !history || !suggestion || !setCounts || !week || bodyWeight === undefined) return null
 
+  // erster Start: erst die Einrichtung
+  if (!settings.setupDone && !settings.goalsReviewed) return <Navigate to="/einrichtung" replace />
+
   // Sport-Einheiten der letzten 7 Tage: getrennt von den Kraft-Sätzen
   const sport = sportTotals(history.sessions, settings, addDays(now, -7), now, bodyWeight?.kg)
   const sore = activeSoreness(settings, now)
@@ -163,7 +165,7 @@ export default function StartPage() {
   const stretchEntry = profile?.find((p) => p.sport === 'stretching')
   const stretchGoal = stretchEntry ? (stretchEntry.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES) : undefined
   const stretchMinutes = Math.round(stretchSummary(history.sessions, STRETCH_POSITION_BY_ID, addDays(now, -7), now).seconds / 60)
-  const past = [...history.sessions].sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)).slice(0, 10)
+  const past = [...history.sessions].sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)).slice(0, 3)
   const block = blockProgress(history.sessions.filter(countsForBlock).length, settings.blockLengthSessions)
   const deload = deloadActive(settings, now)
   const todaysSkip = history.skips.find((s) => dayKey(new Date(s.date)) === today)
@@ -191,7 +193,7 @@ export default function StartPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-baseline justify-between">
-        <h1 className="bg-anlauf bg-clip-text text-2xl font-bold text-transparent">Pumpi</h1>
+        <h1 className="bg-anlauf bg-clip-text text-2xl font-bold text-transparent">{settings.name ? `Hallo ${settings.name}` : 'Pumpi'}</h1>
         <span className="text-xs text-gedimmt">
           Block {block.blockNo} · {block.done}/{block.length}
         </span>
@@ -243,26 +245,6 @@ export default function StartPage() {
             </button>
             <button type="button" className="taste" onClick={() => void dismissTip(db, tip.id)}>
               Nein danke
-            </button>
-          </div>
-        </div>
-      )}
-
-      {!settings.goalsReviewed && (
-        <div className="karte space-y-3 border-akzent p-4">
-          <div>
-            <div className="font-semibold">Was und worauf trainierst du?</div>
-            <p className="mt-1 text-sm text-gedimmt">
-              Wähle deine Sportarten (Kraftsport, Calisthenics, Pole Dance, Tanzen, Stretching) und je Muskelgruppe dein Ziel: Muskelaufbau, Kraft,
-              Kraftausdauer oder Erhalt. Daran richten sich Plan, Ampel und Empfehlungen aus. Beides lässt sich jederzeit ändern.
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <Link to="/profil" className="taste-akzent" onClick={() => void db.settings.update('main', { goalsReviewed: true })}>
-              Profil einrichten
-            </Link>
-            <button type="button" className="taste" onClick={() => void db.settings.update('main', { goalsReviewed: true })}>
-              Standard lassen
             </button>
           </div>
         </div>
@@ -414,12 +396,13 @@ export default function StartPage() {
         </section>
       )}
 
+      {(skills.length > 0 || stretchGoal !== undefined || activities.length > 0) && <h2 className="ueberschrift -mb-3">Deine Sportarten</h2>}
+
       {skills.length > 0 && (
         <section className="space-y-3">
-          <h2 className="ueberschrift">Skills</h2>
           <Link to="/skills" className={`karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70 ${skillReady ? 'border-gruen' : ''}`}>
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{skillReady ? `${skillReady.name}: bereit für die nächste Stufe` : `${skills.length} Skills mit Stufen`}</div>
+              <div className="font-medium">{skillReady ? `${skillReady.name}: bereit für die nächste Stufe` : `Skills: ${skills.length} mit Stufen`}</div>
               <div className="mt-0.5 truncate text-xs text-gedimmt">{skills.map((s) => s.name).join(', ')}</div>
             </div>
             <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
@@ -429,11 +412,10 @@ export default function StartPage() {
 
       {stretchGoal !== undefined && (
         <section className="space-y-3">
-          <h2 className="ueberschrift">Stretching</h2>
           <Link to="/dehnen" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
             <div className="min-w-0 flex-1">
               <div className="font-medium tabular-nums">
-                {stretchMinutes} / {stretchGoal} Min. in den letzten 7 Tagen
+                Stretching: {stretchMinutes} / {stretchGoal} Min. in den letzten 7 Tagen
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-hoch">
                 <div
@@ -449,7 +431,6 @@ export default function StartPage() {
 
       {activities.length > 0 && (
         <section className="space-y-3">
-          <h2 className="ueberschrift">Einheiten</h2>
           <div className="karte space-y-3 p-4">
             {activities.map((m) => {
               const goal = profile?.find((p) => p.sport === m.id)?.sessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK
@@ -473,7 +454,10 @@ export default function StartPage() {
             <p className="text-xs text-gedimmt tabular-nums">
               Letzte 7 Tage: {sport.minutes} Min.
               {sport.kcalActive > 0 ? `, ca. ${sport.kcalActive} kcal aktiv (${sport.kcalTotal} gesamt)` : ''}
-              {sport.withoutWeight > 0 ? '. Für die Kalorien fehlt das Körpergewicht (Stats → Körpergewicht).' : '.'}
+              {sport.withoutWeight > 0 ? '. Für die Kalorien fehlt das Körpergewicht (Profil).' : '.'}{' '}
+              <Link to="/stats" className="underline">
+                Belastung je Muskel
+              </Link>
             </p>
           )}
           {unit ? (
@@ -540,15 +524,11 @@ export default function StartPage() {
         </div>
       </section>
 
-      {sport.count > 0 && (
-        <section className="space-y-3">
-          <h2 className="ueberschrift">Belastung durch Sport, letzte 7 Tage</h2>
-          <div className="karte p-4">
-            <SportLoad muscles={sport.muscles} dimensions={sport.dimensions} />
-          </div>
-        </section>
-      )}
-
+      {!soreDraft && sore.length === 0 ? (
+        <button type="button" className="taste w-full text-gedimmt" onClick={() => setSoreDraft([])}>
+          Muskelkater melden
+        </button>
+      ) : (
       <section className="space-y-3">
         <h2 className="ueberschrift">Muskelkater</h2>
         <div className="karte space-y-3 p-4">
@@ -599,6 +579,7 @@ export default function StartPage() {
           )}
         </div>
       </section>
+      )}
 
       <section className="space-y-3">
         <h2 className="ueberschrift">Letzte Trainings</h2>
@@ -623,6 +604,11 @@ export default function StartPage() {
               </li>
             ))}
           </ul>
+        )}
+        {past.length > 0 && (
+          <Link to="/kalender" className="taste w-full text-gedimmt">
+            Alle Trainings im Kalender
+          </Link>
         )}
       </section>
     </div>

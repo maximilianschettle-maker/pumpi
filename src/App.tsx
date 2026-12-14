@@ -1,9 +1,10 @@
-import { CalendarDays, ChartLine, ClipboardList, Database, Dumbbell, Home } from 'lucide-react'
+import { CalendarDays, ChartLine, ClipboardList, Dumbbell, Home, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { db } from './db/schema.ts'
 import { removeLegacyActivityLogs } from './db/activity.ts'
 import { syncProfileContent } from './db/profile.ts'
+import SetupPage from './features/profile/SetupPage.tsx'
 import SportProfilePage from './features/profile/SportProfilePage.tsx'
 import { ensureSeeded, syncSeedExercises } from './db/seed.ts'
 import CalendarPage from './features/calendar/CalendarPage.tsx'
@@ -30,7 +31,7 @@ const TABS = [
   { to: '/plan', label: 'Plan', icon: ClipboardList },
   { to: '/stats', label: 'Stats', icon: ChartLine },
   { to: '/uebungen', label: 'Übungen', icon: Dumbbell },
-  { to: '/daten', label: 'Daten', icon: Database },
+  { to: '/profil', label: 'Profil', icon: UserRound },
 ]
 
 export default function App() {
@@ -39,7 +40,8 @@ export default function App() {
   // Die Vorlagen-Detailseite gehört zum Tab „Plan".
   const inPlan = pathname.startsWith('/vorlage/') || pathname === '/workout-neu' || pathname === '/ziele'
   // Im Training bleibt die Leiste weg: mehr Platz und keine versehentlichen Tab-Wechsel.
-  const inSession = pathname.startsWith('/training/') || pathname.startsWith('/dehnen/')
+  const inProfile = pathname === '/daten' || pathname.startsWith('/sportprofil/')
+  const inSession = pathname.startsWith('/training/') || pathname.startsWith('/dehnen/') || pathname === '/einrichtung'
 
   useEffect(() => {
     ensureSeeded(db)
@@ -78,6 +80,7 @@ export default function App() {
           <Route path="/vorlage/:id" element={<TemplatePage />} />
           <Route path="/workout-neu" element={<NewWorkoutPage />} />
           <Route path="/profil" element={<ProfilePage />} />
+          <Route path="/einrichtung" element={<SetupPage />} />
           <Route path="/dehnen" element={<StretchPage />} />
           <Route path="/dehnen/:id" element={<StretchPlayerPage />} />
           <Route path="/skills" element={<SkillsPage />} />
@@ -97,7 +100,7 @@ export default function App() {
             end={to === '/'}
             className={({ isActive }) =>
               `flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] ${
-                isActive || (to === '/plan' && inPlan) || (to === '/woche' && pathname === '/kalender') ? 'text-akzent' : 'text-gedimmt'
+                isActive || (to === '/plan' && inPlan) || (to === '/woche' && pathname === '/kalender') || (to === '/profil' && inProfile) ? 'text-akzent' : 'text-gedimmt'
               }`
             }
           >

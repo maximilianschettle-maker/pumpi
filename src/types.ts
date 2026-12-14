@@ -281,6 +281,10 @@ export interface Settings {
   deloadForBlock?: number
   /** gesetzt, sobald die Ziele je Muskelgruppe gewählt oder bewusst beim Standard belassen wurden */
   goalsReviewed?: boolean
+  /** Vorname oder Spitzname, für die Begrüßung */
+  name?: string
+  /** die Einrichtung beim ersten Start ist durchlaufen oder übersprungen */
+  setupDone?: boolean
   /** gewählte Sportarten; fehlt: nur Kraftsport */
   profile?: ProfileEntry[]
   profileReviewed?: boolean

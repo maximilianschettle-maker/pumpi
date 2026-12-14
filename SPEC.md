@@ -433,3 +433,11 @@ Ersetzt für Einheiten-Sportarten (Pole Dance, Tanzen) die frühere Rechnung mit
 - **Neuer Muskel Hüftbeuger** (`hueftbeuger`): bisher nur in Sportprofilen, der Heatmap und einer Dehnposition, noch an keiner Kraftübung.
 - **Weitere Sportarten** (Klettern, Schwimmen, Wandern, Yoga): je ein Profil plus Modul-Eintrag, keine Logik nötig. Noch nicht angelegt.
 - **Offen:** Kalorienbilanz, allgemeine Ermüdung über den Muskelkater hinaus, Hüftbeuger an Kraftübungen (Beinheben), Prüfung der Tanzen-Werte.
+
+## 11g. Profil, Einrichtung, schlankere Startseite (14.12.2026, gebaut)
+
+- **Einrichtung beim ersten Start** (`/einrichtung`, `src/features/profile/SetupPage.tsx`): vier Schritte (Name und Körpergewicht, Sportarten, Equipment, Abschluss mit Wegen zu Zielen und Trainingstagen). Jeder Schritt ist freiwillig, „Überspringen" beendet sie. Sie erscheint nur, solange weder `Settings.setupDone` noch `goalsReviewed` gesetzt ist; bestehende Nutzer sehen sie nicht von selbst, finden sie aber im Profil.
+- **Profil ist ein eigener Tab** (statt „Daten"): Name (`Settings.name`, für die Begrüßung), Körpergewicht, Sportarten, Equipment, dazu die Wege zu Zielen, zu „Einstellungen und Daten" (`/daten`) und zur Einrichtung. Sportarten- und Equipment-Auswahl liegen in `src/features/profile/sections.tsx` und werden von Profil und Einrichtung geteilt.
+- **Startseite:** Begrüßung mit Namen; Skills, Stretching und Einheiten stehen unter „Deine Sportarten"; die Karte „Belastung durch Sport" steht nur noch in Stats (auf Start bleibt die Zeile mit Minuten und Kalorien samt Link); Muskelkater ist eine einzelne Taste, solange nichts gemeldet ist; „Letzte Trainings" zeigt drei, der Rest steht im Kalender.
+- **Offen:** neues Design (drei Entwürfe liegen zur Auswahl vor), Datensicherung außerhalb des Geräts.
+
