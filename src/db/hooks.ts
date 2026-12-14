@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
+import { withGear } from '../engine/gear.ts'
 import { activeTemplates, exerciseActive, profileOf } from '../sports/profile.ts'
 import type { Exercise, ProfileEntry } from '../types.ts'
 import { db } from './schema.ts'
@@ -19,11 +20,12 @@ export function useProfile(): ProfileEntry[] | undefined {
   return useLiveQuery(async () => profileOf(await db.settings.get('main')), [])
 }
 
-/** Übungen, die im aktuellen Profil zur Auswahl stehen. */
+/** Übungen, die im aktuellen Profil zur Auswahl stehen; die Orte richten sich nach dem Equipment zu Hause. */
 export function useActiveExercises(): Exercise[] | undefined {
   return useLiveQuery(async () => {
-    const profile = profileOf(await db.settings.get('main'))
-    return (await db.exercises.toArray()).filter((e) => exerciseActive(e, profile))
+    const settings = await db.settings.get('main')
+    const profile = profileOf(settings)
+    return withGear((await db.exercises.toArray()).filter((e) => exerciseActive(e, profile)), settings?.homeGear)
   }, [])
 }
 

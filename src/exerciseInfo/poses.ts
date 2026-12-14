@@ -104,6 +104,18 @@ export const FIGURES = {
     P(35, 55, 45, [66, 92, -1], [29, 88, 1], { head: 40 }),
     P(37, 61, 45, [66, 92, -1], [29, 90, 1], { head: 40 }),
   ],
+  pikeGriffe: [
+    P(35, 51, 45, [66, 86, -1], [29, 88, 1], { head: 40, props: [['rect', 62, 86, 8, 6]] }),
+    P(38, 62, 48, [66, 86, -1], [29, 90, 1], { head: 40, props: [['rect', 62, 86, 8, 6]], label: 'Kopf tiefer als die Hände' }),
+  ],
+  pikeGriffeErhoeht: [
+    P(46, 42.5, 36, [66, 86, -1], [20, 60, 1], { head: 30, foot: 0, props: [['rect', 62, 86, 8, 6], ['rect', 4, 65, 24, 27]], label: 'Füße erhöht, Hüfte hoch' }),
+    P(47, 55, 38, [66, 86, -1], [20, 60, 1], { head: 30, foot: 0, props: [['rect', 62, 86, 8, 6], ['rect', 4, 65, 24, 27]], label: 'Kopf zwischen die Griffe' }),
+  ],
+  liegestuetzGriffe: [
+    P(43.4, 72, 112, [66, 86, -1], [13.3, 87.1, 1], { foot: 0, head: 100, props: [['rect', 62, 86, 8, 6]] }),
+    P(45.4, 85.5, 93, [66, 86, -1], [13.6, 87.2, 1], { foot: 0, head: 95, props: [['rect', 62, 86, 8, 6]], label: 'Brust unter Griffhöhe' }),
+  ],
   bankdips: [
     P(38, 68, 180, [34, 68, -1], [47, 47], { foot: 150, props: [['rect', 12, 68, 24, 4], ['line', 16, 72, 16, 92], ['line', 32, 72, 32, 92]] }),
     P(45, 80, 180, [34, 68, -1], [72, 72], { foot: 150, props: [['rect', 12, 68, 24, 4], ['line', 16, 72, 16, 92], ['line', 32, 72, 32, 92]] }),
@@ -117,6 +129,8 @@ export const FIGURES = {
   schulterdruecken: [front([62, 180], { hold: 'db', label: 'von vorn' }), front([172, 176], { hold: 'db' })],
   militaryPress: [front([55, 172], { hold: 'bar', label: 'von vorn' }), front([170, 176], { hold: 'bar' })],
   seitheben: [front([8, 8], { hold: 'db', label: 'von vorn' }), front([86, 88], { hold: 'db' })],
+  seithebenBand: [front([8, 8], { props: [['band', 50, 92]], label: 'von vorn, Band unter den Füßen' }), front([86, 88], { props: [['band', 50, 92]] })],
+  pullAparts: [front([35, -50], { props: [['band', 50, 46]], label: 'von vorn, Arme gestreckt vor der Brust' }), front([95, 100], { props: [['band', 50, 37]] })],
   seithebenKabel: [front([5, 5], { arm2: [-8, -8], props: cable(86, 90), label: 'von vorn' }), front([5, 5], { arm2: [-86, -88], props: cable(86, 90) })],
   facePulls: [stand([95, 95], { props: cable(96, 30) }), P(44, 59, 186, [-100, 105], STAND, { props: cable(96, 30) })],
   yRaises: [prone(-90, [-90, -90], FWD), prone(-95, [-116, -116], FWD, { head: -110 }), above([150, 150], 'von oben: Arme im Y')],
@@ -176,6 +190,7 @@ export const FIGURES = {
   // Arme
   curls: [stand(DOWN, { hold: 'db' }), stand([4, 152], { hold: 'db' })],
   curlsLanghantel: [stand(DOWN, { hold: 'plate' }), stand([4, 152], { hold: 'plate' })],
+  curlsBand: [stand([5, 15], { props: [['band', 48, 92]] }), stand([4, 152], { props: [['band', 48, 92]] })],
   curlsKabel: [stand([5, 15], { props: cable(78, 91) }), stand([4, 152], { props: cable(78, 91) })],
   scottCurls: [
     P(36, 74, 168, [50, 55], [85, 0], { hold: 'db', props: [...STOOL, ['line', 46, 50, 60, 66]] }),

@@ -15,6 +15,8 @@ export type Prop =
   | ['circle', number, number, number]
   /** Seil von einem festen Punkt zur Hand */
   | ['cable', number, number]
+  /** Band von einem festen Punkt zu beiden Händen */
+  | ['band', number, number]
 
 export interface Pose {
   /** Fixpunkt der Figur: Hüfte, der vordere Fuß oder die vordere Hand */

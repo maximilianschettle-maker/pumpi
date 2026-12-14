@@ -18,6 +18,7 @@ export default function ExerciseFigure({ pose, className }: { pose: Pose; classN
           if (p[0] === 'line') return <line key={i} x1={p[1]} y1={p[2]} x2={p[3]} y2={p[4]} />
           if (p[0] === 'rect') return <rect key={i} x={p[1]} y={p[2]} width={p[3]} height={p[4]} rx="1" />
           if (p[0] === 'circle') return <circle key={i} cx={p[1]} cy={p[2]} r={p[3]} />
+          if (p[0] === 'band') return hands.map((h, n) => <line key={`${i}-${n}`} x1={p[1]} y1={p[2]} x2={h[0]} y2={h[1]} strokeWidth="1.2" stroke={HELD} />)
           // Seil: zur Hand auf derselben Seite; kommt es von unten, läuft es vor dem Körper zur anderen Hand
           const left = p[2] > 80 ? p[1] > 50 : p[1] < 50
           const hand = j.front && left ? hands[1] : hands[0]

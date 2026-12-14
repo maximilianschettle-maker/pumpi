@@ -1,7 +1,7 @@
 import type { Equipment, Exercise, Location, MuscleId } from '../types.ts'
 
 // Equipment-Nähe: freie Gewichte, geführte Geräte, Körpergewicht
-const FAMILY: Record<Equipment, number> = { barbell: 0, dumbbell: 0, machine: 1, cable: 1, bodyweight: 2, vest: 2 }
+const FAMILY: Record<Equipment, number> = { barbell: 0, dumbbell: 0, machine: 1, cable: 1, bodyweight: 2, vest: 2, band: 1 }
 
 function equipmentDistance(a: Equipment, b: Equipment): number {
   if (a === b) return 0

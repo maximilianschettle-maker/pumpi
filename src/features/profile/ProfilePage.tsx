@@ -4,6 +4,7 @@ import { useProfile, useSettings } from '../../db/hooks.ts'
 import { setProfile } from '../../db/profile.ts'
 import { db } from '../../db/schema.ts'
 import { DEFAULT_SESSIONS_PER_WEEK } from '../../engine/activity.ts'
+import { GEAR } from '../../engine/gear.ts'
 import { MODULES, PLANNED_SPORTS } from '../../sports/index.ts'
 import { DEFAULT_STRETCH_MINUTES } from '../../sports/stretching.ts'
 import type { ProfileEntry, SportId } from '../../types.ts'
@@ -119,6 +120,48 @@ export default function ProfilePage() {
           </p>
         )}
         {PLANNED_SPORTS.length > 0 && <p className="text-xs text-gedimmt">In Arbeit: {PLANNED_SPORTS.join(', ')}.</p>}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">Equipment zu Hause</h2>
+        <p className="text-sm text-gedimmt">
+          Was hast du zu Hause? Danach richtet sich, welche Übungen dir für Home-Workouts und als Ersatz angeboten werden. Stuhl, Tisch, Tür
+          und Handtuch setzt die App voraus. Im Gym steht immer alles zur Wahl.
+        </p>
+        <div className="karte divide-y divide-rand">
+          {GEAR.map((g) => {
+            const on = settings.homeGear?.includes(g.id) ?? false
+            return (
+              <button
+                key={g.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => void db.settings.update('main', { homeGear: on ? settings.homeGear!.filter((x) => x !== g.id) : [...(settings.homeGear ?? []), g.id] })}
+                className="flex w-full items-start gap-3 p-4 text-left"
+              >
+                <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${on ? 'border-akzent bg-akzent text-grund' : 'border-rand'}`}>
+                  {on && <Check size={16} aria-hidden />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{g.label}</span>
+                  <span className="mt-0.5 block text-xs text-gedimmt">{g.hint}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        {settings.homeGear ? (
+          <p className="text-xs text-gedimmt">
+            Übungen, für die dir etwas fehlt, werden zu Hause nicht mehr vorgeschlagen. In bestehenden Workouts bleiben sie stehen, bis du sie ersetzt.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-xs text-gedimmt">Noch nichts angegeben: Bis dahin stehen alle Übungen zur Wahl.</p>
+            <button type="button" className="taste w-full" onClick={() => void db.settings.update('main', { homeGear: [] })}>
+              Ich habe nichts davon
+            </button>
+          </div>
+        )}
       </section>
 
       <section className="space-y-2">

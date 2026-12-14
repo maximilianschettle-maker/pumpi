@@ -21,7 +21,7 @@ export const MUSCLE_IDS = [
 export type MuscleId = (typeof MUSCLE_IDS)[number]
 
 export type Location = 'gym' | 'home'
-export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'vest'
+export type Equipment = 'barbell' | 'dumbbell' | 'machine' | 'cable' | 'bodyweight' | 'vest' | 'band'
 export type ExerciseType = 'compound' | 'isolation'
 export type Preference = 'gern' | 'neutral' | 'selten'
 export type Daypart = 'morning' | 'evening'
@@ -252,6 +252,8 @@ export interface Settings {
   /** gewählte Sportarten; fehlt: nur Kraftsport */
   profile?: ProfileEntry[]
   profileReviewed?: boolean
+  /** Equipment zu Hause (IDs aus engine/gear.ts); fehlt: noch nicht gefragt, alle Übungen stehen zur Wahl */
+  homeGear?: string[]
   /** aktuelle Stufe je Skill (Index in der Leiter); fehlt: erste Stufe bzw. die aus den Vorlagen */
   skillStages?: Record<string, number>
   /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */

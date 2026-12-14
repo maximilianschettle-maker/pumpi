@@ -2134,6 +2134,184 @@
    "minutesPerSet": 1.5,
    "isCore": false,
    "unit": "reps"
+  },
+  {
+   "id": "pike-push-ups-griffe",
+   "name": "Pike Push-ups an Griffen",
+   "primaryMuscles": [
+    "schulter_vorne"
+   ],
+   "secondaryMuscles": [
+    "trizeps"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 6,
+   "repMax": 12,
+   "minutesPerSet": 2,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "pike-push-ups-griffe-erhoeht",
+   "name": "Pike Push-ups an Griffen, Füße erhöht",
+   "primaryMuscles": [
+    "schulter_vorne"
+   ],
+   "secondaryMuscles": [
+    "trizeps",
+    "schulter_seite"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 5,
+   "repMax": 10,
+   "minutesPerSet": 2.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "liegestuetze-griffe",
+   "name": "Liegestütze an Griffen (tief)",
+   "primaryMuscles": [
+    "brust"
+   ],
+   "secondaryMuscles": [
+    "trizeps",
+    "schulter_vorne"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "compound",
+   "repMin": 8,
+   "repMax": 15,
+   "minutesPerSet": 2,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "tuck-sit-griffe",
+   "name": "Tuck-Sit an Griffen (halten)",
+   "primaryMuscles": [
+    "core"
+   ],
+   "secondaryMuscles": [
+    "trizeps"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "bodyweight",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 30,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "seconds"
+  },
+  {
+   "id": "seitheben-band",
+   "name": "Seitheben mit Band",
+   "primaryMuscles": [
+    "schulter_seite"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "home"
+   ],
+   "equipment": "band",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "face-pulls-band",
+   "name": "Face Pulls mit Band",
+   "primaryMuscles": [
+    "schulter_hinten"
+   ],
+   "secondaryMuscles": [
+    "ruecken_oben"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "band",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "pull-aparts-band",
+   "name": "Band Pull-Aparts",
+   "primaryMuscles": [
+    "schulter_hinten"
+   ],
+   "secondaryMuscles": [
+    "ruecken_oben"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "band",
+   "type": "isolation",
+   "repMin": 12,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "bizeps-curls-band",
+   "name": "Bizeps-Curls mit Band",
+   "primaryMuscles": [
+    "bizeps"
+   ],
+   "secondaryMuscles": [
+    "unterarme"
+   ],
+   "locations": [
+    "home"
+   ],
+   "equipment": "band",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
+  },
+  {
+   "id": "trizepsdruecken-band",
+   "name": "Trizepsdrücken mit Band",
+   "primaryMuscles": [
+    "trizeps"
+   ],
+   "secondaryMuscles": [],
+   "locations": [
+    "home"
+   ],
+   "equipment": "band",
+   "type": "isolation",
+   "repMin": 10,
+   "repMax": 20,
+   "minutesPerSet": 1.5,
+   "isCore": false,
+   "unit": "reps"
   }
  ]
 }

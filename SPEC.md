@@ -411,3 +411,9 @@ Monatsübersicht unter `/kalender`, erreichbar über die Taste „Kalender" in d
 - Ersetzen-Fenster: Filter nach Muskelgruppe (Hauptmuskel zuerst, danach „arbeitet mit"); die Vorschläge ohne Filter greifen weiter (anderer Hauptmuskel, Nebenmuskel), damit es zu Hause immer Alternativen gibt.
 - 19 neue Körpergewichts-Übungen im Startbestand (u. a. Reverse Snow Angels, T- und W-Raises, Face Pulls mit Handtuch, Rudern unter dem Tisch breit und im Untergriff, Negative Klimmzüge, Hamstring Slides, Reverse Nordics, Cossack Squats, Copenhagen Plank), 5 neue im Calisthenics-Modul (Handstand-Liegestütze, Wall Walks, Planche Lean, Shrimp Squats, Dragon Flag negativ).
 - Neue Übungen des Startbestands werden beim Start in bestehende Datenbanken nachgezogen (`syncSeedExercises`), ohne Vorhandenes zu überschreiben.
+
+## 11e. Equipment zu Hause (14.12.2026, gebaut)
+
+- Abfrage im Profil (Abschnitt „Equipment zu Hause"), Hinweis-Karte auf der Startseite, solange nichts angegeben ist: Klimmzugstange, Liegestützgriffe/Parallettes, Widerstandsbänder, Kurzhanteln, Ab-Wheel. Gespeichert in `settings.homeGear`.
+- Ohne Angabe bleibt alles wie bisher. Mit Angabe fallen zu Hause Übungen weg, für die etwas fehlt (Vorschläge, Ersetzen, erzeugte Workouts); bestehende Vorlagen werden nicht verändert. Mit Kurzhanteln kommen zehn Gym-Übungen für zu Hause dazu. Logik in `src/engine/gear.ts`.
+- 9 neue Übungen: an Griffen (Pike Push-ups, Pike Push-ups mit erhöhten Füßen, tiefe Liegestütze, Tuck-Sit) und mit Band (Seitheben, Face Pulls, Pull-Aparts, Curls, Trizepsdrücken). Neues Equipment „Band".

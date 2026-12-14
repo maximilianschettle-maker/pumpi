@@ -1,0 +1,75 @@
+import type { Exercise } from '../types.ts'
+
+/** Equipment für zu Hause, das bestimmte Übungen erst möglich macht. Stuhl, Tisch, Tür und Handtuch setzt die App voraus. */
+export const GEAR = [
+  { id: 'stange', label: 'Klimmzugstange', hint: 'Klimmzüge, Hängen, Beinheben im Hang' },
+  { id: 'griffe', label: 'Liegestützgriffe oder Parallettes', hint: 'auch Holzgriffe: tiefere Liegestütze, Pike Push-ups, Stütz' },
+  { id: 'baender', label: 'Widerstandsbänder', hint: 'Seitheben, Face Pulls, Curls, Trizeps' },
+  { id: 'kurzhanteln', label: 'Kurzhanteln', hint: 'macht viele Gym-Übungen auch zu Hause möglich' },
+  { id: 'abwheel', label: 'Ab-Wheel', hint: 'Rollouts' },
+] as const
+export type GearId = (typeof GEAR)[number]['id']
+
+/** Übungen, die zu Hause nur mit diesem Equipment gehen. Im Gym gilt die Einschränkung nicht. */
+export const HOME_NEEDS: Record<string, GearId> = {
+  'klimmzuege-obergriff': 'stange',
+  'klimmzuege-weste': 'stange',
+  'chin-ups-untergriff': 'stange',
+  'klimmzuege-negativ': 'stange',
+  'scapula-klimmzuege': 'stange',
+  'dead-hang': 'stange',
+  'hanging-leg-raises': 'stange',
+  'cali-archer-klimmzuege': 'stange',
+  'cali-front-lever-tuck': 'stange',
+  'cali-front-lever-adv-tuck': 'stange',
+  'cali-front-lever-ein-bein': 'stange',
+  'cali-front-lever-straddle': 'stange',
+  'cali-front-lever': 'stange',
+  'ab-wheel-rollouts': 'abwheel',
+  'pike-push-ups-griffe': 'griffe',
+  'pike-push-ups-griffe-erhoeht': 'griffe',
+  'liegestuetze-griffe': 'griffe',
+  'tuck-sit-griffe': 'griffe',
+  'seitheben-band': 'baender',
+  'face-pulls-band': 'baender',
+  'pull-aparts-band': 'baender',
+  'bizeps-curls-band': 'baender',
+  'trizepsdruecken-band': 'baender',
+}
+
+/** Gym-Übungen, die mit Kurzhanteln auch zu Hause gehen (ohne Bank). */
+export const HOME_WITH_DUMBBELLS = [
+  'seitheben-kurzhantel',
+  'schulterdruecken-kurzhantel',
+  'kurzhantel-curls',
+  'hammer-curls',
+  'unterarm-curls',
+  'goblet-squat',
+  'rumaenisches-kreuzheben-kurzhantel',
+  'bulgarian-split-squats-kurzhantel',
+  'ausfallschritte-gehend',
+  'farmer-s-walk',
+]
+
+/**
+ * Passt die Orte einer Übung an das Equipment zu Hause an. Ohne Angabe (noch nie gefragt) bleibt alles wie es ist.
+ * Fehlt das nötige Equipment, fällt „Home" weg; bleibt kein Ort übrig, gibt es die Übung nicht (`undefined`).
+ * Mit Kurzhanteln kommen passende Gym-Übungen für zu Hause dazu.
+ */
+export function applyGear<T extends Pick<Exercise, 'id' | 'locations'>>(ex: T, gear: readonly string[] | undefined): T | undefined {
+  if (!gear) return ex
+  const need = HOME_NEEDS[ex.id]
+  if (need && !gear.includes(need)) {
+    const locations = ex.locations.filter((l) => l !== 'home')
+    return locations.length === ex.locations.length ? ex : locations.length > 0 ? { ...ex, locations } : undefined
+  }
+  if (gear.includes('kurzhanteln') && HOME_WITH_DUMBBELLS.includes(ex.id) && !ex.locations.includes('home')) {
+    return { ...ex, locations: [...ex.locations, 'home'] }
+  }
+  return ex
+}
+
+/** Alle Übungen mit angepassten Orten; was zu Hause nicht geht und sonst nirgends, fällt heraus. */
+export function withGear<T extends Pick<Exercise, 'id' | 'locations'>>(all: T[], gear: readonly string[] | undefined): T[] {
+  return gear ? all.flatMap((e) => applyGear(e, gear) ?? []) : all
+}

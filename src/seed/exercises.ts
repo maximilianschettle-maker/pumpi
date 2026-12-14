@@ -12,7 +12,7 @@ const seedExercise = z.object({
   primaryMuscles: z.array(muscle).min(1),
   secondaryMuscles: z.array(muscle),
   locations: z.array(z.enum(['gym', 'home'])).min(1),
-  equipment: z.enum(['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'vest']),
+  equipment: z.enum(['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'vest', 'band']),
   type: z.enum(['compound', 'isolation']),
   repMin: z.number().positive(),
   repMax: z.number().positive(),

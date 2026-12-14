@@ -9,6 +9,7 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
   cable: 'Kabel',
   bodyweight: 'Körpergewicht',
   vest: 'Weste',
+  band: 'Band',
 }
 
 export const PREFERENCE_LABEL: Record<Preference, string> = { gern: 'Gern', neutral: 'Neutral', selten: 'Selten' }

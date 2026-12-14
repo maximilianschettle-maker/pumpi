@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { SEED_EXERCISES } from '../seed/exercises.ts'
+import { MODULES } from '../sports/index.ts'
+import { GEAR, HOME_NEEDS, HOME_WITH_DUMBBELLS, applyGear, withGear } from './gear.ts'
+
+const all = [...SEED_EXERCISES, ...MODULES.flatMap((m) => m.exercises)]
+const byId = new Map(all.map((e) => [e.id, e]))
+const ids = (list: { id: string }[]) => list.map((e) => e.id)
+
+describe('Equipment zu Hause', () => {
+  it('kennt nur vorhandene Übungen und Equipment', () => {
+    const gear = new Set<string>(GEAR.map((g) => g.id))
+    for (const [id, need] of Object.entries(HOME_NEEDS)) {
+      expect(byId.has(id), id).toBe(true)
+      expect(gear.has(need), id).toBe(true)
+    }
+    for (const id of HOME_WITH_DUMBBELLS) expect(byId.get(id)?.equipment, id).toBe('dumbbell')
+  })
+
+  it('lässt ohne Angabe alles unverändert', () => {
+    expect(withGear(all, undefined)).toBe(all)
+    expect(applyGear(byId.get('pike-push-ups-griffe')!, undefined)?.locations).toEqual(['home'])
+  })
+
+  it('blendet aus, wofür etwas fehlt, und lässt das Gym unberührt', () => {
+    const none = withGear(all, [])
+    expect(ids(none)).not.toContain('pike-push-ups-griffe-erhoeht')
+    expect(ids(none)).not.toContain('seitheben-band')
+    expect(none.find((e) => e.id === 'klimmzuege-obergriff')?.locations).toEqual(['gym'])
+    // ohne Equipment bleiben reine Körpergewichts-Übungen
+    expect(ids(none)).toContain('pike-push-ups')
+    expect(ids(none)).toContain('y-raises-baeuchlings-weste')
+    expect(none.find((e) => e.id === 'seitheben-kurzhantel')?.locations).toEqual(['gym'])
+  })
+
+  it('schaltet mit Griffen, Stange und Kurzhanteln Übungen für zu Hause frei', () => {
+    const mine = withGear(all, ['griffe', 'stange', 'kurzhanteln'])
+    expect(ids(mine)).toContain('pike-push-ups-griffe-erhoeht')
+    expect(mine.find((e) => e.id === 'klimmzuege-obergriff')?.locations).toContain('home')
+    expect(mine.find((e) => e.id === 'seitheben-kurzhantel')?.locations).toEqual(['gym', 'home'])
+    expect(ids(mine)).not.toContain('seitheben-band')
+    // die Vorlage in der Datenbank wird nicht verändert
+    expect(byId.get('seitheben-kurzhantel')?.locations).toEqual(['gym'])
+  })
+})

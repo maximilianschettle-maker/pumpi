@@ -253,6 +253,25 @@ export default function StartPage() {
         </div>
       )}
 
+      {settings.goalsReviewed && !settings.homeGear && (
+        <div className="karte space-y-3 border-akzent p-4">
+          <div>
+            <div className="font-semibold">Was hast du zu Hause?</div>
+            <p className="mt-1 text-sm text-gedimmt">
+              Klimmzugstange, Griffe, Bänder, Kurzhanteln: Mit der Angabe bekommst du zu Hause passende Übungen und Alternativen vorgeschlagen.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Link to="/profil" className="taste-akzent">
+              Equipment angeben
+            </Link>
+            <button type="button" className="taste" onClick={() => void db.settings.update('main', { homeGear: [] })}>
+              Nichts davon
+            </button>
+          </div>
+        </div>
+      )}
+
       {running && (
         <Link to={`/training/${running.id}`} className="karte flex items-center gap-3 border-akzent bg-akzent/10 p-4 active:opacity-70">
           <div className="min-w-0 flex-1">

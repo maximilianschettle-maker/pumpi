@@ -7,7 +7,7 @@ export function weightStep(ex: Pick<Exercise, 'equipment'>): number {
 
 /** Steigerung, wenn das obere Ende des Wdh-Bereichs erreicht ist (SPEC.md Abschnitt 6). */
 export function weightIncrement(ex: Pick<Exercise, 'equipment' | 'type'>): number {
-  if (ex.equipment === 'vest' || ex.equipment === 'bodyweight') return 1
+  if (ex.equipment === 'vest' || ex.equipment === 'bodyweight' || ex.equipment === 'band') return 1
   if (ex.equipment === 'dumbbell' || ex.type === 'isolation') return 2
   return 2.5
 }
