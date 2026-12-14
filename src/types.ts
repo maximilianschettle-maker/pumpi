@@ -201,6 +201,8 @@ export interface AvailabilitySlot {
   time: string
   location: Location
   maxMinutes: number
+  /** festes Workout an diesem Wochentermin; fehlt: die App wählt */
+  templateId?: string
 }
 
 export interface AvailabilityTemplate {
@@ -285,6 +287,8 @@ export interface Settings {
   name?: string
   /** die Einrichtung beim ersten Start ist durchlaufen oder übersprungen */
   setupDone?: boolean
+  /** der Standardplan wurde selbst zusammengestellt: die Sportarten-Automatik (Calisthenics-Tausch) greift dann nicht mehr */
+  standardCustom?: boolean
   /** gewählte Sportarten; fehlt: nur Kraftsport */
   profile?: ProfileEntry[]
   profileReviewed?: boolean

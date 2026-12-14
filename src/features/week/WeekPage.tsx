@@ -7,6 +7,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { logActivity } from '../../db/activity.ts'
 import { useExerciseMap, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
+import { fixedSports } from '../../sports/fixed.ts'
 import ActivityForm from '../../ui/ActivityForm.tsx'
 import { INTENSITY_LABEL, intensityOf, sportProfile } from '../../engine/sportLoad.ts'
 import { deloadActive } from '../../engine/block.ts'
@@ -31,7 +32,7 @@ function previewOf(row: WeekSlot): PreviewState | undefined {
 
 /** Einheiten-Sportarten aus dem Profil: für sie gibt es feste Termine (Kurse). */
 function activityModules(profile: ProfileEntry[] | undefined): SportModule[] {
-  return (profile ?? []).map((p) => MODULE_BY_ID.get(p.sport)).filter((m): m is SportModule => !!m?.activity)
+  return fixedSports(profile)
 }
 
 interface FormState {
@@ -125,7 +126,7 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
   // Vergangener Termin ohne Training: nachtragen. Der Standardplan steht vorn.
   const canBackfill = !slot.sport && (status === 'missed' || (status === 'open' && row.start < now))
   // eine Einheit lässt sich eintragen, sobald ihr Tag da ist
-  const canLog = !!module && (status === 'missed' || (status === 'open' && dayKey(row.start) <= dayKey(now)))
+  const canLog = !!module?.activity && (status === 'missed' || (status === 'open' && dayKey(row.start) <= dayKey(now)))
   // Nachtragen geht mit jedem Workout, egal für welchen Ort der Termin gedacht war: die des Termin-Orts stehen vorn
   const backfillChoices = (templates ?? [])
     .filter((t) => t.source !== 'generated')
@@ -213,11 +214,16 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
 
       {module && status === 'done' && (
         <p className="text-sm text-gruen">
-          {module.name} eingetragen{row.session?.activity ? `: ${row.session.activity.minutes} Min., Intensität ${INTENSITY_LABEL[intensityOf(row.session.activity, sportProfile(module.id, settings)!)]}` : ''}.
+          {module.name} eingetragen{row.session?.activity ? `: ${row.session.activity.minutes} Min.${module.activity ? `, Intensität ${INTENSITY_LABEL[intensityOf(row.session.activity, sportProfile(module.id, settings)!)]}` : ''}` : ''}.
         </p>
       )}
-      {module && status === 'open' && !canLog && <p className="text-sm text-gedimmt">Fester Termin. Am Tag selbst kannst du ihn hier als gemacht eintragen.</p>}
-      {canLog && (
+      {module?.activity && status === 'open' && !canLog && <p className="text-sm text-gedimmt">Fester Termin. Am Tag selbst kannst du ihn hier als gemacht eintragen.</p>}
+      {module && !module.activity && status !== 'done' && (
+        <Link to="/dehnen" className="taste-akzent w-full">
+          Dehn-Routine wählen
+        </Link>
+      )}
+      {canLog && module?.activity && (
         <section className="space-y-2">
           <h3 className="ueberschrift">{module.name} eintragen</h3>
           <ActivityForm
@@ -488,6 +494,9 @@ export default function WeekPage() {
 
       <section className="space-y-2">
         <h2 className="ueberschrift">Standardwoche</h2>
+        <Link to="/standardplan" className="taste-rahmen w-full">
+          Standardplan bearbeiten
+        </Link>
         <button
           type="button"
           className="taste w-full"

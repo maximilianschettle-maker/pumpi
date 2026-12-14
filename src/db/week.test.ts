@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { PumpiDB } from './schema.ts'
 import { ensureSeeded } from './seed.ts'
 import { skipToday, unskipToday } from './sessions.ts'
-import { addSlot, cancelSlot, deleteSlot, ensureWeek, pinSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from './week.ts'
+import { addSlot, cancelSlot, deleteSlot, ensureWeek, pinSlot, resetWeek, saveStandardPlan, saveWeekAsDefault, uncancelSlot, updateSlot } from './week.ts'
 
 const monday = new Date(2026, 11, 14)
 const key = '2026-12-14'
@@ -66,5 +66,38 @@ describe('Wochen-Termine', () => {
     await addSlot(db, monday, { start: new Date(2026, 11, 17, 6), location: 'gym', maxMinutes: 30 })
     await resetWeek(db, monday, new Date(2026, 11, 16, 12))
     expect((await week()).map((s) => new Date(s.start).getDay())).toEqual([1, 2, 3, 4, 6])
+  })
+
+  it('Standardplan frei zusammenstellen: Workouts, freie Termine und andere Sportarten', async () => {
+    await ensureWeek(db, monday)
+    const now = new Date(2026, 11, 16, 12) // Mittwoch
+    await saveStandardPlan(
+      db,
+      [
+        { weekday: 6, time: '10:00', location: 'gym', maxMinutes: 60, templateId: 'std-3' },
+        { weekday: 2, time: '19:00', location: 'home', maxMinutes: 60, sport: 'pole' },
+        { weekday: 4, time: '07:00', location: 'gym', maxMinutes: 40, templateId: 'std-1' },
+        { weekday: 5, time: '18:00', location: 'home', maxMinutes: 20 },
+        { weekday: 7, time: '09:00', location: 'home', maxMinutes: 15, sport: 'stretching' },
+      ],
+      now,
+    )
+    const templates = await db.templates.toArray()
+    const standard = templates.filter((t) => t.isStandard).sort((a, b) => a.standardPos! - b.standardPos!)
+    expect(standard.map((t) => [t.id, t.standardPos, t.preferredSlot])).toEqual([
+      ['std-1', 1, { weekday: 4, daypart: 'morning' }],
+      ['std-3', 2, { weekday: 6, daypart: 'morning' }],
+    ])
+    expect(templates.find((t) => t.id === 'std-2')!.preferredSlot).toBeUndefined()
+    expect((await db.settings.get('main'))!.standardCustom).toBe(true)
+    // laufende Woche: Montag und Dienstag bleiben, ab Mittwoch gilt der neue Plan
+    const shape = (list: Awaited<ReturnType<typeof week>>) => list.map((s) => [new Date(s.start).getDay(), s.sport ?? s.assignedTemplateId ?? 'frei'])
+    expect(shape(await week())).toEqual([[1, 'frei'], [2, 'frei'], [4, 'std-1'], [5, 'frei'], [6, 'std-3'], [0, 'stretching']])
+    // nächste Woche und jede neue Woche: der ganze Plan
+    const full = [[2, 'pole'], [4, 'std-1'], [5, 'frei'], [6, 'std-3'], [0, 'stretching']]
+    await ensureWeek(db, new Date(2026, 11, 21))
+    expect(shape(await db.slots.where('weekStart').equals('2026-12-21').sortBy('start'))).toEqual(full)
+    await ensureWeek(db, new Date(2026, 11, 28))
+    expect(shape(await db.slots.where('weekStart').equals('2026-12-28').sortBy('start'))).toEqual(full)
   })
 })

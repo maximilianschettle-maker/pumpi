@@ -1,11 +1,11 @@
-import { addDays, dayKey, slotDate, startOfDay, timeOf, isoWeekday } from '../engine/time.ts'
-import type { Location, SkipReason, Slot, SportId } from '../types.ts'
+import { addDays, dayKey, daypartOf, isoWeekday, slotDate, startOfDay, timeOf, weekStartOf } from '../engine/time.ts'
+import type { AvailabilitySlot, Location, SkipReason, Slot, SportId } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
 
 /** Legt die Termine einer Woche aus der Standard-Verfügbarkeit an, genau einmal je Woche. */
 export async function ensureWeek(db: PumpiDB, weekStart: Date): Promise<void> {
   const key = dayKey(weekStart)
-  await db.transaction('rw', db.slots, db.settings, db.availabilityTemplates, async () => {
+  await db.transaction('rw', db.slots, db.settings, db.availabilityTemplates, db.templates, async () => {
     const settings = await db.settings.get('main')
     if (!settings || settings.initializedWeeks?.includes(key)) return
     await createFromDefault(db, weekStart)
@@ -16,6 +16,7 @@ export async function ensureWeek(db: PumpiDB, weekStart: Date): Promise<void> {
 async function createFromDefault(db: PumpiDB, weekStart: Date, notBefore?: Date): Promise<void> {
   const key = dayKey(weekStart)
   const template = (await db.availabilityTemplates.toArray()).find((a) => a.isDefault)
+  const known = new Set(await db.templates.toCollection().primaryKeys())
   const slots: Slot[] = (template?.slots ?? []).map((s) => ({
     id: crypto.randomUUID(),
     weekStart: key,
@@ -24,6 +25,7 @@ async function createFromDefault(db: PumpiDB, weekStart: Date, notBefore?: Date)
     maxMinutes: s.maxMinutes,
     status: 'planned',
     ...(s.sport ? { sport: s.sport } : {}),
+    ...(!s.sport && s.templateId && known.has(s.templateId) ? { assignedTemplateId: s.templateId } : {}),
   }))
   await db.slots.bulkAdd(notBefore ? slots.filter((s) => s.start >= notBefore.toISOString()) : slots)
 }
@@ -89,20 +91,29 @@ export async function uncancelSlot(db: PumpiDB, slot: Slot): Promise<void> {
 
 /** Macht die Termine dieser Woche zur Standardwoche für alle künftigen Wochen. */
 export async function saveWeekAsDefault(db: PumpiDB, weekStart: Date): Promise<void> {
-  await db.transaction('rw', db.slots, db.availabilityTemplates, async () => {
+  await db.transaction('rw', db.slots, db.availabilityTemplates, db.settings, db.templates, async () => {
     const slots = await db.slots.where('weekStart').equals(dayKey(weekStart)).sortBy('start')
-    const template = (await db.availabilityTemplates.toArray()).find((a) => a.isDefault)
-    const mapped = slots.map((s) => {
+    const custom = (await db.settings.get('main'))?.standardCustom
+    const mapped = slots.map((s): AvailabilitySlot => {
       const d = new Date(s.start)
-      return { weekday: isoWeekday(d), time: timeOf(d), location: s.location, maxMinutes: s.maxMinutes, ...(s.sport ? { sport: s.sport } : {}) }
+      return {
+        weekday: isoWeekday(d),
+        time: timeOf(d),
+        location: s.location,
+        maxMinutes: s.maxMinutes,
+        ...(s.sport ? { sport: s.sport } : {}),
+        // selbst gewählte Workouts gehören nur dann zur Standardwoche, wenn der Plan selbst zusammengestellt ist
+        ...(custom && !s.sport && s.assignedTemplateId ? { templateId: s.assignedTemplateId } : {}),
+      }
     })
-    await db.availabilityTemplates.put({ id: template?.id ?? 'standard', name: template?.name ?? 'Standardwoche', isDefault: true, slots: mapped })
+    await putDefault(db, mapped)
+    if (custom) await syncStandardFlags(db, mapped)
   })
 }
 
 /** Setzt die Woche auf die Standardwoche zurück. Vergangene Tage bleiben, wie sie sind. */
 export async function resetWeek(db: PumpiDB, weekStart: Date, now = new Date()): Promise<void> {
-  await db.transaction('rw', db.slots, db.skipEvents, db.availabilityTemplates, async () => {
+  await db.transaction('rw', db.slots, db.skipEvents, db.availabilityTemplates, db.templates, async () => {
     const today = startOfDay(now)
     const from = today.toISOString()
     const end = addDays(weekStart, 7).toISOString()
@@ -110,5 +121,62 @@ export async function resetWeek(db: PumpiDB, weekStart: Date, now = new Date()):
     await db.slots.bulkDelete(old.map((s) => s.id))
     await db.skipEvents.filter((s) => s.date >= from && s.date < end).delete()
     await createFromDefault(db, weekStart, today)
+  })
+}
+
+async function putDefault(db: PumpiDB, slots: AvailabilitySlot[]): Promise<void> {
+  const template = (await db.availabilityTemplates.toArray()).find((a) => a.isDefault)
+  await db.availabilityTemplates.put({ id: template?.id ?? 'standard', name: template?.name ?? 'Standardwoche', isDefault: true, slots })
+}
+
+/** Wochentag, dann Uhrzeit */
+export function sortStandard<T extends Pick<AvailabilitySlot, 'weekday' | 'time'>>(slots: T[]): T[] {
+  return [...slots].sort((a, b) => a.weekday - b.weekday || a.time.localeCompare(b.time))
+}
+
+/**
+ * Zum Standardplan gehören genau die Workouts, die in der Standardwoche fest eingetragen sind:
+ * Platz, Wochentag und Tageszeit der Vorlagen folgen den Einträgen.
+ */
+async function syncStandardFlags(db: PumpiDB, slots: AvailabilitySlot[]): Promise<void> {
+  const fixed = sortStandard(slots.filter((s) => !s.sport && s.templateId))
+  await db.templates.toCollection().modify((t) => {
+    const pos = fixed.findIndex((s) => s.templateId === t.id)
+    if (pos < 0) {
+      t.isStandard = false
+      delete t.standardPos
+      delete t.preferredSlot
+    } else {
+      const s = fixed[pos]
+      t.isStandard = true
+      t.standardPos = pos + 1
+      t.preferredSlot = { weekday: s.weekday, daypart: daypartOf(slotDate(new Date(2026, 0, 5), s.weekday, s.time)) }
+    }
+  })
+}
+
+/**
+ * Speichert den selbst zusammengestellten Standardplan: Er gilt für alle neuen Wochen und ab heute
+ * auch für die laufende und die nächste Woche. Vergangene Tage und geloggte Trainings bleiben.
+ */
+export async function saveStandardPlan(db: PumpiDB, slots: AvailabilitySlot[], now = new Date()): Promise<void> {
+  const clean = sortStandard(slots).map((s): AvailabilitySlot => ({
+    weekday: s.weekday,
+    time: s.time,
+    location: s.sport ? 'home' : s.location,
+    maxMinutes: s.maxMinutes,
+    ...(s.sport ? { sport: s.sport } : {}),
+    ...(!s.sport && s.templateId ? { templateId: s.templateId } : {}),
+  }))
+  await db.transaction('rw', [db.slots, db.skipEvents, db.availabilityTemplates, db.templates, db.settings], async () => {
+    await putDefault(db, clean)
+    await syncStandardFlags(db, clean)
+    const thisWeek = weekStartOf(now)
+    // beide Wochen gelten damit als angelegt, sonst kämen ihre Termine beim nächsten Öffnen doppelt
+    const weeks = [dayKey(thisWeek), dayKey(addDays(thisWeek, 7))]
+    const done = (await db.settings.get('main'))?.initializedWeeks ?? []
+    await db.settings.update('main', { standardCustom: true, initializedWeeks: [...done.filter((k) => !weeks.includes(k)), ...weeks].slice(-12) })
+    await resetWeek(db, thisWeek, now)
+    await resetWeek(db, addDays(thisWeek, 7), now)
   })
 }

@@ -1,4 +1,4 @@
-import { ChevronRight, Heart, Plus } from 'lucide-react'
+import { ChevronRight, Heart, Pencil, Plus } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useExerciseMap, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
@@ -95,10 +95,15 @@ export default function PlanPage() {
 
       <section className="space-y-3">
         <h2 className="ueberschrift">Standardplan</h2>
+        <p className="text-sm text-gedimmt">Deine normale Woche. Du bestimmst, welche Workouts und Sportarten an welchem Tag stehen.</p>
+        <Link to="/standardplan" className="taste-rahmen w-full">
+          <Pencil size={16} aria-hidden /> Standardplan bearbeiten
+        </Link>
         <div className="space-y-2">
           {standard.map((t) => (
             <TemplateRow key={t.id} template={t} exercises={exercises} factor={factor} />
           ))}
+          {standard.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Kein festes Workout im Standardplan: Die App wählt an jedem Trainingstermin selbst.</p>}
         </div>
       </section>
 

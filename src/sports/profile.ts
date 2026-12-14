@@ -28,8 +28,9 @@ export function exerciseActive(ex: Pick<Exercise, 'sports' | 'source' | 'equipme
  * Die Vorlagen, mit denen Empfehlung und Wochenplaner arbeiten: nur die der gewählten Sportarten,
  * eigene Vorlagen immer. Calisthenics übernimmt die festen Plätze im Standardplan, wenn es die einzige
  * Kraft-Sportart ist oder die Home-Workouts ersetzen soll; sonst steht es nur zur Auswahl.
+ * Mit `custom` (Standardplan selbst zusammengestellt) entfällt dieser Tausch.
  */
-export function activeTemplates(templates: WorkoutTemplate[], profile: ProfileEntry[]): WorkoutTemplate[] {
+export function activeTemplates(templates: WorkoutTemplate[], profile: ProfileEntry[], custom = false): WorkoutTemplate[] {
   const active = new Set(profile.map((p) => p.sport))
   const kraft = active.has('kraft')
   const cali = profile.find((p) => p.sport === 'calisthenics')
@@ -42,6 +43,11 @@ export function activeTemplates(templates: WorkoutTemplate[], profile: ProfileEn
     }
     const sport = t.sport ?? 'kraft'
     if (!active.has(sport)) continue
+    // selbst zusammengestellter Standardplan: die Plätze stehen so, wie sie gespeichert sind
+    if (custom) {
+      out.push(t)
+      continue
+    }
     if (sport === 'calisthenics') {
       out.push(caliStandard && t.preferredSlot ? { ...t, isStandard: true } : { ...t, isStandard: false, preferredSlot: undefined })
     } else if (sport === 'kraft' && caliStandard && t.isStandard && t.location === 'home') {

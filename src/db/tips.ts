@@ -20,7 +20,7 @@ export async function ensureTip(db: PumpiDB, now = new Date()): Promise<Tip | un
       settings,
       tips,
       exercises: new Map((await db.exercises.toArray()).map((e) => [e.id, e])),
-      templates: activeTemplates(await db.templates.toArray(), profileOf(settings)),
+      templates: activeTemplates(await db.templates.toArray(), profileOf(settings), settings.standardCustom),
       targets: await db.targets.toArray(),
       logs: await db.setLogs.toArray(),
       sessions: await db.sessions.where('status').anyOf('completed', 'aborted').toArray(),

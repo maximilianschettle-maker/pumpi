@@ -453,3 +453,15 @@ Gewählt aus den Entwürfen (Reihe 7 der Entwurfs-Seite). Nur Aussehen, keine ne
 - **Navigation:** schwebende Glas-Leiste mit abgerundeten Enden; der aktive Tab ist eine helle Pille.
 - **Startseite:** Datum und Begrüßung groß; die Empfehlung als große Karte mit „Starten" (startet sofort, ohne Umweg über die Vorschau) und „Workout ansehen und anpassen"; weitere Vorschläge als schlichte Zeilen; neue Wochenleiste Mo–So (heute mit Verlaufsrahmen, Punkt grün = erledigt, grau = geplant, rot = verpasst), führt zur Woche.
 - **Pause im Training:** schwebende Karte mit Verlaufsrahmen statt Leiste am Rand.
+
+## 11i. Standardplan frei gestalten (14.12.2026, gebaut)
+
+Rückmeldung aus dem Test: Der Standardplan war fest eingebaut, man konnte nur Workouts wählen oder Übungen ändern.
+
+- **Seite „Standardplan"** (`/standardplan`, erreichbar über Plan und Woche): die normale Woche als Liste von Einträgen. Je Eintrag Wochentag, Uhrzeit und was: ein bestimmtes Workout (alle Vorlagen der gewählten Sportarten und eigene), ein Training, bei dem die App wählt, oder eine andere Sportart aus dem Profil als fester Termin (Pole Dance, Tanzen, Stretching). Einträge hinzufügen und entfernen, beliebig viele.
+- **Ein Modell statt zwei:** Die Einträge sind die Standardwoche (`AvailabilityTemplate`), ein Eintrag kann jetzt ein festes Workout tragen (`templateId`). Zum Standardplan gehören genau die fest eingetragenen Workouts; `isStandard`, Platz und Wunschtag der Vorlagen werden beim Speichern daraus abgeleitet.
+- **Speichern** gilt für alle neuen Wochen und ab heute auch für die laufende und die nächste Woche. Vergangene Tage und geloggte Trainings bleiben; von Hand geänderte Termine dieser beiden Wochen werden ersetzt.
+- Solange der Plan nie selbst gespeichert wurde, bleibt alles wie bisher (eingebauter Plan, Calisthenics-Tausch nach Profil). Danach (`Settings.standardCustom`) gilt nur noch der eigene Plan.
+- Stretching kann jetzt ein fester Termin sein; erledigt ist er durch eine Dehn-Runde am selben Tag.
+- Grenze: zwei Einträge derselben Art am selben Tag lassen sich nicht speichern, weil die App „erledigt" je Tag und Art erkennt.
+

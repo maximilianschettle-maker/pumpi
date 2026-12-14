@@ -13,7 +13,10 @@ export function useExerciseMap(): Map<string, Exercise> | undefined {
 
 /** Vorlagen der gewählten Sportarten, so wie Empfehlung und Wochenplaner sie sehen. */
 export function useTemplates() {
-  return useLiveQuery(async () => activeTemplates(await db.templates.toArray(), profileOf(await db.settings.get('main'))), [])
+  return useLiveQuery(async () => {
+    const settings = await db.settings.get('main')
+    return activeTemplates(await db.templates.toArray(), profileOf(settings), settings?.standardCustom)
+  }, [])
 }
 
 export function useProfile(): ProfileEntry[] | undefined {
