@@ -11,7 +11,10 @@ import { similarExercises } from './similar.ts'
  * (ein Skill lässt sich nicht ersetzen), fällt die Übung weg. Nichts davon wird gespeichert: mit dem Equipment
  * kommt das Original von selbst zurück. Eigene Workouts und das Gym bleiben unberührt.
  */
-export function fitTemplates(templates: WorkoutTemplate[], exercises: Exercise[], settings: Pick<Settings, 'homeGear' | 'profile'> | undefined): WorkoutTemplate[] {
+export function fitTemplates(all: WorkoutTemplate[], exercises: Exercise[], settings: Pick<Settings, 'homeGear' | 'profile' | 'supersets'> | undefined): WorkoutTemplate[] {
+  const pref = settings?.supersets ?? 'ja'
+  const loosened = pref === 'ja' ? all : all.map((t) => limitSupersets(t, pref))
+  const templates = loosened.every((t, i) => t === all[i]) ? all : loosened
   const gear = settings?.homeGear
   if (!gear) return templates
   const profile = profileOf(settings)
@@ -40,6 +43,25 @@ export function fitTemplates(templates: WorkoutTemplate[], exercises: Exercise[]
     if (adapted.length === 0) return note === t.note ? t : { ...t, note }
     return { ...t, note, exercises: next, adapted }
   })
+}
+
+/**
+ * Supersätze nach Wunsch (Profil): „nein" löst alle auf, „manchmal" lässt je Workout nur den ersten stehen.
+ * Die Übungen und ihre Reihenfolge bleiben, sie laufen dann nacheinander. Gilt nur für mitgelieferte Workouts:
+ * Was jemand in einem eigenen Workout selbst verbunden hat, bleibt verbunden.
+ */
+export function limitSupersets(t: WorkoutTemplate, pref: 'manchmal' | 'nein'): WorkoutTemplate {
+  if (t.source !== 'seed') return t
+  const keep = pref === 'manchmal' ? t.exercises.find((te) => te.supersetGroup)?.supersetGroup : undefined
+  if (!t.exercises.some((te) => te.supersetGroup && te.supersetGroup !== keep)) return t
+  return {
+    ...t,
+    exercises: t.exercises.map((te) => {
+      if (!te.supersetGroup || te.supersetGroup === keep) return te
+      const { supersetGroup: _group, ...rest } = te
+      return rest
+    }),
+  }
 }
 
 /** „Klimmzüge → Rudern unter dem Tisch, Front Lever (Tuck) entfällt" */

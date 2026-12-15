@@ -522,3 +522,16 @@ Wunsch: Wer das heute anstehende Workout in der Vorschau anpasst und zurück zur
 - Zurück zur Vorlage: „Zurücksetzen" in der Vorschau oder „Anpassung verwerfen" am Termin. Die Anpassung fällt auch weg, wenn für den Termin ein anderes Workout festgelegt, wieder automatisch geplant oder der Ort gewechselt wird.
 - Der Name aus der Vorschau wird ebenfalls am Termin gespeichert.
 - Unverändert: Vorschläge ohne Termin (die weiteren Optionen auf der Startseite) lassen sich weiter nur für das eine Training anpassen.
+
+## 11q. Startseite: Tage zum Wischen statt Muskelkater und „Letzte Trainings" (15.12.2026, gebaut)
+
+- „Muskelkater melden" und „Letzte Trainings" stehen nicht mehr auf der Startseite.
+- Statt der festen Wochenleiste gibt es „Deine Tage": eine Leiste zum Wischen, vier Wochen zurück bis Ende nächster Woche, wochenweise einrastend. Der Punkt zeigt gemacht (grün), geplant (grau) oder verpasst (rot).
+- Ein Tipp auf einen Tag zeigt darunter seine Aktivität: Trainings und Einheiten mit Uhrzeit, Dauer und Sätzen bzw. Intensität (führt zum Training), dazu geplante, abgesagte und verpasste Termine (führt zur Woche). Heute ist vorgewählt.
+
+## 11r. Supersätze nach Wunsch (15.12.2026, gebaut)
+
+- Im Profil unter „Über dich": Supersätze Ja / Manchmal / Nein (`Settings.supersets`, ohne Angabe Ja).
+- Ja: mitgelieferte Workouts behalten ihre Supersätze. Manchmal: je Workout bleibt nur der erste Supersatz, die übrigen Übungen laufen nacheinander. Nein: kein Supersatz.
+- Übungen, Reihenfolge und Sätze bleiben gleich. Wie die Equipment-Anpassung wird nichts gespeichert, die Wahl lässt sich jederzeit ändern.
+- Eigene Workouts und von Hand verbundene Supersätze (Vorschau, Bearbeiten) bleiben unberührt. Die Zeitschätzung rechnet Supersätze nicht ein und ändert sich deshalb nicht.

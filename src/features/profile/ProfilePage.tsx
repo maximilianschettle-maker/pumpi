@@ -56,6 +56,38 @@ export default function ProfilePage() {
             />
           </label>
           <BodyFormPicker settings={settings} />
+          <div>
+            <span className="mb-1 block text-xs text-gedimmt">Supersätze (zwei Übungen im Wechsel, spart Zeit)</span>
+            <div className="flex rounded-2xl bg-hoch p-1" role="group" aria-label="Supersätze">
+              {(
+                [
+                  ['ja', 'Ja'],
+                  ['manchmal', 'Manchmal'],
+                  ['nein', 'Nein'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={(settings.supersets ?? 'ja') === id}
+                  onClick={() => void db.settings.update('main', { supersets: id })}
+                  className={`min-h-10 flex-1 rounded-xl text-sm font-semibold ${(settings.supersets ?? 'ja') === id ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-gedimmt">
+              {
+                {
+                  ja: 'Die mitgelieferten Workouts behalten ihre Supersätze.',
+                  manchmal: 'Höchstens ein Supersatz je Workout, der Rest läuft nacheinander.',
+                  nein: 'Alle Übungen laufen nacheinander.',
+                }[settings.supersets ?? 'ja']
+              }{' '}
+              Eigene Workouts bleiben, wie du sie gebaut hast.
+            </p>
+          </div>
           <form
             onSubmit={(e) => {
               e.preventDefault()

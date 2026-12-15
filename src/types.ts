@@ -303,6 +303,8 @@ export interface Settings {
   profileReviewed?: boolean
   /** Equipment zu Hause (IDs aus engine/gear.ts); fehlt: noch nicht gefragt, alle Übungen stehen zur Wahl */
   homeGear?: string[]
+  /** Supersätze in mitgelieferten Workouts: immer, höchstens einer je Workout, oder nie. Fehlt: 'ja'. */
+  supersets?: 'ja' | 'manchmal' | 'nein'
   /** einmalig geprüft, ob schon mit Weste trainiert wurde (dann gilt die Weste als vorhanden) */
   vestChecked?: boolean
   /** eigene Werte für Sportprofile (MET, Muskel-Faktoren, Aspekte, Regeneration); fehlt: Standardwerte */

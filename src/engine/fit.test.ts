@@ -3,7 +3,7 @@ import { SEED_EXERCISES } from '../seed/exercises.ts'
 import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
 import { MODULES } from '../sports/index.ts'
 import type { WorkoutTemplate } from '../types.ts'
-import { adaptedText, fitTemplates } from './fit.ts'
+import { adaptedText, fitTemplates, limitSupersets } from './fit.ts'
 import { applyGear } from './gear.ts'
 
 const exercises = [...SEED_EXERCISES, ...MODULES.flatMap((m) => m.exercises)]
@@ -30,6 +30,23 @@ describe('Workouts ans Equipment anpassen', () => {
     expect(fitted.some((t) => t.note?.startsWith('Gewichtsweste'))).toBe(false)
     // Gym bleibt, wie es ist
     for (const t of fitted.filter((x) => x.location === 'gym')) expect(t.adapted).toBeUndefined()
+  })
+
+  it('Supersätze nach Wunsch: ja lässt alles, manchmal höchstens einen je Workout, nein keinen; eigene Workouts bleiben', () => {
+    const groups = (t: WorkoutTemplate) => new Set(t.exercises.flatMap((te) => (te.supersetGroup ? [te.supersetGroup] : [])))
+    const many = templates.find((t) => t.source === 'seed' && groups(t).size >= 2)!
+    expect(many).toBeDefined()
+    expect(fitTemplates(templates, exercises, { profile, supersets: 'ja' })).toBe(templates)
+    const some = fitTemplates(templates, exercises, { profile, supersets: 'manchmal' })
+    for (const t of some.filter((x) => x.source === 'seed')) expect(groups(t).size, t.name).toBeLessThanOrEqual(1)
+    const kept = some.find((t) => t.id === many.id)!
+    expect(groups(kept).size).toBe(1)
+    // der eine Supersatz bleibt ganz: mindestens zwei Übungen
+    expect(kept.exercises.filter((te) => te.supersetGroup).length).toBeGreaterThanOrEqual(2)
+    expect(kept.exercises.map((te) => te.exerciseId)).toEqual(many.exercises.map((te) => te.exerciseId))
+    for (const t of fitTemplates(templates, exercises, { profile, supersets: 'nein' }).filter((x) => x.source === 'seed')) expect(groups(t).size, t.name).toBe(0)
+    const own: WorkoutTemplate = { ...many, id: 'mein', source: 'user' }
+    expect(limitSupersets(own, 'nein')).toBe(own)
   })
 
   it('tauscht gegen eine Übung für denselben Hauptmuskel, lässt Skill-Stufen weg und fasst eigene Workouts nicht an', () => {

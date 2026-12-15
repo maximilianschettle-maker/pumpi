@@ -2,14 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight, Lightbulb, Play, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { logActivity, setSoreness } from '../../db/activity.ts'
-import { INTENSITY_LABEL, activeSoreness, intensityOf, sportBlocks, sportProfile, sportTotals } from '../../engine/sportLoad.ts'
-import { MUSCLE_SHORT } from '../../seed/exercises.ts'
+import { logActivity } from '../../db/activity.ts'
+import { sportBlocks, sportTotals } from '../../engine/sportLoad.ts'
 import ActivityForm from '../../ui/ActivityForm.tsx'
 import { DEFAULT_SESSIONS_PER_WEEK, activityCount } from '../../engine/activity.ts'
 import { useExerciseMap, useHistory, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
-import { heldSeconds, minutesText, stretchSummary } from '../../engine/stretch.ts'
+import { stretchSummary } from '../../engine/stretch.ts'
 import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
 import { activeSkills, currentStage, stageReady } from '../../sports/skills.ts'
 import { db } from '../../db/schema.ts'
@@ -19,20 +18,15 @@ import { countsForBlock, deloadActive } from '../../engine/block.ts'
 import { backupDue, sessionMinutes } from '../../engine/sessionStats.ts'
 import { blockProgress, suggest, type Option } from '../../engine/suggest.ts'
 import { addDays, dayKey, timeOf } from '../../engine/time.ts'
-import { MUSCLE_IDS, type Location, type MuscleId, type Session, type Settings } from '../../types.ts'
+import type { Location } from '../../types.ts'
 import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL as REASON_LABEL, formatSets, setsLabel } from '../../ui/labels.ts'
+import DayStrip from './DayStrip.tsx'
 import MuscleMap from '../../ui/MuscleMap.tsx'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 import type { PreviewState } from '../session/PreviewPage.tsx'
 import { useWeekPlan, type WeekSlot } from '../week/useWeekPlan.ts'
 
 const MINUTE_CHOICES = [15, 20, 30, 40, 60]
-
-function activityText(s: Session, settings: Settings): string {
-  const profile = sportProfile(s.sport, settings)
-  return profile && s.activity ? `Intensität ${INTENSITY_LABEL[intensityOf(s.activity, profile)]}` : 'Einheit'
-}
-
 
 const CHOICE_KEY = 'pumpi.start'
 
@@ -191,29 +185,6 @@ function SportToday({ row, module, live, now, onStart, onStop }: { row: WeekSlot
   )
 }
 
-const DAY_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
-
-/** Die laufende Woche auf einen Blick: heute hervorgehoben, Punkt für erledigt, geplant oder verpasst. */
-function WeekStrip({ monday, today, slots }: { monday: Date; today: string; slots: WeekSlot[] }) {
-  return (
-    <Link to="/woche" aria-label="Zur Woche" className="karte flex gap-1 p-2 active:opacity-70">
-      {DAY_SHORT.map((label, i) => {
-        const date = addDays(monday, i)
-        const key = dayKey(date)
-        const mine = slots.filter((s) => dayKey(s.start) === key)
-        const dot = mine.some((s) => s.status === 'done') ? 'bg-gruen' : mine.some((s) => s.status === 'open') ? 'bg-gedimmt' : mine.some((s) => s.status === 'missed') ? 'bg-rot' : 'bg-transparent'
-        return (
-          <div key={label} className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 ${key === today ? 'rahmen' : 'border-2 border-transparent'}`}>
-            <span className="text-[11px] font-semibold text-gedimmt">{label}</span>
-            <span className="text-base font-bold tabular-nums">{date.getDate()}</span>
-            <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
-          </div>
-        )
-      })}
-    </Link>
-  )
-}
-
 export default function StartPage() {
   const navigate = useNavigate()
   const now = useNow()
@@ -244,8 +215,6 @@ export default function StartPage() {
   // Einheit, die gerade eingetragen wird
   const [unit, setUnit] = useState<SportModule | null>(null)
   const bodyWeight = useLiveQuery(async () => (await db.bodyWeights.orderBy('date').last()) ?? null, [])
-  // Muskelkater melden: undefined = zu, sonst die gerade gewählten Muskeln
-  const [soreDraft, setSoreDraft] = useState<MuscleId[] | undefined>()
   const [volumeView, setVolumeView] = useState<'body' | 'bars'>(() => (localStorage.getItem('pumpi.volumen') === 'bars' ? 'bars' : 'body'))
   const [forceTrain, setForceTrain] = useState(false)
   const [live, setLive] = useState<LiveUnit | undefined>(() => storedLive(today))
@@ -282,7 +251,6 @@ export default function StartPage() {
 
   // Sport-Einheiten der letzten 7 Tage: getrennt von den Kraft-Sätzen
   const sport = sportTotals(history.sessions, settings, addDays(now, -7), now, bodyWeight?.kg)
-  const sore = activeSoreness(settings, now)
 
   // Passt die Wahl zum heutigen Termin, steht dessen Workout aus dem Wochenplan vorn: Start und Woche sagen dasselbe.
   const planned =
@@ -297,7 +265,6 @@ export default function StartPage() {
   const stretchEntry = profile?.find((p) => p.sport === 'stretching')
   const stretchGoal = stretchEntry ? (stretchEntry.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES) : undefined
   const stretchMinutes = Math.round(stretchSummary(history.sessions, STRETCH_POSITION_BY_ID, addDays(now, -7), now).seconds / 60)
-  const past = [...history.sessions].sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)).slice(0, 3)
   const block = blockProgress(history.sessions.filter(countsForBlock).length, settings.blockLengthSessions)
   const deload = deloadActive(settings, now)
   const todaysSkip = history.skips.find((s) => dayKey(new Date(s.date)) === today)
@@ -612,7 +579,7 @@ export default function StartPage() {
 
       {trainFirst && sportSection}
 
-      <WeekStrip monday={week.thisWeek} today={today} slots={week.slots} />
+      <DayStrip monday={week.thisWeek} now={now} slots={week.slots} sessions={history.sessions} setCounts={setCounts} settings={settings} />
 
       {(skills.length > 0 || stretchGoal !== undefined || activities.length > 0) && <h2 className="ueberschrift -mb-3">Deine Sportarten</h2>}
 
@@ -742,93 +709,6 @@ export default function StartPage() {
         </div>
       </section>
 
-      {!soreDraft && sore.length === 0 ? (
-        <button type="button" className="taste w-full text-gedimmt" onClick={() => setSoreDraft([])}>
-          Muskelkater melden
-        </button>
-      ) : (
-      <section className="space-y-3">
-        <h2 className="ueberschrift">Muskelkater</h2>
-        <div className="karte space-y-3 p-4">
-          {soreDraft ? (
-            <>
-              <p className="text-xs text-gedimmt">Wo? Diese Muskeln plant die App in den nächsten 24 Stunden nicht hart ein.</p>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Muskeln mit Muskelkater">
-                {MUSCLE_IDS.map((m) => {
-                  const on = soreDraft.includes(m)
-                  return (
-                    <button
-                      key={m}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setSoreDraft(on ? soreDraft.filter((x) => x !== m) : [...soreDraft, m])}
-                      className={`min-h-9 rounded-full border px-3 text-xs ${on ? 'border-akzent bg-akzent/15 text-akzent' : 'border-rand text-gedimmt'}`}
-                    >
-                      {MUSCLE_SHORT[m]}
-                    </button>
-                  )
-                })}
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" className="taste-akzent" onClick={() => void setSoreness(db, soreDraft).then(() => setSoreDraft(undefined))}>
-                  Speichern
-                </button>
-                <button type="button" className="taste" onClick={() => setSoreDraft(undefined)}>
-                  Abbrechen
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-sm">
-                {sore.length > 0 ? `Gemeldet: ${sore.map((m) => MUSCLE_SHORT[m]).join(', ')}. Empfehlung und Wochenplan nehmen darauf Rücksicht.` : 'Hast du Muskelkater? Dann plant die App die Muskeln heute nicht hart ein.'}
-              </p>
-              <div className={sore.length > 0 ? 'grid grid-cols-2 gap-2' : ''}>
-                <button type="button" className="taste w-full" onClick={() => setSoreDraft(sore)}>
-                  {sore.length > 0 ? 'Ändern' : 'Muskelkater melden'}
-                </button>
-                {sore.length > 0 && (
-                  <button type="button" className="taste" onClick={() => void setSoreness(db, [])}>
-                    Ist weg
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </section>
-      )}
-
-      <section className="space-y-3">
-        <h2 className="ueberschrift">Letzte Trainings</h2>
-        {past.length === 0 ? (
-          <p className="karte p-4 text-sm text-gedimmt">Noch kein Training geloggt.</p>
-        ) : (
-          <ul className="space-y-2">
-            {past.map((s) => (
-              <li key={s.id}>
-                <Link to={`/training/${s.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{s.templateName ?? 'Freies Workout'}</div>
-                    <div className="mt-0.5 text-xs text-gedimmt">
-                      {new Date(s.startedAt).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })} ·{' '}
-                      {s.stretch ? minutesText(heldSeconds(s.stretch)) : sessionMinutes(s)} Min. ·{' '}
-                      {s.stretch ? (s.stretch.length === 1 ? '1 Position' : `${s.stretch.length} Positionen`) : s.activity ? activityText(s, settings) : setsLabel(setCounts.get(s.id) ?? 0)}
-                      {s.status === 'aborted' && ' · abgebrochen'}
-                    </div>
-                  </div>
-                  <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {past.length > 0 && (
-          <Link to="/kalender" className="taste w-full text-gedimmt">
-            Alle Trainings im Kalender
-          </Link>
-        )}
-      </section>
     </div>
   )
 }
