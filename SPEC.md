@@ -502,3 +502,5 @@ Die App ist nicht mehr auf eine Person zugeschnitten. Gilt für neue Installatio
 - Die Wochenziele sind gleich verteilt: große Gruppen 8–10 Sätze (Rücken, Brust, Quads, Hamstrings, Glutes), mittlere 6–8, kleine 4–6. Schwerpunkte setzt jede Person unter Ziele.
 - Plan und Ziele erklären den Zustand ohne Standardplan, statt eine Beispielwoche zu zeigen.
 - Die frühere Beispielwoche und die ungleich verteilten Ziele leben nur noch als Test-Daten in `src/seed/example.ts`.
+- Gewichtsweste (15.12.2026): steht in der Equipment-Liste. Ohne Weste heißen die Westen-Übungen ohne den Zusatz „(Weste)" und zählen als Körpergewicht („Zusatz kg"). Wer schon mit Zusatzgewicht an Westen-Übungen trainiert hat, bekommt die Weste beim nächsten Start einmalig von selbst angekreuzt (`Settings.vestChecked`).
+- Startseite am Tag mit Training und Sport: oben steht, was laut Plan früher dran ist.

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { db } from './db/schema.ts'
 import { removeLegacyActivityLogs } from './db/activity.ts'
-import { syncProfileContent } from './db/profile.ts'
+import { syncProfileContent, syncVestGear } from './db/profile.ts'
 import SetupPage from './features/profile/SetupPage.tsx'
 import SportProfilePage from './features/profile/SportProfilePage.tsx'
 import { ensureSeeded, syncSeedExercises } from './db/seed.ts'
@@ -48,6 +48,7 @@ export default function App() {
     ensureSeeded(db)
       .then(() => syncSeedExercises(db))
       .then(() => syncProfileContent(db))
+      .then(() => syncVestGear(db))
       .then(() => removeLegacyActivityLogs(db))
       .then(() => {
         setState('bereit')

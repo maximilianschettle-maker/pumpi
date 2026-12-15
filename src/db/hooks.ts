@@ -1,13 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
-import { withGear } from '../engine/gear.ts'
+import { withGear, withoutVest } from '../engine/gear.ts'
 import { activeTemplates, exerciseActive, profileOf } from '../sports/profile.ts'
 import type { Exercise, ProfileEntry } from '../types.ts'
 import { db } from './schema.ts'
 
 /** Alle Übungen als Map. `undefined`, solange die Datenbank noch lädt. */
 export function useExerciseMap(): Map<string, Exercise> | undefined {
-  const list = useLiveQuery(() => db.exercises.toArray(), [])
+  const list = useLiveQuery(async () => {
+    const gear = (await db.settings.get('main'))?.homeGear
+    return (await db.exercises.toArray()).map((e) => withoutVest(e, gear))
+  }, [])
   return useMemo(() => (list ? new Map(list.map((e) => [e.id, e])) : undefined), [list])
 }
 
@@ -28,7 +31,7 @@ export function useActiveExercises(): Exercise[] | undefined {
   return useLiveQuery(async () => {
     const settings = await db.settings.get('main')
     const profile = profileOf(settings)
-    return withGear((await db.exercises.toArray()).filter((e) => exerciseActive(e, profile)), settings?.homeGear)
+    return withGear((await db.exercises.toArray()).filter((e) => exerciseActive(e, profile)), settings?.homeGear).map((e) => withoutVest(e, settings?.homeGear))
   }, [])
 }
 

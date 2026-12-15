@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SEED_EXERCISES } from '../seed/exercises.ts'
 import { MODULES } from '../sports/index.ts'
-import { GEAR, HOME_NEEDS, HOME_WITH_DUMBBELLS, applyGear, withGear } from './gear.ts'
+import { GEAR, HOME_NEEDS, HOME_WITH_DUMBBELLS, applyGear, withGear, withoutVest } from './gear.ts'
 
 const all = [...SEED_EXERCISES, ...MODULES.flatMap((m) => m.exercises)]
 const byId = new Map(all.map((e) => [e.id, e]))
@@ -41,5 +41,14 @@ describe('Equipment zu Hause', () => {
     expect(ids(mine)).not.toContain('seitheben-band')
     // die Vorlage in der Datenbank wird nicht verändert
     expect(byId.get('seitheben-kurzhantel')?.locations).toEqual(['gym'])
+  })
+
+  it('zeigt Westen-Übungen ohne Weste als Übungen mit Körpergewicht', () => {
+    const ex = byId.get('liegestuetze-weste')!
+    expect(withoutVest(ex, undefined)).toBe(ex)
+    expect(withoutVest(ex, ['weste'])).toBe(ex)
+    expect(withoutVest(ex, [])).toMatchObject({ id: 'liegestuetze-weste', name: 'Liegestütze', equipment: 'bodyweight' })
+    const other = byId.get('bankdruecken-langhantel')!
+    expect(withoutVest(other, [])).toBe(other)
   })
 })

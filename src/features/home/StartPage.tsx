@@ -309,6 +309,8 @@ export default function StartPage() {
     const module = row.slot.sport && dayKey(row.start) === today && row.status === 'done' ? MODULE_BY_ID.get(row.slot.sport) : undefined
     return module ? [module.name] : []
   })
+  // Am Tag mit Training und Sport steht oben, was laut Plan zuerst dran ist.
+  const trainFirst = !!todaysSlot && sportToday.length > 0 && todaysSlot.start < sportToday[0].row.start
   // Steht heute kein Training im Plan (nur eine andere Sportart oder gar nichts), drängt sich kein Workout vor.
   // Ohne eigenen Plan bleibt es beim Vorschlag, sonst stünde die Startseite an freien Tagen leer da.
   const sportOnly = !todaysSlot && (sportToday.length > 0 || sportDone.length > 0 || !!settings.standardCustom)
@@ -350,6 +352,23 @@ export default function StartPage() {
     const session = await startFreeSession(db, choice.location)
     navigate(`/training/${session.id}`)
   }
+
+  const sportSection = sportToday.length > 0 && (
+      <section className="space-y-3">
+        <h2 className="ueberschrift">{trainFirst ? 'Später heute' : 'Heute im Plan'}</h2>
+        {sportToday.map(({ row, module }) => (
+          <SportToday
+            key={row.slot.id}
+            row={row}
+            module={module}
+            now={now}
+            live={live?.slotId === row.slot.id ? live : undefined}
+            onStart={() => startUnit(row.slot.id)}
+            onStop={stopUnit}
+          />
+        ))}
+      </section>
+  )
 
   return (
     <div className="space-y-6">
@@ -419,7 +438,7 @@ export default function StartPage() {
           <div>
             <div className="font-semibold">Was hast du zu Hause?</div>
             <p className="mt-1 text-sm text-gedimmt">
-              Klimmzugstange, Griffe, Bänder, Kurzhanteln: Mit der Angabe bekommst du zu Hause passende Übungen und Alternativen vorgeschlagen.
+              Klimmzugstange, Griffe, Bänder, Kurzhanteln, Gewichtsweste: Mit der Angabe bekommst du zu Hause passende Übungen und Alternativen vorgeschlagen.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -446,22 +465,7 @@ export default function StartPage() {
         </Link>
       )}
 
-      {sportToday.length > 0 && (
-        <section className="space-y-3">
-          <h2 className="ueberschrift">Heute im Plan</h2>
-          {sportToday.map(({ row, module }) => (
-            <SportToday
-              key={row.slot.id}
-              row={row}
-              module={module}
-              now={now}
-              live={live?.slotId === row.slot.id ? live : undefined}
-              onStart={() => startUnit(row.slot.id)}
-              onStop={stopUnit}
-            />
-          ))}
-        </section>
-      )}
+      {!trainFirst && sportSection}
 
       {!running && sportOnly && !forceTrain && (
         <section className="space-y-3">
@@ -481,7 +485,7 @@ export default function StartPage() {
 
       {!running && !(sportOnly && !forceTrain) && (
         <section className="space-y-3">
-          <h2 className="ueberschrift">{sportToday.length > 0 ? 'Workout' : 'Was jetzt?'}</h2>
+          <h2 className="ueberschrift">{trainFirst ? 'Heute im Plan' : sportToday.length > 0 ? 'Workout' : 'Was jetzt?'}</h2>
 
           {suggestion.status === 'skippedToday' && !forceTrain && (
             <div className="karte space-y-3 p-4">
@@ -596,6 +600,8 @@ export default function StartPage() {
           </div>
         </section>
       )}
+
+      {trainFirst && sportSection}
 
       <WeekStrip monday={week.thisWeek} today={today} slots={week.slots} />
 

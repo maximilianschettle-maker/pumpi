@@ -30,3 +30,21 @@ export async function syncProfileContent(db: PumpiDB): Promise<void> {
     if (profile?.length) await install(db, profile)
   })
 }
+
+/**
+ * Einmalig beim Start: Die Gewichtsweste kam erst später in die Equipment-Liste. Wer schon mit Zusatzgewicht
+ * an Westen-Übungen trainiert hat, besitzt eine; sie wird dann von selbst angekreuzt.
+ */
+export async function syncVestGear(db: PumpiDB): Promise<void> {
+  await db.transaction('rw', db.settings, db.exercises, db.setLogs, async () => {
+    const settings = await db.settings.get('main')
+    if (!settings || settings.vestChecked) return
+    const patch: { vestChecked: true; homeGear?: string[] } = { vestChecked: true }
+    if (settings.homeGear && !settings.homeGear.includes('weste')) {
+      const vest = new Set((await db.exercises.toArray()).filter((e) => e.equipment === 'vest').map((e) => e.id))
+      const used = await db.setLogs.filter((l) => vest.has(l.exerciseId) && l.weightKg > 0).first()
+      if (used) patch.homeGear = [...settings.homeGear, 'weste']
+    }
+    await db.settings.update('main', patch)
+  })
+}

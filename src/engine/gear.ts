@@ -7,6 +7,7 @@ export const GEAR = [
   { id: 'baender', label: 'Widerstandsbänder', hint: 'Seitheben, Face Pulls, Curls, Trizeps' },
   { id: 'kurzhanteln', label: 'Kurzhanteln', hint: 'macht viele Gym-Übungen auch zu Hause möglich' },
   { id: 'abwheel', label: 'Ab-Wheel', hint: 'Rollouts' },
+  { id: 'weste', label: 'Gewichtsweste', hint: 'macht Liegestütze, Klimmzüge und Beinübungen zu Hause schwerer' },
 ] as const
 export type GearId = (typeof GEAR)[number]['id']
 
@@ -72,4 +73,13 @@ export function applyGear<T extends Pick<Exercise, 'id' | 'locations'>>(ex: T, g
 /** Alle Übungen mit angepassten Orten; was zu Hause nicht geht und sonst nirgends, fällt heraus. */
 export function withGear<T extends Pick<Exercise, 'id' | 'locations'>>(all: T[], gear: readonly string[] | undefined): T[] {
   return gear ? all.flatMap((e) => applyGear(e, gear) ?? []) : all
+}
+
+/**
+ * Ohne Gewichtsweste sind die Westen-Übungen schlicht Übungen mit dem eigenen Körpergewicht: der Zusatz
+ * „(Weste)" fällt weg, das Gewichtsfeld heißt „Zusatz kg". Ohne Angabe (noch nie gefragt) bleibt alles wie es ist.
+ */
+export function withoutVest<T extends Pick<Exercise, 'name' | 'equipment'>>(ex: T, gear: readonly string[] | undefined): T {
+  if (!gear || gear.includes('weste') || ex.equipment !== 'vest') return ex
+  return { ...ex, name: ex.name.replace(/ \(Weste\)$/, ''), equipment: 'bodyweight' }
 }

@@ -296,6 +296,8 @@ export interface Settings {
   profileReviewed?: boolean
   /** Equipment zu Hause (IDs aus engine/gear.ts); fehlt: noch nicht gefragt, alle Übungen stehen zur Wahl */
   homeGear?: string[]
+  /** einmalig geprüft, ob schon mit Weste trainiert wurde (dann gilt die Weste als vorhanden) */
+  vestChecked?: boolean
   /** eigene Werte für Sportprofile (MET, Muskel-Faktoren, Aspekte, Regeneration); fehlt: Standardwerte */
   sportProfiles?: Partial<Record<SportId, SportProfileOverride>>
   /** gemeldeter Muskelkater: diese Muskeln plant die App eine Zeit lang nicht hart ein */
