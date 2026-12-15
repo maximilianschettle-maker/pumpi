@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { useSettings } from '../db/hooks.ts'
 import { BODY_FIGURES } from './bodyShapes.ts'
-import { heatColor, referenceSets } from '../engine/heat.ts'
+import { HEAT_STEPS, heatColor, referenceSets } from '../engine/heat.ts'
 import { SPORT_MODEL } from '../engine/sportLoad.ts'
 import { MUSCLE_SHORT } from '../seed/exercises.ts'
 import type { MuscleId, VolumeTarget } from '../types.ts'
@@ -101,10 +101,13 @@ export default function MuscleMap({ muscles, targets, sport }: Props) {
           <span className="text-gedimmt">Muskel antippen für Details</span>
         )}
       </p>
-      <div className="mt-2 flex items-center gap-2 text-[11px] text-gedimmt">
-        <span>wenig</span>
-        <span className="h-2 flex-1 rounded-full" style={{ background: 'linear-gradient(90deg, #2F8CF0, #8C6FE0 40%, #F0894E 80%, #F6CB85)' }} />
-        <span>Ziel erreicht</span>
+      <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-gedimmt">
+        {[{ color: NEUTRAL, label: 'nichts' }, ...HEAT_STEPS].map((step) => (
+          <span key={step.label} className="inline-flex items-center gap-1.5">
+            <span className="h-3 w-3 rounded" style={{ background: step.color }} />
+            {step.label}
+          </span>
+        ))}
       </div>
       {sport && Object.keys(sport).length > 0 && (
         <p className="mt-2 text-[11px] text-gedimmt">Die Farbe zeigt Kraft-Sätze und Sport-Belastung zusammen. Die Sätze-Zahl und die Ziele zählen nur Krafttraining.</p>

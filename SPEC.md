@@ -491,3 +491,4 @@ Rückmeldung: Den Plan zu entwerfen war zu umständlich, die Vorschläge der App
 - Die Belastungs-Grafik (Startseite, Stats) zeigt eine muskulöse Figur aus Muskel-Platten mit schmalen Fugen, ohne Umrisslinie; die Farbe einer Platte ist die Belastung, graue Platten sind unbelastet. Antippen wie bisher.
 - Zwei Figuren, männlich und weiblich; Auswahl „Körperform" im Profil und im ersten Schritt der Einrichtung (`Settings.bodyForm`, ohne Angabe männlich). Die Wahl ändert nur die Darstellung.
 - Die Formen liegen fertig berechnet in `src/ui/bodyShapes.ts`.
+- Farbskala (15.12.2026 geändert): statt des Verlaufs Blau–Violett–Orange–Gelb vier klare Stufen in einem Farbton, je heller desto mehr: grau (nichts), dunkles Braun (angefangen), Orange (ab der Hälfte des Wochenziels), helles Gelb (Ziel erreicht); Legende mit Worten.

@@ -5,9 +5,11 @@ import { heatColor, referenceSets } from './heat.ts'
 describe('Heatmap', () => {
   it('ohne Belastung keine Farbe, am Ziel strohgelb, darüber gleich', () => {
     expect(heatColor(0)).toBeUndefined()
-    expect(heatColor(0.001)).toBe('rgb(47, 140, 240)')
-    expect(heatColor(0.8)).toBe('rgb(240, 137, 78)')
-    expect(heatColor(1)).toBe('rgb(246, 203, 133)')
+    expect(heatColor(0.001)).toBe('#7A4A1E')
+    expect(heatColor(0.49)).toBe('#7A4A1E')
+    expect(heatColor(0.5)).toBe('#D9822B')
+    expect(heatColor(0.99)).toBe('#D9822B')
+    expect(heatColor(1)).toBe('#FFE08A')
     expect(heatColor(2.5)).toBe(heatColor(1))
   })
 

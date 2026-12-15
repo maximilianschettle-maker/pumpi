@@ -3,12 +3,11 @@ import type { MuscleId, VolumeTarget } from '../types.ts'
 /** Vergleichswert für Muskeln ohne eigenes Wochenziel (vordere Schulter, Unterarme, Adduktoren, unterer Rücken). */
 export const DEFAULT_REFERENCE_SETS = 6
 
-/** Anlauffarben wie bei erhitztem Stahl: blau (wenig) über violett und orange bis strohgelb (Ziel erreicht). */
-const STOPS: [number, [number, number, number]][] = [
-  [0, [47, 140, 240]],
-  [0.4, [140, 111, 224]],
-  [0.8, [240, 137, 78]],
-  [1, [246, 203, 133]],
+/** Vier klare Stufen in einem Farbton: je heller, desto mehr. Ohne Belastung bleibt der Muskel grau. */
+export const HEAT_STEPS: { from: number; color: string; label: string }[] = [
+  { from: 0, color: '#7A4A1E', label: 'angefangen' },
+  { from: 0.5, color: '#D9822B', label: 'über die Hälfte' },
+  { from: 1, color: '#FFE08A', label: 'Ziel erreicht' },
 ]
 
 /** Wochenziel des Muskels in Sätzen: das Ziel seiner Gruppe, sonst der Standardwert. */
@@ -20,11 +19,7 @@ export function referenceSets(muscle: MuscleId, targets: VolumeTarget[]): number
 /** Farbe für den Anteil am Wochenziel (0 = nichts, 1 = Ziel erreicht). Ohne Belastung: keine Farbe. */
 export function heatColor(ratio: number): string | undefined {
   if (!(ratio > 0)) return undefined
-  const r = Math.min(1, ratio)
-  let i = 1
-  while (i < STOPS.length - 1 && r > STOPS[i][0]) i++
-  const [a, ca] = STOPS[i - 1]
-  const [b, cb] = STOPS[i]
-  const t = (r - a) / (b - a)
-  return `rgb(${ca.map((c, k) => Math.round(c + (cb[k] - c) * t)).join(', ')})`
+  let color = HEAT_STEPS[0].color
+  for (const step of HEAT_STEPS) if (ratio >= step.from) color = step.color
+  return color
 }
