@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
+import { SEED_SETTINGS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
 import type { Location, Session, SetLog } from '../types.ts'
@@ -36,7 +37,7 @@ const STANDARD = [slot(14, 7, 'gym', 40), slot(15, 19, 'home', 20), slot(16, 7, 
 const lastWeek: [string, Date][] = [['std-1', at(7, 7)], ['std-2', at(8, 19)], ['std-3', at(9, 7)], ['std-4', at(10, 19)], ['std-5', at(11, 7)]]
 
 function plan(slots: PlanSlot[], entries: [string, Date][] = [], now = at(13, 12)) {
-  return planSlots({ now, slots, exercises: SEED_EXERCISE_BY_ID, templates: SEED_TEMPLATES, targets: SEED_TARGETS, settings: SEED_SETTINGS, ...history(entries) })
+  return planSlots({ now, slots, exercises: SEED_EXERCISE_BY_ID, templates: SEED_TEMPLATES, targets: EXAMPLE_TARGETS, settings: SEED_SETTINGS, ...history(entries) })
 }
 const ids = (p: ReturnType<typeof plan>) => p.assignments.map((a) => a.option?.template.id)
 

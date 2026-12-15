@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_AVAILABILITY, SEED_TARGETS } from '../seed/defaults.ts'
+import { EXAMPLE_AVAILABILITY, EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISES, SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { LIBRARY_TEMPLATES, SEED_TEMPLATES, STANDARD_TEMPLATES } from '../seed/templates.seed.ts'
 import { estimateMinutes } from './duration.ts'
@@ -10,7 +10,7 @@ const ex = (id: string) => {
   if (!e) throw new Error(id)
   return e
 }
-const target = (id: string) => SEED_TARGETS.find((t) => t.id === id)!
+const target = (id: string) => EXAMPLE_TARGETS.find((t) => t.id === id)!
 
 describe('Seed', () => {
   it('enthält 115 Übungen mit eindeutigen IDs', () => {
@@ -33,7 +33,7 @@ describe('Seed', () => {
 
 describe('Volumen-Zählung', () => {
   it('Hauptmuskel 1 Satz, Nebenmuskel 0,5 Satz', () => {
-    const v = countVolume([{ exercise: ex('bankdruecken-langhantel'), sets: 2 }], SEED_TARGETS)
+    const v = countVolume([{ exercise: ex('bankdruecken-langhantel'), sets: 2 }], EXAMPLE_TARGETS)
     expect(v.groups.brust).toBe(2)
     expect(v.groups.trizeps).toBe(1)
     expect(v.muscles.schulter_vorne).toBe(1)
@@ -42,7 +42,7 @@ describe('Volumen-Zählung', () => {
 
   it('Rücken zählt pro Satz höchstens einmal, auch wenn Lat und oberer Rücken beide Hauptmuskel sind', () => {
     expect(groupWeight(ex('kabelrudern-eng'), ['ruecken_lat', 'ruecken_oben'])).toBe(1)
-    const v = countVolume([{ exercise: ex('kabelrudern-eng'), sets: 2 }], SEED_TARGETS)
+    const v = countVolume([{ exercise: ex('kabelrudern-eng'), sets: 2 }], EXAMPLE_TARGETS)
     expect(v.groups.ruecken).toBe(2)
     expect(v.muscles.ruecken_lat).toBe(2)
     expect(v.muscles.ruecken_oben).toBe(2)
@@ -59,10 +59,10 @@ describe('Volumen-Zählung', () => {
 })
 
 describe('Standardplan', () => {
-  const week = templateVolume(STANDARD_TEMPLATES, SEED_EXERCISE_BY_ID, SEED_TARGETS)
+  const week = templateVolume(STANDARD_TEMPLATES, SEED_EXERCISE_BY_ID, EXAMPLE_TARGETS)
 
   it('erreicht jedes Wochenziel', () => {
-    for (const t of SEED_TARGETS) {
+    for (const t of EXAMPLE_TARGETS) {
       expect(week.groups[t.id], t.label).toBeGreaterThanOrEqual(t.targetMin)
     }
   })
@@ -85,7 +85,7 @@ describe('Standardplan', () => {
 
   it('jedes Workout passt in seinen Standard-Termin', () => {
     for (const t of STANDARD_TEMPLATES) {
-      const slot = SEED_AVAILABILITY.slots.find((s) => s.weekday === t.preferredSlot?.weekday)!
+      const slot = EXAMPLE_AVAILABILITY.slots.find((s) => s.weekday === t.preferredSlot?.weekday)!
       expect(slot.location).toBe(t.location)
       expect(estimateMinutes(t, SEED_EXERCISE_BY_ID), t.name).toBeLessThanOrEqual(slot.maxMinutes)
     }

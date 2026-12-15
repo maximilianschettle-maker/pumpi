@@ -81,7 +81,22 @@ export default function PlanPage() {
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Plan</h1>
 
-      <section className="space-y-3">
+      {entries.length === 0 && (
+        <section className="karte space-y-3 p-4">
+          <p className="text-sm">
+            Du hast noch keinen Standardplan. Die App schlägt dir auf der Startseite an jedem Tag ein passendes Workout vor. Mit einem Plan
+            legst du fest, an welchen Tagen du was machst.
+          </p>
+          <Link to="/standardplan" className="taste-akzent w-full">
+            Woche einrichten
+          </Link>
+          <Link to="/ziele" className="taste w-full">
+            Ziele je Muskelgruppe anpassen
+          </Link>
+        </section>
+      )}
+
+      <section className={entries.length === 0 ? 'hidden' : 'space-y-3'}>
         <h2 className="ueberschrift">Wochenvolumen im Standardplan</h2>
         <div className="karte p-4">
           <VolumeBars targets={targets} groups={week.groups} />
@@ -100,7 +115,7 @@ export default function PlanPage() {
         </div>
       </section>
 
-      <section className="space-y-3">
+      <section className={entries.length === 0 ? 'hidden' : 'space-y-3'}>
         <h2 className="ueberschrift">Standardplan</h2>
         <p className="text-sm text-gedimmt">Deine normale Woche. Du bestimmst, welche Workouts und Sportarten an welchem Tag stehen.</p>
         <Link to="/standardplan" className="taste-rahmen w-full">

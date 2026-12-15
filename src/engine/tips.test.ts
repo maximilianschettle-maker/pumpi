@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_AVAILABILITY, SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
+import { SEED_SETTINGS } from '../seed/defaults.ts'
+import { EXAMPLE_AVAILABILITY, EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
 import type { Session, SetLog, Settings, SkipEvent, Slot, Tip } from '../types.ts'
@@ -45,14 +46,14 @@ function input(parts: { session: Session; logs: SetLog[] }[], extra: Partial<Tip
     now: NOW,
     exercises: SEED_EXERCISE_BY_ID,
     templates: SEED_TEMPLATES,
-    targets: SEED_TARGETS,
+    targets: EXAMPLE_TARGETS,
     settings: SEED_SETTINGS,
     logs: parts.flatMap((p) => p.logs),
     sessions: parts.map((p) => p.session),
     slots: [],
     skips: [],
     tips: [],
-    availability: SEED_AVAILABILITY,
+    availability: EXAMPLE_AVAILABILITY,
     ...extra,
   }
 }
@@ -169,7 +170,7 @@ describe('Tipps', () => {
 
   it('Abwechslung: seit Wochen dieselben Workouts', () => {
     const parts = [0, 1, 2, 3].flatMap((w) => [train('std-1', at(w, 1, 7), 8 + (3 - w)), train('std-3', at(w, 2, 7), 8 + (3 - w))]).filter((p) => new Date(p.session.startedAt) < NOW)
-    const tip = nextTip(input(parts, { targets: SEED_TARGETS.map((t) => ({ ...t, minimum: 0 })) }))!
+    const tip = nextTip(input(parts, { targets: EXAMPLE_TARGETS.map((t) => ({ ...t, minimum: 0 })) }))!
     expect(tip.type).toBe('variety')
     const suggested = tpl(tip.data.templateId)
     expect(suggested.location).toBe('gym')

@@ -1,7 +1,17 @@
 import { SEED_AVAILABILITY, SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
 import { SEED_EXERCISES } from '../seed/exercises.ts'
 import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
+import type { WorkoutTemplate } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
+
+/**
+ * Die mitgelieferten Workouts starten als Bibliothek, ohne festen Wochentag und ohne Vorliebe: wer wann was trainiert
+ * und was er gern macht, legt jede Person selbst fest.
+ */
+export function neutralTemplate(t: WorkoutTemplate): WorkoutTemplate {
+  const { standardPos: _pos, preferredSlot: _slot, ...rest } = t
+  return { ...rest, isStandard: false, preference: 'neutral' }
+}
 
 /** Füllt eine leere Datenbank mit Übungen, Vorlagen, Zielen und Einstellungen. Tut nichts, wenn schon Daten da sind. */
 export async function ensureSeeded(db: PumpiDB): Promise<boolean> {
@@ -11,7 +21,7 @@ export async function ensureSeeded(db: PumpiDB): Promise<boolean> {
     async () => {
       if (await db.settings.get('main')) return false
       await db.exercises.bulkPut(SEED_EXERCISES)
-      await db.templates.bulkPut(SEED_TEMPLATES)
+      await db.templates.bulkPut(SEED_TEMPLATES.map(neutralTemplate))
       await db.targets.bulkPut(SEED_TARGETS)
       await db.availabilityTemplates.put(SEED_AVAILABILITY)
       await db.settings.put(SEED_SETTINGS)

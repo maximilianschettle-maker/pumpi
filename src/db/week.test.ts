@@ -1,3 +1,4 @@
+import { EXAMPLE_AVAILABILITY } from '../seed/example.ts'
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { PumpiDB } from './schema.ts'
@@ -13,6 +14,8 @@ let n = 0
 beforeEach(async () => {
   db = new PumpiDB(`week-test-${n++}`)
   await ensureSeeded(db)
+  // die Tests arbeiten mit einer konkreten Beispielwoche; die App selbst startet mit einer leeren
+  await db.availabilityTemplates.put(EXAMPLE_AVAILABILITY)
 })
 
 const week = () => db.slots.where('weekStart').equals(key).sortBy('start')

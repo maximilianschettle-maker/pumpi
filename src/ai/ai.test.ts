@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
+import { SEED_SETTINGS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISES, SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import type { Session, SetLog } from '../types.ts'
 import { WorkoutAnswer, WorkoutRequest } from './contract.ts'
@@ -10,7 +11,7 @@ const NOW = new Date(2026, 11, 16, 21)
 
 describe('KI: Workout aus Text', () => {
   it('die Anfrage passt zum Vertrag und nennt Muskeln auf Deutsch', () => {
-    const req = workoutRequest('  20 Minuten Brust zu Hause ', SEED_EXERCISES, SEED_TARGETS, { groups: { brust: 4 }, muscles: {} } as never, [{ muscle: 'ruecken_lat' }, { muscle: 'ruecken_lat' }])
+    const req = workoutRequest('  20 Minuten Brust zu Hause ', SEED_EXERCISES, EXAMPLE_TARGETS, { groups: { brust: 4 }, muscles: {} } as never, [{ muscle: 'ruecken_lat' }, { muscle: 'ruecken_lat' }])
     expect(WorkoutRequest.safeParse(req).success).toBe(true)
     expect(req.text).toBe('20 Minuten Brust zu Hause')
     expect(req.status.blocked).toEqual(['Lat'])
@@ -62,7 +63,7 @@ describe('KI: Fakten für den Wochenrückblick', () => {
       skips: [{ id: 's', date: at(16, 7), reason: 'keine_lust', plannedTemplateId: 'std-3' }, { id: 'alt', date: at(1, 7), reason: 'zeit' }],
       slots: [15, 16, 2].map((d) => ({ id: `t${d}`, weekStart: '', start: at(d, 7), location: 'gym' as const, maxMinutes: 40, status: 'planned' as const })),
       exercises: SEED_EXERCISE_BY_ID,
-      targets: SEED_TARGETS,
+      targets: EXAMPLE_TARGETS,
       templateName: () => 'Beine + Drücken',
       block: { blockNo: 1, done: 2, length: SEED_SETTINGS.blockLengthSessions },
       deload: false,

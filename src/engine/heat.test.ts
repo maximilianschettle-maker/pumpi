@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_TARGETS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { heatColor, referenceSets } from './heat.ts'
 
 describe('Heatmap', () => {
@@ -14,8 +14,8 @@ describe('Heatmap', () => {
   })
 
   it('Bezug ist das Ziel der Gruppe, sonst 6 Sätze', () => {
-    expect(referenceSets('ruecken_lat', SEED_TARGETS)).toBe(12)
-    expect(referenceSets('waden', SEED_TARGETS)).toBe(4)
-    expect(referenceSets('unterarme', SEED_TARGETS)).toBe(6)
+    expect(referenceSets('ruecken_lat', EXAMPLE_TARGETS)).toBe(12)
+    expect(referenceSets('waden', EXAMPLE_TARGETS)).toBe(4)
+    expect(referenceSets('unterarme', EXAMPLE_TARGETS)).toBe(6)
   })
 })

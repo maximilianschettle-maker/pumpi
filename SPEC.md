@@ -492,3 +492,13 @@ Rückmeldung: Den Plan zu entwerfen war zu umständlich, die Vorschläge der App
 - Zwei Figuren, männlich und weiblich; Auswahl „Körperform" im Profil und im ersten Schritt der Einrichtung (`Settings.bodyForm`, ohne Angabe männlich). Die Wahl ändert nur die Darstellung.
 - Die Formen liegen fertig berechnet in `src/ui/bodyShapes.ts`.
 - Farbskala (15.12.2026 geändert): statt des Verlaufs Blau–Violett–Orange–Gelb vier klare Stufen in einem Farbton, je heller desto mehr: grau (nichts), dunkles Braun (angefangen), Orange (ab der Hälfte des Wochenziels), helles Gelb (Ziel erreicht); Legende mit Worten.
+
+## 11n. Neutraler Start (15.12.2026, gebaut)
+
+Die App ist nicht mehr auf eine Person zugeschnitten. Gilt für neue Installationen und nach „Alles zurücksetzen"; vorhandene Daten bleiben, wie sie sind.
+
+- Die Standardwoche fängt leer an (vorher Mo/Mi/Fr morgens Gym, Di/Do abends Home). Die Einrichtung fragt die Woche ab; ohne Plan schlägt die Startseite jeden Tag ein passendes Workout vor.
+- Die mitgelieferten Workouts sind eine Bibliothek ohne festen Wochentag und ohne Vorliebe („gern").
+- Die Wochenziele sind gleich verteilt: große Gruppen 8–10 Sätze (Rücken, Brust, Quads, Hamstrings, Glutes), mittlere 6–8, kleine 4–6. Schwerpunkte setzt jede Person unter Ziele.
+- Plan und Ziele erklären den Zustand ohne Standardplan, statt eine Beispielwoche zu zeigen.
+- Die frühere Beispielwoche und die ungleich verteilten Ziele leben nur noch als Test-Daten in `src/seed/example.ts`.

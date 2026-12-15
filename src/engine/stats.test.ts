@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_TARGETS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import type { Session, SetLog, SkipEvent, Slot } from '../types.ts'
 import { adherence, averageMuscleLoad, epley, progression, skipAnalysis, weeklyVolume } from './stats.ts'
@@ -60,7 +60,7 @@ describe('Volumen je Woche', () => {
     log('b', 'bankdruecken-langhantel', at(0, 1, 7), 80, 8),
   ]
   it('zählt je Kalenderwoche, die laufende am Ende', () => {
-    const w = weeklyVolume(logs, SEED_EXERCISE_BY_ID, SEED_TARGETS, NOW, 3)
+    const w = weeklyVolume(logs, SEED_EXERCISE_BY_ID, EXAMPLE_TARGETS, NOW, 3)
     expect(w.map((x) => x.volume.groups.brust)).toEqual([0, 2, 1])
     expect(w.map((x) => x.sessions)).toEqual([0, 1, 1])
     expect(dayKey(w[2].weekStart)).toBe(dayKey(monday))

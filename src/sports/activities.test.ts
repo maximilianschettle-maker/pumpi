@@ -16,7 +16,8 @@ import { activeSoreness, activityBlocks, activityLoad, calories, intensityOf, ma
 import { suggest } from '../engine/suggest.ts'
 import { addDays, weekStartOf } from '../engine/time.ts'
 import { loggedVolume } from '../engine/volume.ts'
-import { SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
+import { SEED_SETTINGS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISES, SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { POLE_PROFILE } from './activities.ts'
 
@@ -80,7 +81,7 @@ describe('Sportprofil: Kalorien und Belastung', () => {
     const totals = sportTotals([s, { ...s, startedAt: new Date(2026, 11, 12, 19).toISOString() }, { ...s, startedAt: new Date(2026, 11, 1, 19).toISOString() }], undefined, addDays(NOW, -7), NOW)
     expect(totals).toMatchObject({ count: 2, minutes: 120, kcalActive: 454, withoutWeight: 0 })
     expect(totals.muscles.unterarme).toBeCloseTo(2)
-    expect(loggedVolume([], exercises, SEED_TARGETS, addDays(NOW, -7), NOW).groups.ruecken).toBe(0)
+    expect(loggedVolume([], exercises, EXAMPLE_TARGETS, addDays(NOW, -7), NOW).groups.ruecken).toBe(0)
   })
 
   it('eigene Werte überschreiben den Standard, ohne die Rechnung zu ändern', () => {
@@ -105,7 +106,7 @@ describe('Sportprofil: Kalorien und Belastung', () => {
 
   it('die Empfehlung meidet nach Pole die beanspruchten Muskeln', () => {
     const pole = { sport: 'pole' as const, status: 'completed' as const, activity: { minutes: 60, intensity: 'mittel' as const }, startedAt: new Date(2026, 11, 16, 19).toISOString() }
-    const base = { now: new Date(2026, 11, 17, 7), location: 'home' as const, maxMinutes: 30, exercises, templates: SEED_TEMPLATES, targets: SEED_TARGETS, settings: SEED_SETTINGS, logs: [], sessions: [], skips: [] }
+    const base = { now: new Date(2026, 11, 17, 7), location: 'home' as const, maxMinutes: 30, exercises, templates: SEED_TEMPLATES, targets: EXAMPLE_TARGETS, settings: SEED_SETTINGS, logs: [], sessions: [], skips: [] }
     const pull = (blocks?: ReturnType<typeof sportBlocks>) => suggest({ ...base, blocks }).options.concat().find((o) => o.blocked.length > 0)
     expect(pull()).toBeUndefined()
     const withPole = suggest({ ...base, blocks: sportBlocks([pole], undefined) })
@@ -176,7 +177,7 @@ describe('Einheiten', () => {
   })
 
   it('Warnung, wenn ein Zieh-Training am selben Tag vor dem Pole-Kurs liegt', () => {
-    const base = { now: new Date(2026, 11, 13, 12), exercises, templates: SEED_TEMPLATES, targets: SEED_TARGETS, settings: SEED_SETTINGS, logs: [], sessions: [] }
+    const base = { now: new Date(2026, 11, 13, 12), exercises, templates: SEED_TEMPLATES, targets: EXAMPLE_TARGETS, settings: SEED_SETTINGS, logs: [], sessions: [] }
     const course = { start: new Date(2026, 11, 15, 19), name: 'Pole Dance', muscles: mainMuscles(POLE_PROFILE) }
     const slot = (hour: number, pinnedTemplateId: string) => ({ id: 'a', start: new Date(2026, 11, 15, hour), location: 'home' as const, maxMinutes: 30, open: true, pinnedTemplateId })
     const warn = (hour: number, id: string, courses = [course]) => planSlots({ ...base, slots: [slot(hour, id)], courses }).weeks[0].warnings.filter((w) => w.includes('Pole Dance'))

@@ -5,7 +5,8 @@ import { PumpiDB } from '../db/schema.ts'
 import { ensureSeeded } from '../db/seed.ts'
 import { estimateMinutes } from '../engine/duration.ts'
 import { planSlots, type PlanSlot } from '../engine/planner.ts'
-import { SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
+import { SEED_SETTINGS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISES, SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
 import type { Location, ProfileEntry, WorkoutTemplate } from '../types.ts'
@@ -66,7 +67,7 @@ describe('Module', () => {
       slots: [slot(14, 7, 'gym', 40), slot(15, 19, 'home', 20), slot(16, 7, 'gym', 40), slot(17, 19, 'home', 20), slot(18, 7, 'gym', 40)],
       exercises: ALL_EXERCISES,
       templates,
-      targets: SEED_TARGETS,
+      targets: EXAMPLE_TARGETS,
       settings: { ...SEED_SETTINGS, profile: BOTH_REPLACE },
       logs: [],
       sessions: [],

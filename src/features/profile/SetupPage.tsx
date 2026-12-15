@@ -117,7 +117,7 @@ export default function SetupPage() {
               <div className="p-4">
                 <div className="font-semibold">Deine Woche</div>
                 <p className="mt-0.5 text-gedimmt">
-                  {settings.standardCustom ? 'Dein Plan ist gespeichert. Ändern kannst du ihn jederzeit unter Plan.' : 'Du hast noch keinen eigenen Plan. Bis dahin gilt eine Beispielwoche mit fünf Trainings; unter Plan stellst du deine eigene zusammen.'}
+                  {settings.standardCustom ? 'Dein Plan ist gespeichert. Ändern kannst du ihn jederzeit unter Plan.' : 'Du hast noch keinen eigenen Plan. Bis dahin schlägt dir die App an jedem Tag ein passendes Workout vor; unter Plan stellst du dir eine feste Woche zusammen.'}
                 </p>
               </div>
             </div>

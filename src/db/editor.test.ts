@@ -59,6 +59,8 @@ describe('Eigene Workouts', () => {
     await db.slots.add({ id: 's1', weekStart: '2026-12-07', start: '2026-12-11T06:00:00.000Z', location: 'gym', maxMinutes: 40, status: 'planned', assignedTemplateId: copy.id })
     expect(await deleteTemplate(db, copy.id)).toBe(true)
     expect((await db.slots.get('s1'))!.assignedTemplateId).toBeUndefined()
+    // was fest im Standardplan steht, lässt sich nicht löschen
+    await db.templates.update('std-1', { isStandard: true })
     expect(await deleteTemplate(db, 'std-1')).toBe(false)
   })
 })

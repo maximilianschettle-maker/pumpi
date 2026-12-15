@@ -1,3 +1,4 @@
+import { EXAMPLE_AVAILABILITY } from '../seed/example.ts'
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
@@ -17,6 +18,8 @@ const NOW = new Date(2026, 11, 16, 12)
 beforeEach(async () => {
   db = new PumpiDB(`tips-${n++}`)
   await ensureSeeded(db)
+  // die Tests arbeiten mit einer konkreten Beispielwoche; die App selbst startet mit einer leeren
+  await db.availabilityTemplates.put(EXAMPLE_AVAILABILITY)
 })
 
 async function trainAt(date: Date, templateIndex = 0) {

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_AVAILABILITY, SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
+import { SEED_SETTINGS } from '../seed/defaults.ts'
+import { EXAMPLE_AVAILABILITY, EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { STANDARD_TEMPLATES } from '../seed/templates.seed.ts'
 import { applyGoal, budget, clampTarget, repMismatches } from './goals.ts'
 
-const target = (id: string) => SEED_TARGETS.find((t) => t.id === id)!
-const available = SEED_AVAILABILITY.slots.reduce((s, x) => s + x.maxMinutes, 0)
+const target = (id: string) => EXAMPLE_TARGETS.find((t) => t.id === id)!
+const available = EXAMPLE_AVAILABILITY.slots.reduce((s, x) => s + x.maxMinutes, 0)
 
 describe('Ziele pro Muskelgruppe', () => {
   it('Aufbau setzt 12–16 Sätze, kleine Gruppen bekommen die Hälfte', () => {
@@ -21,18 +22,18 @@ describe('Ziele pro Muskelgruppe', () => {
   })
 
   it('Zeitbudget: Standardziele passen in die Woche, überall Aufbau nicht, Beine Aufbau + Oberkörper Erhalt schon', () => {
-    const check = (targets: typeof SEED_TARGETS) => budget(targets, STANDARD_TEMPLATES, SEED_EXERCISE_BY_ID, SEED_SETTINGS.durationFactor, available)
-    expect(check(SEED_TARGETS).fits).toBe(true)
-    expect(check(SEED_TARGETS.map((t) => applyGoal(t, 'aufbau'))).fits).toBe(false)
+    const check = (targets: typeof EXAMPLE_TARGETS) => budget(targets, STANDARD_TEMPLATES, SEED_EXERCISE_BY_ID, SEED_SETTINGS.durationFactor, available)
+    expect(check(EXAMPLE_TARGETS).fits).toBe(true)
+    expect(check(EXAMPLE_TARGETS.map((t) => applyGoal(t, 'aufbau'))).fits).toBe(false)
     const legs = new Set(['quads', 'hamstrings', 'glutes'])
-    expect(check(SEED_TARGETS.map((t) => applyGoal(t, legs.has(t.id) ? 'aufbau' : 'erhalt'))).fits).toBe(true)
+    expect(check(EXAMPLE_TARGETS.map((t) => applyGoal(t, legs.has(t.id) ? 'aufbau' : 'erhalt'))).fits).toBe(true)
   })
 
   it('meldet Übungen, deren Wiederholungen nicht zum Ziel passen', () => {
-    const targets = SEED_TARGETS.map((t) => applyGoal(t, t.id === 'quads' ? 'ausdauer' : 'aufbau'))
+    const targets = EXAMPLE_TARGETS.map((t) => applyGoal(t, t.id === 'quads' ? 'ausdauer' : 'aufbau'))
     const found = repMismatches(STANDARD_TEMPLATES[2].exercises, SEED_EXERCISE_BY_ID, targets)
     expect(found.map((f) => f.exerciseId)).toContain('kniebeuge-langhantel')
     expect(found.every((f) => f.goal === 'ausdauer')).toBe(true)
-    expect(repMismatches(STANDARD_TEMPLATES[2].exercises, SEED_EXERCISE_BY_ID, SEED_TARGETS)).toEqual([])
+    expect(repMismatches(STANDARD_TEMPLATES[2].exercises, SEED_EXERCISE_BY_ID, EXAMPLE_TARGETS)).toEqual([])
   })
 })

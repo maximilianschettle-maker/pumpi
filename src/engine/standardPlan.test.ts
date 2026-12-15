@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
+import { SEED_SETTINGS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISES } from '../seed/exercises.ts'
 import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
 import { MODULES } from '../sports/index.ts'
@@ -8,7 +9,7 @@ import { proposeStandardWeek } from './standardPlan.ts'
 import { templateVolume } from './volume.ts'
 
 const exercises = new Map([...SEED_EXERCISES, ...MODULES.flatMap((m) => m.exercises)].map((e) => [e.id, e]))
-const base = { exercises, templates: SEED_TEMPLATES, targets: SEED_TARGETS, settings: SEED_SETTINGS }
+const base = { exercises, templates: SEED_TEMPLATES, targets: EXAMPLE_TARGETS, settings: SEED_SETTINGS }
 
 describe('Vorschlag für den Standardplan', () => {
   it('belegt jeden Trainingstermin mit einem passenden Workout und lässt Sportarten aus', () => {
@@ -26,8 +27,8 @@ describe('Vorschlag für den Standardplan', () => {
     for (const { t, e } of chosen) expect(t.location).toBe(e.location)
     // kein Workout doppelt in der Woche, und die Woche deckt die großen Gruppen mindestens bis zum Minimum
     expect(new Set(chosen.map((c) => c.t.id)).size).toBe(4)
-    const volume = templateVolume(chosen.map((c) => c.t), exercises, SEED_TARGETS)
-    for (const target of SEED_TARGETS.filter((t) => ['Rücken', 'Brust', 'Quads'].includes(t.label))) expect(volume.groups[target.id] ?? 0).toBeGreaterThanOrEqual(target.minimum)
+    const volume = templateVolume(chosen.map((c) => c.t), exercises, EXAMPLE_TARGETS)
+    for (const target of EXAMPLE_TARGETS.filter((t) => ['Rücken', 'Brust', 'Quads'].includes(t.label))) expect(volume.groups[target.id] ?? 0).toBeGreaterThanOrEqual(target.minimum)
   })
 
   it('ohne Trainingstermine gibt es nichts vorzuschlagen', () => {

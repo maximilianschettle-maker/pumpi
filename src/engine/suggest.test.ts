@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
+import { SEED_SETTINGS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
 import type { Location, Session, SetLog } from '../types.ts'
@@ -61,7 +62,7 @@ class History {
       maxMinutes,
       exercises: SEED_EXERCISE_BY_ID,
       templates: SEED_TEMPLATES,
-      targets: SEED_TARGETS,
+      targets: EXAMPLE_TARGETS,
       settings: SEED_SETTINGS,
       logs: this.logs,
       sessions: this.sessions,
@@ -78,7 +79,7 @@ describe('Volumen-Fenster und Erholung', () => {
     const h = new History().standardWeek(7)
     const monday = at(14, 7)
     expect(windowStart(monday)).toEqual(at(8, 0))
-    const v = loggedVolume(h.logs, SEED_EXERCISE_BY_ID, SEED_TARGETS, windowStart(monday), monday)
+    const v = loggedVolume(h.logs, SEED_EXERCISE_BY_ID, EXAMPLE_TARGETS, windowStart(monday), monday)
     // ohne Workout 1 fehlt dem Rücken dessen Anteil von 5 Sätzen
     expect(v.groups.ruecken).toBe(10)
   })
@@ -251,7 +252,7 @@ describe('suggest: Regeln', () => {
     twice.sessions.push({ startedAt: at(9, 7).toISOString(), templateId: 'fav-push' })
     const score = (h: History) => {
       const now = at(12, 9)
-      const state = stateFromHistory({ now, logs: h.logs, exercises: SEED_EXERCISE_BY_ID, targets: SEED_TARGETS, settings: SEED_SETTINGS })
+      const state = stateFromHistory({ now, logs: h.logs, exercises: SEED_EXERCISE_BY_ID, targets: EXAMPLE_TARGETS, settings: SEED_SETTINGS })
       const lastTemplateIds = [...h.sessions].reverse().map((s) => s.templateId)
       const ranked = rankCandidates(state, SEED_TEMPLATES, { at: now, location: 'gym', maxMinutes: 40, legsHomeAllowed: false, lastTemplateIds })
       return ranked.find((o) => o.template.id === 'fav-upper')!.score

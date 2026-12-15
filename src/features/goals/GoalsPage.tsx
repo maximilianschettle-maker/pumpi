@@ -57,8 +57,10 @@ export default function GoalsPage() {
         </p>
       </div>
 
-      <p className={`karte p-4 text-sm ${check.fits ? '' : 'border-gelb/40 bg-gelb/10'}`}>
-        {check.fits
+      <p className={`karte p-4 text-sm ${check.fits || check.available === 0 ? '' : 'border-gelb/40 bg-gelb/10'}`}>
+        {check.available === 0
+          ? 'Du hast noch keinen Standardplan. Sobald du unter Plan deine Woche einträgst, siehst du hier, ob die Ziele hineinpassen.'
+          : check.fits
           ? `Passt: Die Ziele brauchen grob ${check.needed} von ${check.available} Minuten deiner Standardwoche.`
           : `Zu viel für deine Woche: Die Ziele brauchen grob ${check.needed} Minuten, deine Standardwoche hat ${check.available}. Setze einzelne Gruppen auf Erhalt oder plane mehr Zeit ein.`}
       </p>

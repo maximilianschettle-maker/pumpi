@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_TARGETS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISES, SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { STANDARD_TEMPLATES } from '../seed/templates.seed.ts'
 import type { TemplateExercise } from '../types.ts'
@@ -27,8 +27,8 @@ describe('Entwurf', () => {
   })
 
   it('Vorschlag nimmt Muskeln mit Defizit, die erholt sind', () => {
-    const groups = Object.fromEntries(SEED_TARGETS.map((t) => [t.id, t.id === 'brust' ? 99 : 0]))
-    const muscles = suggestMuscles(SEED_TARGETS, groups, new Set(['quads']))
+    const groups = Object.fromEntries(EXAMPLE_TARGETS.map((t) => [t.id, t.id === 'brust' ? 99 : 0]))
+    const muscles = suggestMuscles(EXAMPLE_TARGETS, groups, new Set(['quads']))
     expect(muscles).not.toContain('brust')
     expect(muscles).not.toContain('quads')
     expect(muscles.length).toBeGreaterThan(0)

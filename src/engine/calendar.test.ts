@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_TARGETS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import type { Session, SetLog, SkipEvent, Slot } from '../types.ts'
 import { addMonths, calendarEntries, longestStreak, monthGrid, monthKey, monthSummary, parseMonth, sessionDigest } from './calendar.ts'
@@ -116,14 +116,14 @@ describe('Kalender', () => {
   it('zählt für ein Training Sätze je Übung und Muskelgruppe', () => {
     const exercises = SEED_EXERCISE_BY_ID
     const log = (n: number, exerciseId: string): SetLog => ({ id: `l${n}`, sessionId: 's', exerciseId, setNumber: n, weightKg: 60, reps: 8, loggedAt: at(10, 18 + n / 100) })
-    const digest = sessionDigest([log(1, 'bankdruecken-langhantel'), log(2, 'bankdruecken-langhantel'), log(3, 'beinpresse')], exercises, SEED_TARGETS)
+    const digest = sessionDigest([log(1, 'bankdruecken-langhantel'), log(2, 'bankdruecken-langhantel'), log(3, 'beinpresse')], exercises, EXAMPLE_TARGETS)
     expect(digest.sets).toBe(3)
     expect(digest.exercises.map((e) => [e.id, e.sets])).toEqual([
       ['bankdruecken-langhantel', 2],
       ['beinpresse', 1],
     ])
-    const brust = SEED_TARGETS.find((t) => t.muscles.includes('brust'))!
+    const brust = EXAMPLE_TARGETS.find((t) => t.muscles.includes('brust'))!
     expect(digest.groups[0]).toMatchObject({ id: brust.id, sets: 2 })
-    expect(sessionDigest([], exercises, SEED_TARGETS)).toEqual({ sets: 0, groups: [], exercises: [] })
+    expect(sessionDigest([], exercises, EXAMPLE_TARGETS)).toEqual({ sets: 0, groups: [], exercises: [] })
   })
 })

@@ -29,7 +29,7 @@ export interface SportModule {
 const KRAFT: SportModule = {
   id: 'kraft',
   name: 'Kraftsport',
-  summary: 'Training mit Gewichten im Gym und zu Hause mit Weste. Ziele in Sätzen je Muskelgruppe.',
+  summary: 'Training mit Gewichten, im Gym oder zu Hause. Ziele in Sätzen je Muskelgruppe.',
   // Übungen und Vorlagen sind der Startbestand der App
   exercises: [],
   templates: [],

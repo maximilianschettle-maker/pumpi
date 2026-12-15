@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SEED_TARGETS } from '../seed/defaults.ts'
+import { EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import type { Exercise, SetLog } from '../types.ts'
 import { addToDraft, patchDraft, removeFromDraft, replaceInDraft } from './draft.ts'
@@ -32,7 +32,7 @@ describe('Resümee nach dem Training', () => {
       log('s2', presse, 1, 150, 10, '2026-12-08T07:30:00Z'),
       log('s2', presse, 2, 150, 9, '2026-12-08T07:34:00Z'),
     ]
-    const r = reviewSession(session('s2', '2026-12-08T07:00:00Z'), today, [...old, ...today], SEED_EXERCISE_BY_ID, SEED_TARGETS)
+    const r = reviewSession(session('s2', '2026-12-08T07:00:00Z'), today, [...old, ...today], SEED_EXERCISE_BY_ID, EXAMPLE_TARGETS)
     expect(r.exercises).toEqual([
       { exerciseId: bank, trend: 'up', text: '+2,5 kg beim schwersten Satz', record: true },
       { exerciseId: presse, trend: 'down', text: '−1 Wdh bei gleichem Gewicht', record: false },
@@ -46,7 +46,7 @@ describe('Resümee nach dem Training', () => {
 
   it('gleiche Leistung und erstes Mal', () => {
     const today = [log('s2', bank, 1, 80, 8, '2026-12-08T07:10:00Z'), log('s2', bank, 2, 80, 7, '2026-12-08T07:14:00Z'), log('s2', 'plank', 1, 0, 40, '2026-12-08T07:40:00Z')]
-    const r = reviewSession(session('s2', '2026-12-08T07:00:00Z'), today, [...old, ...today], SEED_EXERCISE_BY_ID, SEED_TARGETS)
+    const r = reviewSession(session('s2', '2026-12-08T07:00:00Z'), today, [...old, ...today], SEED_EXERCISE_BY_ID, EXAMPLE_TARGETS)
     expect(r.exercises.map((e) => [e.trend, e.text])).toEqual([
       ['same', 'wie beim letzten Mal'],
       ['first', 'zum ersten Mal geloggt'],
@@ -56,21 +56,21 @@ describe('Resümee nach dem Training', () => {
 
   it('mehr Wiederholungen bei gleichem Gewicht: Bestleistung über die 1RM-Schätzung', () => {
     const today = [log('s2', bank, 1, 80, 9, '2026-12-08T07:10:00Z'), log('s2', bank, 2, 80, 8, '2026-12-08T07:14:00Z')]
-    const r = reviewSession(session('s2', '2026-12-08T07:00:00Z'), today, [...old, ...today], SEED_EXERCISE_BY_ID, SEED_TARGETS)
+    const r = reviewSession(session('s2', '2026-12-08T07:00:00Z'), today, [...old, ...today], SEED_EXERCISE_BY_ID, EXAMPLE_TARGETS)
     expect(r.exercises[0]).toEqual({ exerciseId: bank, trend: 'up', text: '+2 Wdh bei gleichem Gewicht', record: true })
   })
 
   it('spätere Trainings, Deload und nachgetragene Sätze zählen nicht als Vergleich', () => {
     const today = [log('s2', bank, 1, 80, 8, '2026-12-08T07:10:00Z')]
     const noise = [log('s3', bank, 1, 100, 5, '2026-12-10T07:10:00Z'), log('s0', bank, 1, 120, 5, '2026-11-20T07:10:00Z', { estimated: true }), log('sd', bank, 1, 110, 5, '2026-11-25T07:10:00Z', { isDeload: true })]
-    const r = reviewSession(session('s2', '2026-12-08T07:00:00Z'), today, [...old, ...today, ...noise], SEED_EXERCISE_BY_ID, SEED_TARGETS)
+    const r = reviewSession(session('s2', '2026-12-08T07:00:00Z'), today, [...old, ...today, ...noise], SEED_EXERCISE_BY_ID, EXAMPLE_TARGETS)
     // nur der eine Satz gegen zwei vom letzten Mal: weniger Wiederholungen
     expect(r.exercises[0]).toMatchObject({ trend: 'down', record: false })
   })
 
   it('Deload-Training: kein Vergleich, keine Sätze fürs Volumen', () => {
     const today = [log('s2', bank, 1, 80, 8, '2026-12-08T07:10:00Z', { isDeload: true })]
-    const r = reviewSession(session('s2', '2026-12-08T07:00:00Z', { isDeload: true }), today, [...old, ...today], SEED_EXERCISE_BY_ID, SEED_TARGETS)
+    const r = reviewSession(session('s2', '2026-12-08T07:00:00Z', { isDeload: true }), today, [...old, ...today], SEED_EXERCISE_BY_ID, EXAMPLE_TARGETS)
     expect(r.comparable).toBe(false)
     expect(r.exercises).toEqual([])
     expect(r.added.brust).toBe(0)
@@ -105,20 +105,20 @@ describe('Bearbeiten vor dem Start', () => {
 
 describe('Bereiche der Ziele', () => {
   it('Push, Pull, Beine, Po, Schultern, Arme und Rumpf treffen die passenden Gruppen', () => {
-    expect(targetsInSet(SEED_TARGETS, 'push')).toEqual(['brust', 'schulter_seite', 'trizeps'])
-    expect(targetsInSet(SEED_TARGETS, 'pull')).toEqual(['ruecken', 'schulter_hinten', 'bizeps'])
-    expect(targetsInSet(SEED_TARGETS, 'beine')).toEqual(['quads', 'hamstrings', 'waden'])
-    expect(targetsInSet(SEED_TARGETS, 'po')).toEqual(['glutes'])
-    expect(targetsInSet(SEED_TARGETS, 'schultern')).toEqual(['schulter_seite', 'schulter_hinten'])
-    expect(targetsInSet(SEED_TARGETS, 'arme')).toEqual(['bizeps', 'trizeps'])
-    expect(targetsInSet(SEED_TARGETS, 'rumpf')).toEqual(['core'])
-    expect(targetsInSet(SEED_TARGETS, 'alle')).toHaveLength(SEED_TARGETS.length)
+    expect(targetsInSet(EXAMPLE_TARGETS, 'push')).toEqual(['brust', 'schulter_seite', 'trizeps'])
+    expect(targetsInSet(EXAMPLE_TARGETS, 'pull')).toEqual(['ruecken', 'schulter_hinten', 'bizeps'])
+    expect(targetsInSet(EXAMPLE_TARGETS, 'beine')).toEqual(['quads', 'hamstrings', 'waden'])
+    expect(targetsInSet(EXAMPLE_TARGETS, 'po')).toEqual(['glutes'])
+    expect(targetsInSet(EXAMPLE_TARGETS, 'schultern')).toEqual(['schulter_seite', 'schulter_hinten'])
+    expect(targetsInSet(EXAMPLE_TARGETS, 'arme')).toEqual(['bizeps', 'trizeps'])
+    expect(targetsInSet(EXAMPLE_TARGETS, 'rumpf')).toEqual(['core'])
+    expect(targetsInSet(EXAMPLE_TARGETS, 'alle')).toHaveLength(EXAMPLE_TARGETS.length)
   })
 
   it('jede Zielgruppe steht in genau einem Abschnitt', () => {
-    const regions = targetsByRegion(SEED_TARGETS)
+    const regions = targetsByRegion(EXAMPLE_TARGETS)
     expect(regions.map((r) => r.id)).toEqual(['druecken', 'ziehen', 'beine', 'rumpf'])
-    expect(regions.flatMap((r) => r.targets)).toHaveLength(SEED_TARGETS.length)
+    expect(regions.flatMap((r) => r.targets)).toHaveLength(EXAMPLE_TARGETS.length)
   })
 })
 
