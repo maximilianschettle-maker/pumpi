@@ -122,6 +122,8 @@ export interface WorkoutTemplate {
   note?: string
   /** Reihenfolge = Reihenfolge im Workout */
   exercises: TemplateExercise[]
+  /** nur zur Laufzeit, nie gespeichert: was wegen fehlendem Equipment zu Hause getauscht wurde oder entfällt */
+  adapted?: { from: string; to?: string }[]
 }
 
 /** Volumenziel für eine Zielgruppe. Eine Gruppe kann mehrere Muskeln zusammenfassen (Rücken). */
@@ -223,6 +225,11 @@ export interface Slot {
   assignedTemplateId?: string
   /** eigener Name für das Workout an diesem Termin; fehlt: Name der Vorlage */
   customName?: string
+  /**
+   * Das Workout dieses Termins, für diesen einen Termin angepasst: `template` mit den geänderten Übungen,
+   * `original` die Übungen davor (zum Zurücksetzen). Die Vorlage selbst bleibt unberührt.
+   */
+  custom?: { template: WorkoutTemplate; original: TemplateExercise[] }
   /** fester Termin einer Einheiten-Sportart (Kurs); der Planer belegt ihn nicht */
   sport?: SportId
   status: 'planned' | 'done' | 'skipped'

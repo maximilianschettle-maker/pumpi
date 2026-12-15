@@ -1,3 +1,5 @@
+import { fitTemplates } from '../../engine/fit.ts'
+import AdaptedNote from '../../ui/AdaptedNote.tsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowLeft, ArrowUp, Link2, Pencil, Play, Plus, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -39,7 +41,8 @@ function repText(te: TemplateExercise, ex: Exercise): string {
 
 export default function TemplatePage() {
   const { id } = useParams()
-  const template = useLiveQuery(() => (id ? db.templates.get(id) : undefined), [id])
+  const stored = useLiveQuery(() => (id ? db.templates.get(id) : undefined), [id])
+  const allExercises = useLiveQuery(() => db.exercises.toArray(), [])
   const exercises = useExerciseMap()
   const selectable = useActiveExercises()
   const targets = useTargets()
@@ -51,6 +54,11 @@ export default function TemplatePage() {
   const [params] = useSearchParams()
   const [editing, setEditing] = useState(params.get('bearbeiten') === '1')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // Ansicht: ans Equipment zu Hause angepasst. Beim Bearbeiten: das gespeicherte Original.
+  const template = useMemo(
+    () => (stored && allExercises && !editing ? fitTemplates([stored], allExercises, settings)[0] : stored),
+    [stored, allExercises, editing, settings],
+  )
   // längster Termin der Standardwoche an diesem Ort: da soll das Workout hineinpassen
   const slotMinutes = useLiveQuery(async () => {
     const standard = (await db.availabilityTemplates.toArray()).find((a) => a.isDefault)
@@ -120,6 +128,7 @@ export default function TemplatePage() {
           <span className="chip">{PREFERENCE_LABEL[template.preference]}</span>
         </div>
         {template.note && <p className="mt-2 text-sm text-gedimmt">{template.note}</p>}
+        {template.adapted && <AdaptedNote adapted={template.adapted} />}
       </div>
 
       {running ? (

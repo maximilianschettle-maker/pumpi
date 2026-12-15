@@ -504,3 +504,21 @@ Die App ist nicht mehr auf eine Person zugeschnitten. Gilt für neue Installatio
 - Die frühere Beispielwoche und die ungleich verteilten Ziele leben nur noch als Test-Daten in `src/seed/example.ts`.
 - Gewichtsweste (15.12.2026): steht in der Equipment-Liste. Ohne Weste heißen die Westen-Übungen ohne den Zusatz „(Weste)" und zählen als Körpergewicht („Zusatz kg"). Wer schon mit Zusatzgewicht an Westen-Übungen trainiert hat, bekommt die Weste beim nächsten Start einmalig von selbst angekreuzt (`Settings.vestChecked`).
 - Startseite am Tag mit Training und Sport: oben steht, was laut Plan früher dran ist.
+
+## 11o. Workouts passen sich dem Equipment an (15.12.2026, gebaut)
+
+- Mitgelieferte Home-Workouts zeigen keine Übung mehr, für die zu Hause das Equipment fehlt (`engine/fit.ts`). Sie wird gegen die ähnlichste machbare Übung getauscht, die noch nicht im Workout steht; Sätze bleiben, der Wiederholungsbereich kommt von der neuen Übung. Ohne Ersatz und bei Skill-Stufen (Front Lever ohne Stange) entfällt die Übung.
+- Die Anpassung passiert beim Laden und wird nie gespeichert: mit dem Equipment im Profil kommt das Original zurück. Sie gilt überall (Startseite, Plan, Woche, Vorschlag für den Standardplan, Volumen, Tipps).
+- Workout und Vorschau zeigen den Hinweis „An dein Equipment angepasst: …" mit Link zum Profil. Beim Bearbeiten sieht man das gespeicherte Original.
+- Unberührt: eigene Workouts, Gym-Workouts, laufende und vergangene Trainings; ohne Equipment-Angabe bleibt alles, wie es ist.
+
+## 11p. Anpassungen am Workout eines Termins bleiben (15.12.2026, gebaut)
+
+Wunsch: Wer das heute anstehende Workout in der Vorschau anpasst und zurück zur Startseite geht, verlor die Änderung. Sie soll bleiben und in der Woche sichtbar aufs Wochenziel wirken.
+
+- Gehört die Vorschau zu einem Termin (Empfehlung aus dem Wochenplan auf der Startseite, „Workout ansehen" in der Woche), wird jede Änderung an den Übungen sofort am Termin gespeichert (`Slot.custom`: das angepasste Workout und die Übungen davor). Die Vorlage bleibt unberührt.
+- Der Wochenplaner nimmt das angepasste Workout für diesen Termin als gesetzt: Es wird weder getauscht noch gekürzt, und seine Sätze zählen in „Volumen am Ende der Woche" und in der Planung der übrigen Termine. Dauert es länger als der Termin, steht das als Hinweis in der Woche.
+- Startseite und Woche kennzeichnen es mit „(angepasst)"; „Starten" beginnt das angepasste Workout.
+- Zurück zur Vorlage: „Zurücksetzen" in der Vorschau oder „Anpassung verwerfen" am Termin. Die Anpassung fällt auch weg, wenn für den Termin ein anderes Workout festgelegt, wieder automatisch geplant oder der Ort gewechselt wird.
+- Der Name aus der Vorschau wird ebenfalls am Termin gespeichert.
+- Unverändert: Vorschläge ohne Termin (die weiteren Optionen auf der Startseite) lassen sich weiter nur für das eine Training anpassen.

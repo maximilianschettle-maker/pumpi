@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
+import { fitTemplates } from '../engine/fit.ts'
 import { withGear, withoutVest } from '../engine/gear.ts'
 import { activeTemplates, exerciseActive, profileOf } from '../sports/profile.ts'
 import type { Exercise, ProfileEntry } from '../types.ts'
@@ -18,7 +19,7 @@ export function useExerciseMap(): Map<string, Exercise> | undefined {
 export function useTemplates() {
   return useLiveQuery(async () => {
     const settings = await db.settings.get('main')
-    return activeTemplates(await db.templates.toArray(), profileOf(settings), settings?.standardCustom)
+    return fitTemplates(activeTemplates(await db.templates.toArray(), profileOf(settings), settings?.standardCustom), await db.exercises.toArray(), settings)
   }, [])
 }
 

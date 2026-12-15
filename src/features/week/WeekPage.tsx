@@ -13,7 +13,7 @@ import { INTENSITY_LABEL, intensityOf, sportProfile } from '../../engine/sportLo
 import { deloadActive } from '../../engine/block.ts'
 import { db } from '../../db/schema.ts'
 import { backfillSession } from '../../db/sessions.ts'
-import { addSlot, cancelSlot, deleteSlot, pinSlot, renameSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from '../../db/week.ts'
+import { addSlot, adjustSlot, cancelSlot, deleteSlot, pinSlot, renameSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from '../../db/week.ts'
 import { addDays, dayKey, isoWeekday, slotDate, timeOf } from '../../engine/time.ts'
 import type { Location, ProfileEntry, SportId } from '../../types.ts'
 import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL, WEEKDAY_SHORT, formatSets } from '../../ui/labels.ts'
@@ -27,7 +27,7 @@ const dateText = (d: Date) => d.toLocaleDateString('de-DE', { day: 'numeric', mo
 /** Vorschau-Daten für das Workout eines Termins. */
 function previewOf(row: WeekSlot): PreviewState | undefined {
   const option = row.assignment?.option
-  return option ? { template: option.template, reason: option.reason, trimmed: option.trimmed, name: row.slot.customName } : undefined
+  return option ? { template: option.template, reason: option.reason, trimmed: option.trimmed, name: row.slot.customName, slotId: row.slot.id, original: row.slot.custom?.original } : undefined
 }
 
 /** Einheiten-Sportarten aus dem Profil: für sie gibt es feste Termine (Kurse). */
@@ -151,14 +151,19 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
           {assignment.option && (
             <>
               <div className="karte border-akzent px-4 py-3">
-                <div className="text-xs text-akzent">{assignment.pinned ? 'Selbst gewählt' : 'Geplant'}</div>
+                <div className="text-xs text-akzent">{assignment.adjusted ? 'Für diesen Termin angepasst' : assignment.pinned ? 'Selbst gewählt' : 'Geplant'}</div>
                 <div className="font-semibold">{slot.customName ?? assignment.option.template.name}</div>
                 {slot.customName && <div className="text-xs text-gedimmt">Vorlage: {assignment.option.template.name}</div>}
                 <div className="text-xs text-gedimmt">{assignment.option.reason}</div>
               </div>
               <button type="button" className="taste w-full" onClick={onPreview}>
-                Workout ansehen
+                Workout ansehen und anpassen
               </button>
+              {slot.custom && (
+                <button type="button" className="taste w-full text-gedimmt" onClick={() => void adjustSlot(db, slot.id, slot.custom!.template, slot.custom!.original, undefined)}>
+                  Anpassung verwerfen
+                </button>
+              )}
               <label className="block">
                 <span className="text-xs text-gedimmt">Eigener Name für diesen Termin</span>
                 <input
@@ -336,6 +341,7 @@ function SlotCard({
               {assignment.pinned && <Pin size={14} className="shrink-0 text-akzent" aria-label="Selbst gewählt" />}
               {slot.customName ?? option.template.name}
               {option.trimmed.length > 0 && <span className="font-normal text-gedimmt">(gekürzt)</span>}
+              {assignment.adjusted && <span className="font-normal text-akzent">(angepasst)</span>}
             </div>
             <div className="mt-0.5 text-xs text-gedimmt">
               {slot.customName ? `${option.template.name} · ` : ''}

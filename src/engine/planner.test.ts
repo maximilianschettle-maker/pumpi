@@ -97,6 +97,22 @@ describe('Wochenplaner', () => {
     expect(p.weeks[0].warnings.join(' ')).toMatch(/unter Ziel/)
   })
 
+  it('für einen Termin angepasstes Workout steht fest und zählt mit seinen Sätzen in die Woche', () => {
+    const before = plan(STANDARD)
+    const base = tpl('std-1')
+    // erste Übung gestrichen, die zweite bekommt drei Sätze mehr
+    const exercises = base.exercises.slice(1).map((te, i) => (i === 0 ? { ...te, sets: te.sets + 3 } : te))
+    const custom = { ...base, exercises }
+    const p = plan(STANDARD.map((s) => (s.id === '14-7' ? { ...s, custom } : s)))
+    expect(ids(p)).toEqual(['std-1', 'std-2', 'std-3', 'std-4', 'std-5'])
+    expect(p.assignments[0].adjusted).toBe(true)
+    expect(p.assignments[0].option!.template.exercises).toEqual(exercises)
+    expect(p.assignments.slice(1).every((a) => !a.adjusted)).toBe(true)
+    expect(p.weeks[0].volume.groups).not.toEqual(before.weeks[0].volume.groups)
+    const total = (v: Record<string, number>) => Object.values(v).reduce((a, b) => a + b, 0)
+    expect(total(p.assignments[0].option!.added)).not.toBe(total(before.assignments[0].option!.added))
+  })
+
   it('selbst gewählte Vorlage bleibt stehen, Regelverstöße werden gemeldet', () => {
     const p = plan([slot(14, 7, 'gym', 40, { pinnedTemplateId: 'std-3' }), slot(15, 7, 'gym', 40, { pinnedTemplateId: 'std-5' }), slot(16, 19, 'home', 4, { pinnedTemplateId: 'std-2' })])
     expect(ids(p)).toEqual(['std-3', 'std-5', 'std-2'])

@@ -29,6 +29,8 @@ export interface PlanSlot {
   maxMinutes: number
   /** vom Nutzer fest gewählte Vorlage */
   pinnedTemplateId?: string
+  /** für diesen Termin angepasstes Workout: steht fest und wird weder getauscht noch gekürzt */
+  custom?: WorkoutTemplate
   /** false: erledigt, abgesagt oder verpasst. Zählt nur noch für die Wochen-Hinweise. */
   open: boolean
 }
@@ -60,6 +62,8 @@ export interface Assignment {
   /** fehlt, wenn der Termin frei bleibt (siehe `note`) */
   option?: Option
   pinned: boolean
+  /** das Workout wurde für diesen Termin angepasst */
+  adjusted?: boolean
   /** was sonst an diesem Termin ginge, bestes zuerst */
   alternatives: Option[]
   note?: string
@@ -85,6 +89,7 @@ interface Step {
   chosen?: Scored
   ranked: Scored[]
   pinned: boolean
+  adjusted?: boolean
   note?: string
 }
 
@@ -149,6 +154,12 @@ export function planSlots(input: PlanInput): Plan {
       slotMatch: 'weekday' as const,
     }
     const ranked = rankCandidates(state, templates, ctx)
+
+    if (slot.custom) {
+      const chosen = scoreCandidate({ template: slot.custom, trimmed: [] }, state, { ...ctx, location: slot.custom.location })
+      const note = chosen.minutes > slot.maxMinutes ? `Angepasst: dauert ca. ${chosen.minutes} Min., der Termin hat ${slot.maxMinutes}.` : undefined
+      return [{ ...base, chosen, ranked, pinned: !!slot.pinnedTemplateId, adjusted: true, note }]
+    }
 
     const forcedTemplate = slot.pinnedTemplateId ? undefined : forced.get(slot.id)
     if (forcedTemplate) {
@@ -244,6 +255,7 @@ export function planSlots(input: PlanInput): Plan {
     slot: s.slot,
     option: s.chosen ? { ...s.chosen, reason: reasonFor(s.chosen, s.state, s.at) } : undefined,
     pinned: s.pinned,
+    adjusted: s.adjusted,
     alternatives: s.ranked
       .filter((r) => r.template.id !== s.chosen?.template.id)
       .slice(0, 6)

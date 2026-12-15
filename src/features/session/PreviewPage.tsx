@@ -1,3 +1,4 @@
+import AdaptedNote from '../../ui/AdaptedNote.tsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowDown, ArrowLeft, ArrowUp, Link2, Pencil, Play, Plus, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -5,6 +6,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useActiveExercises, useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { startSession } from '../../db/sessions.ts'
+import { adjustSlot, renameSlot } from '../../db/week.ts'
 import { addToDraft, patchDraft, removeFromDraft, replaceInDraft } from '../../engine/draft.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
 import { moveExercise, toggleSuperset } from '../../engine/editor.ts'
@@ -28,6 +30,10 @@ export interface PreviewState {
   reason?: string
   /** Namen der Übungen, die für die Zeit gestrichen wurden */
   trimmed?: string[]
+  /** Termin im Wochenplan, zu dem das Workout gehört: Anpassungen werden dort gespeichert */
+  slotId?: string
+  /** Übungen vor einer gespeicherten Anpassung; fehlt: das Workout ist unverändert */
+  original?: TemplateExercise[]
 }
 
 function repText(te: TemplateExercise, ex: Exercise): string {
@@ -53,7 +59,14 @@ function Preview({ initial }: { initial: PreviewState }) {
   const history = useHistory(now)
   const running = useLiveQuery(() => db.sessions.where('status').equals('running').first(), [])
   const [name, setName] = useState(initial.name ?? template.name)
-  const [list, setList] = useState<TemplateExercise[]>(template.exercises)
+  const original = initial.original ?? template.exercises
+  const [list, setListState] = useState<TemplateExercise[]>(template.exercises)
+  const slotId = initial.slotId
+  /** Jede Änderung landet sofort am Termin: Sie bleibt beim Verlassen der Seite und zählt in der Woche. */
+  function setList(next: TemplateExercise[]) {
+    setListState(next)
+    if (slotId) void adjustSlot(db, slotId, template, original, next)
+  }
   const [editing, setEditing] = useState(false)
   // Übung, die ersetzt wird; 'neu' = eine hinzufügen
   const [picking, setPicking] = useState<string | null>(null)
@@ -67,7 +80,7 @@ function Preview({ initial }: { initial: PreviewState }) {
   if (!exercises || !targets) return null
 
   const blocks = groupBySuperset(list)
-  const changed = list !== template.exercises
+  const changed = list !== original
   const stored = template.source !== 'generated'
 
   async function start() {
@@ -84,7 +97,10 @@ function Preview({ initial }: { initial: PreviewState }) {
         </button>
         <label className="block">
           <span className="ueberschrift">Workout</span>
-          <input className="feld mt-1.5 text-lg font-bold" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} aria-label="Name des Workouts" />
+          <input className="feld mt-1.5 text-lg font-bold" value={name} maxLength={40} onChange={(e) => setName(e.target.value)}
+            onBlur={() => slotId && void renameSlot(db, slotId, name.trim() === template.name ? '' : name)}
+            aria-label="Name des Workouts"
+          />
         </label>
         <div className="mt-2 flex flex-wrap gap-1.5">
           <span className="chip">{LOCATION_LABEL[template.location]}</span>
@@ -93,6 +109,7 @@ function Preview({ initial }: { initial: PreviewState }) {
           {changed && <span className="chip text-akzent">angepasst</span>}
         </div>
         {initial.reason && <p className="mt-2 text-sm">{initial.reason}</p>}
+        {template.adapted && <AdaptedNote adapted={template.adapted} />}
         {initial.trimmed && initial.trimmed.length > 0 && !changed && (
           <p className="mt-1 text-xs text-gedimmt">Für die Zeit gekürzt, es fehlt: {initial.trimmed.join(', ')}.</p>
         )}
@@ -117,7 +134,9 @@ function Preview({ initial }: { initial: PreviewState }) {
         </div>
         {editing && (
           <p className="text-xs text-gedimmt">
-            Änderungen gelten nur für dieses Training, die Vorlage bleibt, wie sie ist.
+            {slotId
+              ? 'Änderungen werden für diesen Termin gespeichert und zählen im Wochenplan mit. Die Vorlage bleibt, wie sie ist.'
+              : 'Änderungen gelten nur für dieses Training, die Vorlage bleibt, wie sie ist.'}
             {stored && (
               <>
                 {' '}
@@ -216,7 +235,7 @@ function Preview({ initial }: { initial: PreviewState }) {
               <Plus size={18} aria-hidden /> Übung hinzufügen
             </button>
             {changed && (
-              <button type="button" className="taste text-gedimmt" onClick={() => setList(template.exercises)}>
+              <button type="button" className="taste text-gedimmt" onClick={() => setList(original)}>
                 Zurücksetzen
               </button>
             )}

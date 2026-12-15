@@ -53,7 +53,7 @@ function storedChoice(today: string): Choice | undefined {
 }
 
 /** Die Empfehlung: groß, mit der einen wichtigsten Taste. „Starten" beginnt sofort, „ansehen" öffnet die Vorschau. */
-function HeroCard({ option, name, onStart, onOpen }: { option: Option; name?: string; onStart: () => void; onOpen: () => void }) {
+function HeroCard({ option, name, adjusted, onStart, onOpen }: { option: Option; name?: string; adjusted?: boolean; onStart: () => void; onOpen: () => void }) {
   const { template } = option
   return (
     <div className="karte space-y-2.5 p-5">
@@ -63,6 +63,7 @@ function HeroCard({ option, name, onStart, onOpen }: { option: Option; name?: st
       <div className="font-display text-3xl font-bold leading-none">
         {name ?? template.name}
         {option.trimmed.length > 0 && <span className="font-sans text-base font-normal text-gedimmt"> (gekürzt)</span>}
+        {adjusted && <span className="font-sans text-base font-normal text-akzent"> (angepasst)</span>}
       </div>
       <p className="text-sm text-schrift/90">
         {name && name !== template.name ? `${template.name} · ` : ''}
@@ -337,7 +338,15 @@ export default function StartPage() {
   const plannedName = planned ? todaysSlot?.slot.customName : undefined
 
   function open(option: Option) {
-    const state: PreviewState = { template: option.template, reason: option.reason, trimmed: option.trimmed, name: option === planned ? plannedName : undefined }
+    const mine = option === planned
+    const state: PreviewState = {
+      template: option.template,
+      reason: option.reason,
+      trimmed: option.trimmed,
+      name: mine ? plannedName : undefined,
+      slotId: mine ? todaysSlot?.slot.id : undefined,
+      original: mine ? todaysSlot?.slot.custom?.original : undefined,
+    }
     navigate('/start', { state })
   }
 
@@ -552,7 +561,7 @@ export default function StartPage() {
               ) : (
                 options.map((o, i) =>
                   i === 0 ? (
-                    <HeroCard key={o.template.id} option={o} name={o === planned ? plannedName : undefined} onStart={() => void startNow(o)} onOpen={() => open(o)} />
+                    <HeroCard key={o.template.id} option={o} name={o === planned ? plannedName : undefined} adjusted={o === planned && !!todaysSlot?.assignment?.adjusted} onStart={() => void startNow(o)} onOpen={() => open(o)} />
                   ) : (
                     <OptionCard key={o.template.id} option={o} onOpen={() => open(o)} />
                   ),

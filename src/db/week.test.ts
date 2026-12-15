@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { PumpiDB } from './schema.ts'
 import { ensureSeeded } from './seed.ts'
 import { skipToday, unskipToday } from './sessions.ts'
-import { addSlot, cancelSlot, deleteSlot, ensureWeek, pinSlot, resetWeek, saveStandardPlan, saveWeekAsDefault, uncancelSlot, updateSlot } from './week.ts'
+import { addSlot, adjustSlot, cancelSlot, deleteSlot, ensureWeek, pinSlot, resetWeek, saveStandardPlan, saveWeekAsDefault, uncancelSlot, updateSlot } from './week.ts'
 
 const monday = new Date(2026, 11, 14)
 const key = '2026-12-14'
@@ -53,6 +53,32 @@ describe('Wochen-Termine', () => {
     expect(await db.skipEvents.count()).toBe(1)
     await uncancelSlot(db, di)
     expect(await db.skipEvents.count()).toBe(0)
+  })
+
+  it('Anpassung eines Termins: bleibt gespeichert, fällt mit „unverändert", neuer Vorlage oder Ortswechsel weg', async () => {
+    await ensureWeek(db, monday)
+    const [mo] = await week()
+    const template = { ...(await db.templates.get('std-1'))!, adapted: [{ from: 'x' }] }
+    const original = template.exercises
+    const fewer = original.slice(1)
+    await adjustSlot(db, mo.id, template, original, fewer)
+    const saved = (await db.slots.get(mo.id))!.custom!
+    expect(saved.template.exercises).toEqual(fewer)
+    expect(saved.original).toEqual(original)
+    expect(saved.template.adapted).toBeUndefined()
+    // die Vorlage selbst bleibt unberührt
+    expect((await db.templates.get('std-1'))!.exercises).toEqual(original)
+    await adjustSlot(db, mo.id, template, original, [...original])
+    expect((await db.slots.get(mo.id))!.custom).toBeUndefined()
+    await adjustSlot(db, mo.id, template, original, fewer)
+    await pinSlot(db, mo.id, 'std-3')
+    expect((await db.slots.get(mo.id))!.custom).toBeUndefined()
+    await adjustSlot(db, mo.id, template, original, fewer)
+    const now = (await db.slots.get(mo.id))!
+    await updateSlot(db, now, { start: new Date(now.start), location: now.location, maxMinutes: 30 })
+    expect((await db.slots.get(mo.id))!.custom).toBeDefined()
+    await updateSlot(db, (await db.slots.get(mo.id))!, { start: new Date(now.start), location: 'home', maxMinutes: 30 })
+    expect((await db.slots.get(mo.id))!.custom).toBeUndefined()
   })
 
   it('Woche als Standard speichern und zurücksetzen', async () => {

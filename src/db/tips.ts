@@ -1,3 +1,4 @@
+import { fitTemplates } from '../engine/fit.ts'
 import { estimateMinutes } from '../engine/duration.ts'
 import { nextTip } from '../engine/tips.ts'
 import { addDays, isoWeekday, timeOf, weekStartOf } from '../engine/time.ts'
@@ -20,7 +21,7 @@ export async function ensureTip(db: PumpiDB, now = new Date()): Promise<Tip | un
       settings,
       tips,
       exercises: new Map((await db.exercises.toArray()).map((e) => [e.id, e])),
-      templates: activeTemplates(await db.templates.toArray(), profileOf(settings), settings.standardCustom),
+      templates: fitTemplates(activeTemplates(await db.templates.toArray(), profileOf(settings), settings.standardCustom), await db.exercises.toArray(), settings),
       targets: await db.targets.toArray(),
       logs: await db.setLogs.toArray(),
       sessions: await db.sessions.where('status').anyOf('completed', 'aborted').toArray(),

@@ -71,6 +71,7 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
         location: r.slot.location,
         maxMinutes: r.slot.maxMinutes,
         pinnedTemplateId: r.slot.assignedTemplateId,
+        custom: r.slot.custom?.template,
         open: r.status === 'open',
       })),
       exercises,

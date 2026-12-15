@@ -1,5 +1,5 @@
 import { addDays, dayKey, daypartOf, isoWeekday, slotDate, startOfDay, timeOf, weekStartOf } from '../engine/time.ts'
-import type { AvailabilitySlot, Location, SkipReason, Slot, SportId } from '../types.ts'
+import type { AvailabilitySlot, Location, SkipReason, Slot, SportId, TemplateExercise, WorkoutTemplate } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
 
 /** Legt die Termine einer Woche aus der Standard-Verfügbarkeit an, genau einmal je Woche. */
@@ -50,13 +50,15 @@ export async function addSlot(db: PumpiDB, weekStart: Date, input: SlotInput): P
   })
 }
 
-/** Ändert Zeit, Ort oder Dauer. Eine selbst gewählte Vorlage fällt weg, wenn der Ort wechselt. */
+/** Ändert Zeit, Ort oder Dauer. Eine selbst gewählte Vorlage und eine Anpassung fallen weg, wenn der Ort wechselt. */
 export async function updateSlot(db: PumpiDB, slot: Slot, input: SlotInput): Promise<void> {
+  const keep = input.location === slot.location && !input.sport
   await db.slots.update(slot.id, {
     start: input.start.toISOString(),
     location: input.location,
     maxMinutes: input.maxMinutes,
-    assignedTemplateId: input.location === slot.location && !input.sport ? slot.assignedTemplateId : undefined,
+    assignedTemplateId: keep ? slot.assignedTemplateId : undefined,
+    custom: keep ? slot.custom : undefined,
     sport: input.sport,
   })
 }
@@ -68,9 +70,23 @@ export async function deleteSlot(db: PumpiDB, id: string): Promise<void> {
   })
 }
 
-/** Legt eine Vorlage für den Termin fest; ohne Vorlage plant die App wieder selbst. */
+/** Legt eine Vorlage für den Termin fest; ohne Vorlage plant die App wieder selbst. Eine Anpassung des alten Workouts fällt weg. */
 export async function pinSlot(db: PumpiDB, id: string, templateId: string | undefined): Promise<void> {
-  await db.slots.update(id, { assignedTemplateId: templateId })
+  await db.slots.update(id, { assignedTemplateId: templateId, custom: undefined })
+}
+
+/**
+ * Merkt sich das Workout eines Termins in angepasster Form: Es gilt nur für diesen Termin und zählt
+ * so in die Wochenplanung. Ohne Übungen (oder unverändert) gilt wieder die Vorlage.
+ */
+export async function adjustSlot(db: PumpiDB, id: string, template: WorkoutTemplate, original: TemplateExercise[], exercises: TemplateExercise[] | undefined): Promise<void> {
+  if (!exercises || exercises === original || JSON.stringify(exercises) === JSON.stringify(original)) {
+    await db.slots.update(id, { custom: undefined })
+    return
+  }
+  // `adapted` ist ein Laufzeit-Hinweis und gehört nicht in die Datenbank
+  const { adapted: _adapted, ...rest } = template
+  await db.slots.update(id, { custom: { template: { ...rest, exercises }, original } })
 }
 
 /** Eigener Name für das Workout an diesem Termin. Leer: wieder der Name der Vorlage. */
