@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Lightbulb, Play } from 'lucide-react'
+import { ChevronRight, Lightbulb, Play, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { logActivity, setSoreness } from '../../db/activity.ts'
@@ -681,10 +681,10 @@ export default function StartPage() {
               />
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2">
+            <div className={activities.length === 1 ? 'grid gap-2' : 'grid grid-cols-2 gap-2'}>
               {activities.map((m) => (
-                <button key={m.id} type="button" className="taste" onClick={() => setUnit(m)}>
-                  {m.name} eintragen
+                <button key={m.id} type="button" className="taste whitespace-nowrap px-3" aria-label={`${m.name} eintragen`} onClick={() => setUnit(m)}>
+                  <Plus size={16} aria-hidden /> {m.name}
                 </button>
               ))}
             </div>

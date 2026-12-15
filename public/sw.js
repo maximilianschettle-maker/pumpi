@@ -1,10 +1,10 @@
-// Pumpi Service Worker: App-Shell und Assets offline. Alle Trainingsdaten liegen in IndexedDB,
+﻿// Pumpi Service Worker: App-Shell und Assets offline. Alle Trainingsdaten liegen in IndexedDB,
 // hier wird nur der Programmcode gecacht.
-const VERSION = 'pumpi-v29'
+const VERSION = 'pumpi-v30'
 const SHELL = ['./', './manifest.webmanifest']
 
 // Beim Installieren die Startseite laden und alle dort verlinkten Dateien (Skript, Styles, Icons)
-// gleich mit in den Cache legen. So läuft die App schon nach dem ersten Besuch ohne Netz.
+// gleich mit in den Cache legen. So lÃ¤uft die App schon nach dem ersten Besuch ohne Netz.
 async function precache() {
   const cache = await caches.open(VERSION)
   const res = await fetch('./index.html', { cache: 'no-cache' })
@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
 
-  // Navigation (index.html): erst Netz, sonst Cache. So kommen Updates zuverlässig an.
+  // Navigation (index.html): erst Netz, sonst Cache. So kommen Updates zuverlÃ¤ssig an.
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)

@@ -288,6 +288,9 @@ function RunningSession({ session }: { session: Session }) {
                       {Array.from({ length: rows }, (_, k) => k + 1).map((setNumber) => {
                         const logId = setLogId(session.id, p.exerciseId, setNumber)
                         const logged = logById.get(logId)
+                        // nur der nächste offene Satz der Übung ist gefüllt, die späteren bleiben ruhig
+                        let next = 1
+                        while (next <= rows && logById.has(setLogId(session.id, p.exerciseId, next))) next++
                         const key = `${p.exerciseId}:${setNumber}`
                         const values = drafts[key] ?? prefill(p, session.isDeload ? last.map((l) => ({ ...l, weightKg: deloadWeight(l.weightKg, deloadMode, weightStep(ex)) })) : last, today, setNumber)
                         const change = (patch: Partial<SetValues>) => setDrafts((d) => ({ ...d, [key]: { ...values, ...patch } }))
@@ -326,7 +329,7 @@ function RunningSession({ session }: { session: Session }) {
                                 aria-label={`${ex.name} Satz ${setNumber} ${logged ? 'zurücknehmen' : 'fertig'}`}
                                 aria-pressed={Boolean(logged)}
                                 onClick={() => void toggleSet(block, p, setNumber, values)}
-                                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${logged ? 'bg-gruen text-grund' : 'bg-akzent text-grund'} active:opacity-70`}
+                                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${logged ? 'bg-gruen text-grund' : setNumber === next ? 'bg-akzent text-grund' : 'border border-rand bg-hoch text-gedimmt'} active:opacity-70`}
                               >
                                 <Check size={22} strokeWidth={3} aria-hidden />
                               </button>
