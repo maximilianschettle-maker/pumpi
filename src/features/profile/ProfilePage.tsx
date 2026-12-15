@@ -1,3 +1,4 @@
+import BodyFormPicker from '../../ui/BodyFormPicker.tsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronRight } from 'lucide-react'
 import { useState } from 'react'
@@ -54,6 +55,7 @@ export default function ProfilePage() {
               }}
             />
           </label>
+          <BodyFormPicker settings={settings} />
           <form
             onSubmit={(e) => {
               e.preventDefault()

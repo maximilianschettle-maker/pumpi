@@ -486,3 +486,8 @@ Rückmeldung: Den Plan zu entwerfen war zu umständlich, die Vorschläge der App
 - Steht heute kein Training im Plan, schlägt die Startseite von sich aus kein Workout vor: nur die Sportart, danach „… ist für heute eingetragen", an freien Tagen „Heute steht nichts in deinem Plan". Ein Workout gibt es auf Wunsch über eine Taste. An freien Tagen gilt das nur mit selbst gespeichertem Plan.
 - Stehen Training und andere Sportart am selben Tag an, erscheinen beide.
 
+## 11m. Körper-Grafik im Stil „Platten" (15.12.2026, gebaut)
+
+- Die Belastungs-Grafik (Startseite, Stats) zeigt eine muskulöse Figur aus Muskel-Platten mit schmalen Fugen, ohne Umrisslinie; die Farbe einer Platte ist die Belastung, graue Platten sind unbelastet. Antippen wie bisher.
+- Zwei Figuren, männlich und weiblich; Auswahl „Körperform" im Profil und im ersten Schritt der Einrichtung (`Settings.bodyForm`, ohne Angabe männlich). Die Wahl ändert nur die Darstellung.
+- Die Formen liegen fertig berechnet in `src/ui/bodyShapes.ts`.

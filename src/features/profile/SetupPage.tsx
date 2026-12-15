@@ -1,3 +1,4 @@
+import BodyFormPicker from '../../ui/BodyFormPicker.tsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -72,6 +73,7 @@ export default function SetupPage() {
               </span>
               <input className="feld" inputMode="decimal" placeholder="z. B. 62,5" value={kg} onChange={(e) => setKg(e.target.value)} />
             </label>
+            <BodyFormPicker settings={settings} />
           </>
         )}
         {step === 1 && (

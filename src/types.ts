@@ -287,6 +287,8 @@ export interface Settings {
   name?: string
   /** die Einrichtung beim ersten Start ist durchlaufen oder übersprungen */
   setupDone?: boolean
+  /** Körperform der Belastungs-Grafik; ohne Angabe männlich */
+  bodyForm?: 'm' | 'w'
   /** der Standardplan wurde selbst zusammengestellt: die Sportarten-Automatik (Calisthenics-Tausch) greift dann nicht mehr */
   standardCustom?: boolean
   /** gewählte Sportarten; fehlt: nur Kraftsport */
