@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Minus, Sparkles, Trash2, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
+import { ArrowLeft, Minus, Pencil, Sparkles, Trash2, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useExerciseMap, useProfile, useSettings, useTargets } from '../../db/hooks.ts'
@@ -35,7 +35,7 @@ function setText(l: SetLog, seconds: boolean): string {
 }
 
 /** Ansicht eines beendeten oder abgebrochenen Trainings. */
-export default function SessionSummary({ session }: { session: Session }) {
+export default function SessionSummary({ session, onEdit }: { session: Session; onEdit?: () => void }) {
   const navigate = useNavigate()
   // aus dem Kalender geöffnet: der Rückweg führt dorthin
   const back = (useLocation().state as { back?: string } | null)?.back
@@ -233,6 +233,12 @@ export default function SessionSummary({ session }: { session: Session }) {
           <h2 className="ueberschrift">Notiz</h2>
           <p className="karte whitespace-pre-wrap p-4 text-sm">{session.notes}</p>
         </section>
+      )}
+
+      {strength && onEdit && (
+        <button type="button" className="taste w-full" onClick={onEdit}>
+          <Pencil size={16} aria-hidden /> Training bearbeiten
+        </button>
       )}
 
       {confirmDelete ? (

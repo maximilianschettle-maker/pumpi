@@ -62,6 +62,8 @@ function Elapsed({ startedAt }: { startedAt: string }) {
 export default function SessionPage() {
   const { id } = useParams()
   const session = useLiveQuery(() => (id ? db.sessions.get(id).then((s) => s ?? null) : null), [id])
+  // ein beendetes Training nachträglich korrigieren: dieselbe Ansicht wie im Training, ohne Uhr und Pause
+  const [editing, setEditing] = useState(false)
   if (session === undefined) return null
   if (session === null) {
     return (
@@ -73,10 +75,14 @@ export default function SessionPage() {
       </div>
     )
   }
-  return session.status === 'running' ? <RunningSession session={session} /> : <SessionSummary session={session} />
+  if (session.status === 'running') return <RunningSession session={session} />
+  if (editing && !session.activity && !session.stretch) return <RunningSession session={session} onDone={() => setEditing(false)} />
+  return <SessionSummary session={session} onEdit={() => setEditing(true)} />
 }
 
-function RunningSession({ session }: { session: Session }) {
+/** Das laufende Training. Mit `onDone` dient dieselbe Ansicht dazu, ein beendetes Training zu korrigieren. */
+function RunningSession({ session, onDone }: { session: Session; onDone?: () => void }) {
+  const editing = !!onDone
   const navigate = useNavigate()
   const exercises = useExerciseMap()
   const selectable = useActiveExercises()
@@ -99,7 +105,7 @@ function RunningSession({ session }: { session: Session }) {
   const [rirFor, setRirFor] = useState<string | null>(null)
   const [restOpen, setRestOpen] = useState(false)
 
-  useWakeLock(true)
+  useWakeLock(!editing)
   useEffect(() => cancelBeep, [])
 
   const skipped = useMemo(() => new Set(session.skippedExerciseIds ?? []), [session.skippedExerciseIds])
@@ -118,7 +124,7 @@ function RunningSession({ session }: { session: Session }) {
 
   if (!exercises || !logs || !history) return null
 
-  const askNotify = notifySupported() && Notification.permission === 'default' && settings !== undefined && !settings.notifyAsked
+  const askNotify = !editing && notifySupported() && Notification.permission === 'default' && settings !== undefined && !settings.notifyAsked
   const restSeconds = settings?.restSeconds ?? 75
   const todayFor = (exerciseId: string) => logs.filter((l) => l.exerciseId === exerciseId)
   const lastFor = (exerciseId: string) => lastPerformance(history, exerciseId, session.id)
@@ -144,8 +150,10 @@ function RunningSession({ session }: { session: Session }) {
       await unlogSet(db, logId)
       return
     }
-    await logSet(db, session, p.exerciseId, setNumber, values)
+    // nachgetragene Sätze gehören zeitlich zum Training, nicht zu heute: sonst zählten sie im falschen Wochenfenster
+    await logSet(db, session, p.exerciseId, setNumber, values, editing ? new Date(session.endedAt ?? session.startedAt) : undefined)
     setRirFor(null)
+    if (editing) return
     const done = new Map<string, number>()
     for (const l of logs ?? []) done.set(l.exerciseId, (done.get(l.exerciseId) ?? 0) + 1)
     done.set(p.exerciseId, (done.get(p.exerciseId) ?? 0) + 1)
@@ -163,6 +171,11 @@ function RunningSession({ session }: { session: Session }) {
     stopRest()
   }
 
+  async function done() {
+    await saveNotes(db, session.id, notes)
+    onDone?.()
+  }
+
   async function abort() {
     stopRest()
     const result = await abortSession(db, session.id)
@@ -174,14 +187,27 @@ function RunningSession({ session }: { session: Session }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <Link to="/" aria-label="Zur Startseite, das Training läuft weiter" className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-gedimmt">
-          <ArrowLeft size={22} aria-hidden />
-        </Link>
+        {editing ? (
+          <button type="button" onClick={() => void done()} aria-label="Bearbeiten beenden" className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-gedimmt">
+            <ArrowLeft size={22} aria-hidden />
+          </button>
+        ) : (
+          <Link to="/" aria-label="Zur Startseite, das Training läuft weiter" className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-gedimmt">
+            <ArrowLeft size={22} aria-hidden />
+          </Link>
+        )}
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-xl font-bold">{session.templateName ?? 'Freies Workout'}</h1>
           <div className="text-xs text-gedimmt">
             {session.isDeload && <span className="font-semibold text-akzent">Deload · </span>}
-            Läuft seit <Elapsed startedAt={session.startedAt} /> · {setsLabel(logs.length)}
+            {editing ? (
+              <>Bearbeiten · {new Date(session.startedAt).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' })}</>
+            ) : (
+              <>
+                Läuft seit <Elapsed startedAt={session.startedAt} />
+              </>
+            )}{' '}
+            · {setsLabel(logs.length)}
           </div>
         </div>
         <button
@@ -189,7 +215,7 @@ function RunningSession({ session }: { session: Session }) {
           onClick={() => setRestOpen(!restOpen)}
           aria-expanded={restOpen}
           aria-label={`Pause einstellen, aktuell ${restSeconds > 0 ? formatRest(restSeconds) : 'aus'}`}
-          className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-hoch px-3 text-sm font-semibold tabular-nums text-gedimmt"
+          className={`${editing ? 'hidden' : 'flex'} min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-hoch px-3 text-sm font-semibold tabular-nums text-gedimmt`}
         >
           <Timer size={16} aria-hidden /> {restSeconds > 0 ? formatRest(restSeconds) : 'aus'}
         </button>
@@ -265,9 +291,9 @@ function RunningSession({ session }: { session: Session }) {
                       <p className="mt-0.5 text-xs text-gedimmt">
                         <span className="font-semibold tabular-nums text-schrift">{repText(p, ex)}</span>
                         {' · '}
-                        {isSkipped ? 'Übersprungen' : session.isDeload ? deloadHint(deloadMode, last) : hint(p, ex, last).text}
+                        {isSkipped ? 'Übersprungen' : editing ? 'Haken setzen für gemachte Sätze, Haken antippen zum Zurücknehmen' : session.isDeload ? deloadHint(deloadMode, last) : hint(p, ex, last).text}
                       </p>
-                      {!isSkipped && !session.isDeload && isPlateau(exerciseHistory(earlier, p.exerciseId)) && (
+                      {!isSkipped && !editing && !session.isDeload && isPlateau(exerciseHistory(earlier, p.exerciseId)) && (
                         <p className="mt-1 text-xs text-gelb">{PLATEAU_TEXT}</p>
                       )}
                     </div>
@@ -417,7 +443,12 @@ function RunningSession({ session }: { session: Session }) {
         />
       </label>
 
-      <div className="space-y-2">
+      {editing && (
+        <button type="button" onClick={() => void done()} className="taste-akzent w-full text-base">
+          Fertig
+        </button>
+      )}
+      <div className={editing ? 'hidden' : 'space-y-2'}>
         <button type="button" onClick={() => void finish()} disabled={logs.length === 0} className="taste-akzent w-full text-base">
           {allDone ? 'Workout beenden' : 'Workout vorzeitig beenden'}
         </button>

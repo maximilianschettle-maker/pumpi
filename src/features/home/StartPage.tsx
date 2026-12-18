@@ -26,7 +26,8 @@ import VolumeBars from '../../ui/VolumeBars.tsx'
 import type { PreviewState } from '../session/PreviewPage.tsx'
 import { useWeekPlan, type WeekSlot } from '../week/useWeekPlan.ts'
 
-const MINUTE_CHOICES = [15, 20, 30, 40, 60]
+// bis 45 Minuten in 5er-Schritten (dort macht jeder Schritt eine Übung aus), darüber in 10er-Schritten bis 90
+const MINUTE_CHOICES = [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90]
 
 const CHOICE_KEY = 'pumpi.start'
 
