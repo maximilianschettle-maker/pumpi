@@ -1,6 +1,9 @@
-import { ampel, type Ampel } from '../engine/volume.ts'
+import { useRef } from 'react'
+import { db } from '../db/schema.ts'
+import { ampel, reorderTargets, type Ampel } from '../engine/volume.ts'
 import type { VolumeTarget } from '../types.ts'
 import { formatSets } from './labels.ts'
+import { useHoldReorder } from './useHoldReorder.ts'
 
 const BAR: Record<Ampel, string> = { gruen: 'bg-gruen', gelb: 'bg-gelb', rot: 'bg-rot' }
 const TEXT: Record<Ampel, string> = { gruen: 'text-gruen', gelb: 'text-gelb', rot: 'text-rot' }
@@ -21,12 +24,25 @@ interface Props {
   added?: Record<string, number>
 }
 
-/** Balken je Zielgruppe: Sätze gegen Minimum (dünner Strich) und Ziel (dicker Strich). */
+/**
+ * Balken je Zielgruppe: Sätze gegen Minimum (dünner Strich) und Ziel (dicker Strich).
+ * Gedrückt halten und ziehen ändert die Reihenfolge, sie gilt danach überall.
+ */
 export default function VolumeBars({ targets, groups, colored = true, hideEmpty = false, added }: Props) {
   const rows = targets.filter((t) => !hideEmpty || (groups[t.id] ?? 0) + (added?.[t.id] ?? 0) > 0)
+  const listRef = useRef<HTMLUListElement>(null)
+  const save = (ids: string[]) =>
+    void db.transaction('rw', db.targets, async () => {
+      for (const { id, order } of reorderTargets(await db.targets.toArray(), ids)) await db.targets.update(id, { order })
+    })
+  const { order, rowProps } = useHoldReorder(rows.map((t) => t.id), save, listRef)
+  const byId = new Map(rows.map((t) => [t.id, t]))
   return (
-    <ul className="space-y-2.5">
-      {rows.map((t) => {
+    <ul ref={listRef} className="select-none space-y-2.5">
+      {order.map((id, index) => {
+        const t = byId.get(id)
+        if (!t) return null
+        const { dragging, ...row } = rowProps(id, index)
         const sets = groups[t.id] ?? 0
         const plus = added?.[t.id] ?? 0
         // mit geplantem Workout richtet sich die Farbe nach dem Stand danach
@@ -34,7 +50,7 @@ export default function VolumeBars({ targets, groups, colored = true, hideEmpty 
         const scale = Math.max(t.targetMax * 1.25, sets + plus)
         const pct = (v: number) => `${Math.min(100, (v / scale) * 100)}%`
         return (
-          <li key={t.id}>
+          <li key={t.id} {...row} className={dragging ? 'relative z-10 -mx-2 -my-1 rounded-lg bg-hoch px-2 py-1 shadow-lg ring-1 ring-akzent' : undefined}>
             <div className="flex items-baseline justify-between text-sm">
               <span>{t.label}</span>
               <span className="tabular-nums text-gedimmt">

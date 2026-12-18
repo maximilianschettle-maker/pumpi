@@ -569,3 +569,5 @@ Die mitgelieferten Workouts tragen schlichte englische Namen: Full Upper Body, P
 ## 11v. Reihenfolge der Muskelgruppen frei wählbar (18.12.2026, gebaut)
 
 Unter Plan → Ziele gibt es den aufklappbaren Abschnitt „Reihenfolge der Muskelgruppen": Zeile gedrückt halten (0,3 s) und ziehen, oder die Pfeile benutzen (`ui/ReorderList.tsx`). Gespeichert wird in `VolumeTarget.order`; alle Volumen-Anzeigen folgen dieser Reihenfolge. Die Abschnitte der Ziele-Seite selbst (Drücken, Ziehen, Beine, Rumpf) bleiben fest. Neue Installationen starten mit Oberkörper vor Beinen: Brust, Rücken, Schultern, Bizeps, Trizeps, Quads, Hamstrings, Glutes, Waden, Core. Vorhandene behalten ihre Reihenfolge, bis man sie ändert.
+
+Nachtrag am selben Tag: Dasselbe Halten und Ziehen geht direkt in den Volumen-Balken (`ui/VolumeBars.tsx`, gemeinsame Logik in `ui/useHoldReorder.ts`), also auf Start, Woche, Plan, in der Vorschau und im Resümee. Zeigt eine Ansicht nur einen Teil der Gruppen, tauschen nur die sichtbaren die Plätze (`reorderTargets`).

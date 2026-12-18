@@ -3,7 +3,8 @@ import { EXAMPLE_AVAILABILITY, EXAMPLE_TARGETS } from '../seed/example.ts'
 import { SEED_EXERCISES, SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { LIBRARY_TEMPLATES, SEED_TEMPLATES, STANDARD_TEMPLATES } from '../seed/templates.seed.ts'
 import { estimateMinutes } from './duration.ts'
-import { ampel, countVolume, deficit, groupWeight, templateVolume } from './volume.ts'
+import type { VolumeTarget } from '../types.ts'
+import { ampel, countVolume, deficit, groupWeight, reorderTargets, templateVolume } from './volume.ts'
 
 const ex = (id: string) => {
   const e = SEED_EXERCISE_BY_ID.get(id)
@@ -109,5 +110,18 @@ describe('Bibliothek', () => {
       'beine-gym-kompakt': 24,
       'beine-home': 22,
     })
+  })
+})
+
+describe('reorderTargets', () => {
+  const all = ['a', 'b', 'c', 'd'].map((id, order) => ({ id, order }) as VolumeTarget)
+  const ids = (shown: string[]) => reorderTargets(all, shown).sort((x, y) => x.order - y.order).map((x) => x.id)
+
+  it('übernimmt die neue Reihenfolge', () => {
+    expect(ids(['c', 'a', 'b', 'd'])).toEqual(['c', 'a', 'b', 'd'])
+  })
+
+  it('lässt ausgeblendete Gruppen an ihrem Platz', () => {
+    expect(ids(['d', 'b'])).toEqual(['a', 'd', 'c', 'b'])
   })
 })

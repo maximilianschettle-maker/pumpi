@@ -103,3 +103,13 @@ export function loggedVolume(
   }
   return countVolume(items, targets)
 }
+
+/**
+ * Speichert die Reihenfolge der Zielgruppen. `shown` sind die sichtbaren Gruppen in neuer Reihenfolge:
+ * sie tauschen untereinander die Plätze, ausgeblendete Gruppen behalten ihren.
+ */
+export function reorderTargets(all: VolumeTarget[], shown: string[]): { id: string; order: number }[] {
+  const sorted = [...all].sort((a, b) => a.order - b.order).map((t) => t.id)
+  const queue = [...shown]
+  return sorted.map((id) => (shown.includes(id) ? queue.shift()! : id)).map((id, order) => ({ id, order }))
+}
