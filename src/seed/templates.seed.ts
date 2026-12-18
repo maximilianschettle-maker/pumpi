@@ -69,7 +69,7 @@ function library(
  *   im Gym wieder Waden dran sind und dazwischen nur 13 Stunden lägen.
  */
 export const STANDARD_TEMPLATES: WorkoutTemplate[] = [
-  standard(1, 'Oberkörper komplett', 'gym', 1, 'morning', [
+  standard(1, 'Full Upper Body', 'gym', 1, 'morning', [
     x('schulterdruecken-kurzhantel', { ss: 'A' }),
     x('latzug-breit', { ss: 'A' }),
     x('brustpresse-maschine', { ss: 'B' }),
@@ -81,7 +81,7 @@ export const STANDARD_TEMPLATES: WorkoutTemplate[] = [
   ]),
   standard(
     2,
-    'Ziehen + Bizeps',
+    'Pull + Biceps',
     'home',
     2,
     'evening',
@@ -94,7 +94,7 @@ export const STANDARD_TEMPLATES: WorkoutTemplate[] = [
     ],
     'Gewichtsweste',
   ),
-  standard(3, 'Beine + Drücken', 'gym', 3, 'morning', [
+  standard(3, 'Legs + Push', 'gym', 3, 'morning', [
     x('kniebeuge-langhantel'),
     x('rumaenisches-kreuzheben-langhantel'),
     x('bankdruecken-langhantel', { ss: 'A' }),
@@ -105,7 +105,7 @@ export const STANDARD_TEMPLATES: WorkoutTemplate[] = [
   ]),
   standard(
     4,
-    'Drücken + Trizeps',
+    'Push + Triceps',
     'home',
     4,
     'evening',
@@ -117,7 +117,7 @@ export const STANDARD_TEMPLATES: WorkoutTemplate[] = [
     ],
     'Gewichtsweste',
   ),
-  standard(5, 'Beine + Ziehen', 'gym', 5, 'morning', [
+  standard(5, 'Legs + Pull', 'gym', 5, 'morning', [
     x('beinpresse'),
     x('bulgarian-split-squats-kurzhantel'),
     x('hip-thrust-langhantel', { ss: 'A' }),
@@ -191,7 +191,7 @@ export const LIBRARY_TEMPLATES: WorkoutTemplate[] = [
     'gern',
     'Gym-Liebling',
   ),
-  library('ganzkoerper-gym', 'Ganzkörper Gym', 'gym', [
+  library('ganzkoerper-gym', 'Full Body Gym', 'gym', [
     x('kniebeuge-langhantel'),
     x('rumaenisches-kreuzheben-langhantel'),
     x('bankdruecken-langhantel', { ss: 'A' }),
@@ -203,7 +203,7 @@ export const LIBRARY_TEMPLATES: WorkoutTemplate[] = [
   ]),
   library(
     'ganzkoerper-home',
-    'Ganzkörper Home',
+    'Full Body Home',
     'home',
     [
       x('bulgarian-split-squats-weste'),
@@ -240,7 +240,7 @@ export const LIBRARY_TEMPLATES: WorkoutTemplate[] = [
   ),
   library(
     'oberkoerper-home',
-    'Oberkörper Home',
+    'Upper Body Home',
     'home',
     [
       x('klimmzuege-weste', { ss: 'A' }),
@@ -254,7 +254,7 @@ export const LIBRARY_TEMPLATES: WorkoutTemplate[] = [
   ),
   library(
     'arme-schultern',
-    'Arme + Schultern',
+    'Arms + Shoulders',
     'gym',
     [
       x('kurzhantel-curls', { ss: 'A' }),
@@ -267,7 +267,7 @@ export const LIBRARY_TEMPLATES: WorkoutTemplate[] = [
     'neutral',
     'Pump',
   ),
-  library('beine-gym-kompakt', 'Beine Gym kompakt', 'gym', [
+  library('beine-gym-kompakt', 'Quick Legs Gym', 'gym', [
     x('beinpresse'),
     x('rumaenisches-kreuzheben-langhantel'),
     x('hip-thrust-maschine'),
@@ -277,7 +277,7 @@ export const LIBRARY_TEMPLATES: WorkoutTemplate[] = [
   ]),
   library(
     'beine-home',
-    'Beine Home',
+    'Legs Home',
     'home',
     [
       x('bulgarian-split-squats-weste'),

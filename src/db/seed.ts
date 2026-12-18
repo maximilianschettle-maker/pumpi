@@ -74,6 +74,41 @@ export async function syncUpperBodyTemplate(db: PumpiDB): Promise<boolean> {
   })
 }
 
+/** Workouts, die am 18.12.2026 englische Namen bekommen haben: id, alter Name, neuer Name */
+export const RENAMED_TEMPLATES: [string, string, string][] = [
+  ['std-1', 'Oberkörper komplett', 'Full Upper Body'],
+  ['std-2', 'Ziehen + Bizeps', 'Pull + Biceps'],
+  ['std-3', 'Beine + Drücken', 'Legs + Push'],
+  ['std-4', 'Drücken + Trizeps', 'Push + Triceps'],
+  ['std-5', 'Beine + Ziehen', 'Legs + Pull'],
+  ['ganzkoerper-gym', 'Ganzkörper Gym', 'Full Body Gym'],
+  ['ganzkoerper-home', 'Ganzkörper Home', 'Full Body Home'],
+  ['oberkoerper-home', 'Oberkörper Home', 'Upper Body Home'],
+  ['arme-schultern', 'Arme + Schultern', 'Arms + Shoulders'],
+  ['beine-gym-kompakt', 'Beine Gym kompakt', 'Quick Legs Gym'],
+  ['beine-home', 'Beine Home', 'Legs Home'],
+]
+
+/**
+ * Einmalig (18.12.2026): gibt den mitgelieferten Workouts in vorhandenen Datenbanken die englischen Namen.
+ * Wer ein Workout selbst umbenannt hat, behält seinen Namen. Gespeicherte Trainings bleiben, wie sie sind.
+ */
+export async function syncTemplateNames(db: PumpiDB): Promise<number> {
+  return db.transaction('rw', db.settings, db.templates, async () => {
+    const settings = await db.settings.get('main')
+    if (!settings || settings.namesRenamed) return 0
+    await db.settings.update('main', { namesRenamed: true })
+    let count = 0
+    for (const [id, before, after] of RENAMED_TEMPLATES) {
+      const t = await db.templates.get(id)
+      if (!t || t.name !== before) continue
+      await db.templates.update(id, { name: after })
+      count++
+    }
+    return count
+  })
+}
+
 /** Löscht alles und spielt den Seed neu ein. */
 export async function resetToSeed(db: PumpiDB): Promise<void> {
   await db.transaction('rw', db.tables, async () => {

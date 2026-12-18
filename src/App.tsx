@@ -8,7 +8,7 @@ import { removeLegacyActivityLogs } from './db/activity.ts'
 import { syncProfileContent, syncVestGear } from './db/profile.ts'
 import SetupPage from './features/profile/SetupPage.tsx'
 import SportProfilePage from './features/profile/SportProfilePage.tsx'
-import { ensureSeeded, syncSeedExercises, syncUpperBodyTemplate } from './db/seed.ts'
+import { ensureSeeded, syncSeedExercises, syncTemplateNames, syncUpperBodyTemplate } from './db/seed.ts'
 import CalendarPage from './features/calendar/CalendarPage.tsx'
 import SkillsPage from './features/skills/SkillsPage.tsx'
 import FiguresPage from './features/exercises/FiguresPage.tsx'
@@ -102,6 +102,7 @@ export default function App() {
     ensureSeeded(db)
       .then(() => syncSeedExercises(db))
       .then(() => syncUpperBodyTemplate(db))
+      .then(() => syncTemplateNames(db))
       .then(() => syncProfileContent(db))
       .then(() => syncVestGear(db))
       .then(() => removeLegacyActivityLogs(db))

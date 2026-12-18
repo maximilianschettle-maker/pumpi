@@ -315,6 +315,8 @@ export interface Settings {
   autoTune?: boolean
   /** einmalig erledigt: Beinbeuger von „Oberkörper komplett" nach „Beine + Ziehen" verschoben */
   upperBodyFixed?: boolean
+  /** einmalig erledigt: mitgelieferte Workouts auf englische Namen umgestellt */
+  namesRenamed?: boolean
   /** Mitteilung, solange ein Training läuft und die App im Hintergrund ist. Fehlt der Wert: an, sobald Mitteilungen erlaubt sind. */
   workoutNotify?: boolean
   /** die Frage nach der Mitteilung im Training wurde schon beantwortet */

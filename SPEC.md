@@ -559,3 +559,9 @@ Anlass: Start, Woche und Plan zeigten überall Zahlen und Begründungen; wer die
 - **Woche:** Termine zeigen Name, Zeit und Dauer, ohne Satz-Chips und ohne „(gekürzt)" / „(Sätze ergänzt)". Hinweise des Planers und „Volumen am Ende der Woche" sind eingeklappt. „Workouts neu vorschlagen", „Als Standardwoche speichern" und „Zurücksetzen" entfallen.
 - **Plan:** „Wochenvolumen im Standardplan" ist eingeklappt.
 - **Für beide Ansichten:** Die Bibliothek im Plan zeigt immer nur einen Ort (Gym oder Home), die Liste ist damit etwa halb so lang.
+
+## 11u. Name für zusammengestellte Workouts (18.12.2026, gebaut)
+
+Ein zusammengestelltes Workout heißt nicht mehr „Zusammengestellt", sondern nach seinem Inhalt (`workoutName` in `engine/generate.ts`). Gezählt werden die Hauptmuskeln der Übungen in sechs Bereichen (Beine, Rücken, Brust, Schultern, Arme, Core). Ein Bereich ab 60 % gibt den Namen allein: Leg Day, Breites Kreuz, Brustpanzer, Schulterfeuer, Armschmiede, Stahlmitte. Zwei Bereiche ab zusammen 75 % bekommen einen Paarnamen (V-Form, Klimmzug-Kraft, Brust & Kreuz, Breite Front, Strandfigur, Ärmelsprenger, Fundament), sonst „Beine & Brust". Beine und Oberkörper mit je mindestens 25 % heißen „Leg Day + Pull", „Leg Day + Push" oder „Rundumschlag"; ohne Beine „Pull Day", „Push Day" oder „T-Shirt-Füller". Bereits gespeicherte Trainings behalten den alten Namen.
+
+Die mitgelieferten Workouts tragen schlichte englische Namen: Full Upper Body, Pull + Biceps, Legs + Push, Push + Triceps, Legs + Pull, Full Body Gym, Full Body Home, Upper Body Home, Arms + Shoulders, Quick Legs Gym, Legs Home; Push, Pull, Upper, Lower und Express bleiben. Vorhandene Datenbanken werden einmalig umbenannt (`syncTemplateNames`, Merker `Settings.namesRenamed`), aber nur, wo noch der alte Name steht.

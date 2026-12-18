@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { SEED_EXERCISES } from '../seed/exercises.ts'
 import { PumpiDB } from './schema.ts'
-import { ensureSeeded, syncSeedExercises, syncUpperBodyTemplate } from './seed.ts'
+import { ensureSeeded, syncSeedExercises, syncTemplateNames, syncUpperBodyTemplate } from './seed.ts'
 
 describe('Startbestand nachziehen', () => {
   it('ergänzt fehlende Übungen und lässt vorhandene unverändert', async () => {
@@ -63,5 +63,21 @@ describe('Beinbeuger aus „Oberkörper komplett"', () => {
     await db.templates.update('std-1', { exercises: again })
     expect(await syncUpperBodyTemplate(db)).toBe(false)
     expect(await ids(db, 'std-1')).toContain('beinbeuger-sitzend')
+  })
+})
+
+describe('englische Namen für mitgelieferte Workouts', () => {
+  it('benennt alte Namen einmalig um und lässt eigene Namen stehen', async () => {
+    const db = new PumpiDB('seed-names')
+    await ensureSeeded(db)
+    await db.templates.update('std-1', { name: 'Oberkörper komplett' })
+    await db.templates.update('beine-home', { name: 'Beine Home' })
+    await db.templates.update('std-5', { name: 'Mein Beintag' })
+    expect(await syncTemplateNames(db)).toBe(2)
+    expect((await db.templates.get('std-1'))?.name).toBe('Full Upper Body')
+    expect((await db.templates.get('beine-home'))?.name).toBe('Legs Home')
+    expect((await db.templates.get('std-5'))?.name).toBe('Mein Beintag')
+    await db.templates.update('std-1', { name: 'Oberkörper komplett' })
+    expect(await syncTemplateNames(db)).toBe(0)
   })
 })

@@ -51,7 +51,7 @@ describe('Eigene Übungen', () => {
 describe('Eigene Workouts', () => {
   it('anlegen, duplizieren, umbenennen, löschen', async () => {
     const copy = (await duplicateTemplate(db, 'std-1'))!
-    expect(copy).toMatchObject({ name: 'Oberkörper komplett (Kopie)', isStandard: false, source: 'user', location: 'gym' })
+    expect(copy).toMatchObject({ name: 'Full Upper Body (Kopie)', isStandard: false, source: 'user', location: 'gym' })
     expect(copy.exercises).toHaveLength((await db.templates.get('std-1'))!.exercises.length)
     await renameTemplate(db, copy.id, ' Oberkörper B ')
     expect((await db.templates.get(copy.id))!.name).toBe('Oberkörper B')
@@ -73,7 +73,7 @@ describe('CSV und Körpergewicht', () => {
     const csv = logsToCsv(await db.setLogs.toArray(), await db.sessions.toArray(), SEED_EXERCISE_BY_ID)
     const lines = csv.split('\r\n')
     expect(lines[0].startsWith('﻿Datum;Uhrzeit;Workout')).toBe(true)
-    expect(lines[1]).toBe('2026-12-09;07:05;Beine + Drücken;Gym;Kniebeuge (Langhantel);1;82,5;6;Wdh;;;')
+    expect(lines[1]).toBe('2026-12-09;07:05;Legs + Push;Gym;Kniebeuge (Langhantel);1;82,5;6;Wdh;;;')
   })
 
   it('ein Körpergewicht pro Tag', async () => {
