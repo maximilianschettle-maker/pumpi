@@ -24,7 +24,7 @@ import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
 import type { Exercise, PlannedExercise, Session, SetLog } from '../../types.ts'
 import { cancelBeep, scheduleBeep } from '../../ui/beep.ts'
 import { setsLabel } from '../../ui/labels.ts'
-import { clearRestNotification } from '../../ui/notify.ts'
+import { askNotifyPermission, clearRestNotification, notifySupported } from '../../ui/notify.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import { useWakeLock } from '../../ui/useWakeLock.ts'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
@@ -107,8 +107,18 @@ function RunningSession({ session }: { session: Session }) {
   const logById = useMemo(() => new Map((logs ?? []).map((l) => [l.id, l])), [logs])
   const lastLog = useMemo(() => (logs ?? []).reduce<SetLog | undefined>((a, l) => (!a || l.loggedAt > a.loggedAt ? l : a), undefined), [logs])
 
+  // Der zuletzt geloggte Satz samt RIR-Auswahl bleibt sichtbar, auch wenn die Pausen-Leiste den Platz darunter nimmt.
+  const lastLogId = lastLog?.id
+  const resting = rest !== null
+  useEffect(() => {
+    if (!lastLogId) return
+    const frame = requestAnimationFrame(() => document.getElementById(`rir-${lastLogId}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+    return () => cancelAnimationFrame(frame)
+  }, [lastLogId, resting])
+
   if (!exercises || !logs || !history) return null
 
+  const askNotify = notifySupported() && Notification.permission === 'default' && settings !== undefined && !settings.notifyAsked
   const restSeconds = settings?.restSeconds ?? 75
   const todayFor = (exerciseId: string) => logs.filter((l) => l.exerciseId === exerciseId)
   const lastFor = (exerciseId: string) => lastPerformance(history, exerciseId, session.id)
@@ -162,7 +172,7 @@ function RunningSession({ session }: { session: Session }) {
   const replaceOriginal = replaceFor ? exercises.get(replaceFor) : undefined
 
   return (
-    <div className={`space-y-4 ${rest ? 'pb-24' : ''}`}>
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <Link to="/" aria-label="Zur Startseite, das Training läuft weiter" className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center text-gedimmt">
           <ArrowLeft size={22} aria-hidden />
@@ -184,6 +194,29 @@ function RunningSession({ session }: { session: Session }) {
           <Timer size={16} aria-hidden /> {restSeconds > 0 ? formatRest(restSeconds) : 'aus'}
         </button>
       </div>
+
+      {askNotify && (
+        <div className="karte space-y-3 p-4">
+          <p className="text-sm">
+            Mitteilung zeigen, solange das Training läuft? Wechselst du die App, bringt dich ein Tipp darauf wieder hierher.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              className="taste-akzent"
+              onClick={async () => {
+                await askNotifyPermission()
+                await db.settings.update('main', { notifyAsked: true })
+              }}
+            >
+              Erlauben
+            </button>
+            <button type="button" className="taste" onClick={() => void db.settings.update('main', { notifyAsked: true })}>
+              Nein danke
+            </button>
+          </div>
+        </div>
+      )}
 
       {restOpen && (
         <div className="karte space-y-3 p-4">
@@ -335,7 +368,7 @@ function RunningSession({ session }: { session: Session }) {
                               </button>
                             </div>
                             {logged && (lastLog?.id === logged.id || rirFor === logged.id) && (
-                              <div className="ml-5 mt-1.5 flex items-center gap-1.5" role="group" aria-label="Wiederholungen in Reserve">
+                              <div id={`rir-${logged.id}`} className="ml-5 mt-1.5 flex scroll-mb-3 items-center gap-1.5" role="group" aria-label="Wiederholungen in Reserve">
                                 <span className="text-xs text-gedimmt">RIR</span>
                                 {RIR_CHOICES.map((r) => (
                                   <button

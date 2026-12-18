@@ -77,7 +77,7 @@ describe('Standardplan', () => {
       schulter_seite: 7,
       schulter_hinten: 4,
       bizeps: 10,
-      trizeps: 10,
+      trizeps: 12,
       waden: 4,
       core: 2,
     })

@@ -11,6 +11,8 @@ import { groupWeight, loggedVolume, type VolumeCount } from './volume.ts'
 export const W_WEEK = {
   /** Abzug für den Anteil, der einer Gruppe am Wochenende zum Ziel fehlt */
   shortfall: 24,
+  /** Abzug für den Anteil, um den eine Gruppe am Wochenende über der Obergrenze ihres Ziels liegt */
+  overshoot: 12,
   /** zusätzlicher Abzug, wenn eine Gruppe unter ihrem Minimum bleibt */
   belowMinimum: 8,
   /** Bonus je Gruppe, die an mindestens zwei Tagen der Woche trainiert wird */
@@ -209,6 +211,7 @@ export function planSlots(input: PlanInput): Plan {
     for (const t of targets) {
       const sets = volume.groups[t.id] ?? 0
       score -= (Math.max(0, t.targetMin - sets) / Math.max(1, t.targetMin)) * W_WEEK.shortfall
+      score -= (Math.max(0, sets - t.targetMax) / Math.max(1, t.targetMax)) * W_WEEK.overshoot
       if (sets < t.minimum) score -= W_WEEK.belowMinimum
       if ((days.get(t.id)?.size ?? 0) >= 2) score += W_WEEK.twicePerWeek
     }

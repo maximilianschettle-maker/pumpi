@@ -76,19 +76,17 @@ export default function ReplaceSheet({ original, all, location, excludeIds, onPi
           <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gedimmt" aria-hidden />
           <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Alle Übungen durchsuchen" className="feld pl-10" />
         </label>
-        <div className="mt-2 flex gap-1.5 overflow-x-auto px-4 pb-1" role="group" aria-label="Nach Muskelgruppe filtern">
-          {muscles.map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={muscle === m}
-              onClick={() => setMuscle(muscle === m ? null : m)}
-              className={`min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold ${muscle === m ? 'bg-akzent text-grund' : 'bg-hoch text-gedimmt'}`}
-            >
-              {MUSCLE_SHORT[m]}
-            </button>
-          ))}
-        </div>
+        <label className="mx-4 mt-2 block">
+          <span className="sr-only">Nach Muskelgruppe filtern</span>
+          <select value={muscle ?? ''} onChange={(e) => setMuscle((e.target.value || null) as MuscleId | null)} className="feld">
+            <option value="">Alle Muskelgruppen</option>
+            {muscles.map((m) => (
+              <option key={m} value={m}>
+                {MUSCLE_SHORT[m]}
+              </option>
+            ))}
+          </select>
+        </label>
         <div className="px-4 pt-2 text-xs text-gedimmt">{heading}</div>
         <ul className="flex-1 space-y-2 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {list.length === 0 && (

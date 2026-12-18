@@ -78,13 +78,27 @@ describe('Wochenplaner', () => {
     expect(p.weeks[0].volume.groups.hamstrings).toBeGreaterThanOrEqual(4)
   })
 
-  it('nur 3 Home-Termine: Oberkörper verteilt, genau einmal „Beine Home", Warnung', () => {
+  it('nur 3 Home-Termine: Oberkörper verteilt, genau ein Workout mit Beinen, Warnung', () => {
     const p = plan([slot(14, 19, 'home', 30), slot(16, 19, 'home', 30), slot(18, 19, 'home', 30)], lastWeek)
     const picked = ids(p)
-    expect(picked.filter((id) => id === 'beine-home')).toHaveLength(1)
-    const others = p.assignments.filter((a) => a.option!.template.id !== 'beine-home')
+    // seit der Beinbeuger am Freitag der Vorwoche liegt (18.12.2026), übernimmt „Ganzkörper Home" die Beine
+    const legs = ['beine-home', 'ganzkoerper-home']
+    expect(picked.filter((id) => legs.includes(id ?? ''))).toHaveLength(1)
+    const others = p.assignments.filter((a) => !legs.includes(a.option!.template.id))
     expect(others.every((a) => a.option!.added.ruecken + a.option!.added.brust > 0)).toBe(true)
-    expect(p.weeks[0].warnings.join(' ')).toContain('nur gehalten')
+    expect(p.weeks[0].warnings.join(' ')).toMatch(/Beine kommen diese Woche zu kurz/)
+  })
+
+  it('schiebt keine Gruppe über die Obergrenze, solange andere unter Ziel sind (Rücken 20 bei hohen Arm- und Schulterzielen)', () => {
+    // Ziele aus dem Handy-Test vom 18.12.2026, Workouts ohne festen Wochentag
+    const goal = (id: string, targetMin: number, targetMax: number, minimum: number) => ({ ...EXAMPLE_TARGETS.find((t) => t.id === id)!, targetMin, targetMax, minimum })
+    const targets = [goal('ruecken', 12, 16, 8), goal('brust', 12, 16, 8), goal('quads', 6, 11, 4), goal('hamstrings', 7, 11, 4), goal('glutes', 7, 11, 4), goal('schulter_seite', 12, 16, 8), goal('schulter_hinten', 6, 8, 4), goal('bizeps', 12, 16, 8), goal('trizeps', 12, 16, 8), goal('waden', 3, 6, 2), goal('core', 2, 4, 0)]
+    const templates = SEED_TEMPLATES.map((t) => ({ ...t, isStandard: false, standardPos: undefined, preferredSlot: undefined }))
+    const p = planSlots({ now: at(13, 12), slots: STANDARD, exercises: SEED_EXERCISE_BY_ID, templates, targets, settings: SEED_SETTINGS, logs: [], sessions: [] })
+    const groups = p.weeks[0].volume.groups
+    for (const t of targets) expect(groups[t.id], t.label).toBeLessThanOrEqual(t.targetMax)
+    expect(groups.brust).toBeGreaterThanOrEqual(12)
+    expect(groups.trizeps).toBeGreaterThanOrEqual(12)
   })
 
   it('Neuplanung: fällt der Mittwoch aus, übernimmt der Freitag die Beine', () => {

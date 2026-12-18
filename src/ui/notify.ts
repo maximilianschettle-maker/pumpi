@@ -46,3 +46,32 @@ export async function clearRestNotification(): Promise<void> {
     // nichts zu schließen
   }
 }
+
+const WORKOUT_TAG = 'pumpi-training'
+
+/** Stehende Mitteilung, solange ein Training läuft und die App im Hintergrund ist. Ein Tipp darauf führt zurück ins Training. */
+export async function notifyWorkoutRunning(name: string, sessionId: string): Promise<void> {
+  if (!notifySupported() || Notification.permission !== 'granted') return
+  try {
+    const reg = await registration()
+    // ohne Service Worker (Dev-Server) gibt es keinen Rückweg per Tipp, also auch keine Mitteilung
+    await reg?.showNotification(`Training läuft: ${name}`, {
+      body: 'Tippen, um zum Training zurückzukehren.',
+      tag: WORKOUT_TAG,
+      silent: true,
+      icon: './icons/icon-192.png',
+      data: { hash: `#/training/${sessionId}` },
+    })
+  } catch {
+    // keine Mitteilung möglich
+  }
+}
+
+export async function clearWorkoutNotification(): Promise<void> {
+  try {
+    const reg = await registration()
+    for (const n of (await reg?.getNotifications({ tag: WORKOUT_TAG })) ?? []) n.close()
+  } catch {
+    // nichts zu schließen
+  }
+}

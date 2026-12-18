@@ -305,6 +305,12 @@ export interface Settings {
   homeGear?: string[]
   /** Supersätze in mitgelieferten Workouts: immer, höchstens einer je Workout, oder nie. Fehlt: 'ja'. */
   supersets?: 'ja' | 'manchmal' | 'nein'
+  /** einmalig erledigt: Beinbeuger von „Oberkörper komplett" nach „Beine + Ziehen" verschoben */
+  upperBodyFixed?: boolean
+  /** Mitteilung, solange ein Training läuft und die App im Hintergrund ist. Fehlt der Wert: an, sobald Mitteilungen erlaubt sind. */
+  workoutNotify?: boolean
+  /** die Frage nach der Mitteilung im Training wurde schon beantwortet */
+  notifyAsked?: boolean
   /** einmalig geprüft, ob schon mit Weste trainiert wurde (dann gilt die Weste als vorhanden) */
   vestChecked?: boolean
   /** eigene Werte für Sportprofile (MET, Muskel-Faktoren, Aspekte, Regeneration); fehlt: Standardwerte */

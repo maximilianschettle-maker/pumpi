@@ -1,5 +1,5 @@
 import { SEED_AVAILABILITY, SEED_SETTINGS, SEED_TARGETS } from '../seed/defaults.ts'
-import { SEED_EXERCISES } from '../seed/exercises.ts'
+import { SEED_EXERCISES, SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
 import type { WorkoutTemplate } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
@@ -41,6 +41,36 @@ export async function syncSeedExercises(db: PumpiDB): Promise<number> {
     const missing = SEED_EXERCISES.filter((e) => !have.has(e.id))
     if (missing.length > 0) await db.exercises.bulkAdd(missing)
     return missing.length
+  })
+}
+
+/**
+ * Einmalig (18.12.2026): „Oberkörper komplett" enthielt Beinbeuger sitzend. In vorhandenen Datenbanken zieht die Übung
+ * nach „Beine + Ziehen" um (vor die letzte Übung), ihren Platz samt Supersatz nimmt Trizepsdrücken am Kabel ein.
+ * Wer die Workouts danach von Hand anders baut, behält seinen Stand.
+ */
+export async function syncUpperBodyTemplate(db: PumpiDB): Promise<boolean> {
+  return db.transaction('rw', db.settings, db.templates, async () => {
+    const settings = await db.settings.get('main')
+    if (!settings || settings.upperBodyFixed) return false
+    await db.settings.update('main', { upperBodyFixed: true })
+    const upper = await db.templates.get('std-1')
+    const next = SEED_EXERCISE_BY_ID.get('trizepsdruecken-am-kabel')
+    if (!upper || upper.source !== 'seed' || !next) return false
+    const ids = upper.exercises.map((e) => e.exerciseId)
+    if (!ids.includes('beinbeuger-sitzend') || ids.includes(next.id)) return false
+    const moved = upper.exercises.find((e) => e.exerciseId === 'beinbeuger-sitzend')!
+    await db.templates.update('std-1', {
+      exercises: upper.exercises.map((e) => (e === moved ? { ...e, exerciseId: next.id, repMin: next.repMin, repMax: next.repMax } : e)),
+    })
+    const legs = await db.templates.get('std-5')
+    if (legs && legs.source === 'seed' && !legs.exercises.some((e) => e.exerciseId.startsWith('beinbeuger-'))) {
+      const { supersetGroup: _group, ...single } = moved
+      const list = [...legs.exercises]
+      list.splice(Math.max(0, list.length - 1), 0, single)
+      await db.templates.update('std-5', { exercises: list })
+    }
+    return true
   })
 }
 

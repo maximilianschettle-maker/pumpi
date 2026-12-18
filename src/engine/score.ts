@@ -10,6 +10,8 @@ export const W = {
   legsAtGym: 1.5,
   /** Beine zu Hause, wenn überhaupt erlaubt: nur halten, nicht aufbauen */
   legsAtHome: 0.5,
+  /** Abzug je Satz, der eine Gruppe über die Obergrenze ihres Wochenziels schiebt, solange andere Gruppen noch unter Ziel sind */
+  overshoot: 1,
   /** Abzug je Satz einer Übung, deren Hauptmuskel noch nicht erholt ist */
   blockedSet: 1.5,
   standard: 1,
@@ -128,6 +130,13 @@ export function scoreCandidate(candidate: Candidate, state: PlanState, ctx: Scor
   }
   gains.sort((a, b) => b.weighted - a.weighted)
   const covered = score
+
+  // Mehr vom schon Vollen kostet: sonst gewinnt ein Workout, das Bizeps deckt und nebenbei den Rücken weit übers Ziel schiebt.
+  for (const t of state.targets) {
+    const have = state.volume.groups[t.id] ?? 0
+    const over = Math.max(0, have + added[t.id] - t.targetMax) - Math.max(0, have - t.targetMax)
+    score -= over * W.overshoot
+  }
 
   score -= blockedSets * W.blockedSet
   score += staples * W.staple

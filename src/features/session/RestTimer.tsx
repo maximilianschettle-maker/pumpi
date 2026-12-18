@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { notifyRestOver } from '../../ui/notify.ts'
 
 interface Props {
@@ -9,7 +10,10 @@ interface Props {
   onClose: () => void
 }
 
-/** Pausen-Leiste am unteren Rand. Rechnet mit Zeitstempeln, läuft also auch nach einem App-Wechsel richtig. */
+/**
+ * Pausen-Leiste am unteren Rand. Rechnet mit Zeitstempeln, läuft also auch nach einem App-Wechsel richtig.
+ * Sie steht in einem eigenen Platz unter dem scrollenden Inhalt (`#leiste-unten` in App.tsx) und verdeckt so nichts.
+ */
 export default function RestTimer({ endsAt, onAdd, onClose, notify }: Props) {
   const [now, setNow] = useState(() => Date.now())
   const fired = useRef(false)
@@ -33,11 +37,13 @@ export default function RestTimer({ endsAt, onAdd, onClose, notify }: Props) {
   const mm = Math.floor(Math.max(0, left) / 60)
   const ss = String(Math.max(0, left) % 60).padStart(2, '0')
 
-  return (
+  const slot = document.getElementById('leiste-unten')
+  if (!slot) return null
+  return createPortal(
     <div
       role="timer"
       aria-label="Pause"
-      className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 mx-auto max-w-xl rounded-3xl ${over ? 'border-2 border-gruen bg-gruen text-grund' : 'rahmen'}`}
+      className={`mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-2 rounded-3xl ${over ? 'border-2 border-gruen bg-gruen text-grund' : 'rahmen'}`}
     >
       <div className="flex items-center gap-3 px-4 py-3">
         <div className="flex-1">
@@ -58,6 +64,7 @@ export default function RestTimer({ endsAt, onAdd, onClose, notify }: Props) {
           {over ? 'OK' : 'Weiter'}
         </button>
       </div>
-    </div>
+    </div>,
+    slot,
   )
 }

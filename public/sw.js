@@ -1,6 +1,6 @@
 ﻿// Pumpi Service Worker: App-Shell und Assets offline. Alle Trainingsdaten liegen in IndexedDB,
 // hier wird nur der Programmcode gecacht.
-const VERSION = 'pumpi-v33'
+const VERSION = 'pumpi-v34'
 const SHELL = ['./', './manifest.webmanifest']
 
 // Beim Installieren die Startseite laden und alle dort verlinkten Dateien (Skript, Styles, Icons)
@@ -63,10 +63,15 @@ self.addEventListener('fetch', (event) => {
   )
 })
 
-// Tippen auf die Pausen-Mitteilung holt die App nach vorn.
+// Tippen auf eine Mitteilung holt die App nach vorn. Nennt die Mitteilung eine Seite (laufendes Training), wird sie geöffnet.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
+  const hash = event.notification.data && event.notification.data.hash
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => (list[0] ? list[0].focus() : self.clients.openWindow('./'))),
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (list) => {
+      if (!list[0]) return self.clients.openWindow(hash ? './' + hash : './')
+      const client = await list[0].focus()
+      if (hash) client.postMessage({ type: 'pumpi-open', hash })
+    }),
   )
 })

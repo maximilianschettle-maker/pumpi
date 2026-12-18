@@ -181,6 +181,22 @@ export default function DataPage() {
               />
             </label>
             {notifySupported() && (
+              <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+                Mitteilung, solange ein Training läuft
+                <input
+                  type="checkbox"
+                  checked={settings.workoutNotify !== false && Notification.permission === 'granted'}
+                  onChange={async (e) => {
+                    if (!e.target.checked) return void db.settings.update('main', { workoutNotify: false })
+                    const ok = await askNotifyPermission()
+                    await db.settings.update('main', { workoutNotify: true, notifyAsked: true })
+                    if (!ok) setMessage({ kind: 'fehler', text: 'Mitteilungen sind für Pumpi im Browser gesperrt. Erlaube sie in den Website-Einstellungen und schalte die Option dann noch einmal ein.' })
+                  }}
+                  className="h-6 w-6 accent-akzent"
+                />
+              </label>
+            )}
+            {notifySupported() && (
               <div>
                 <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
                   Mitteilung am Ende der Pause

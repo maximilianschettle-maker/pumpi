@@ -1,12 +1,14 @@
-import { CalendarDays, ChartLine, ClipboardList, Dumbbell, Home, UserRound } from 'lucide-react'
+import { useLiveQuery } from 'dexie-react-hooks'
+import { CalendarDays, ChartLine, ChevronRight, ClipboardList, Dumbbell, Home, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { clearWorkoutNotification, notifyWorkoutRunning } from './ui/notify.ts'
 import { db } from './db/schema.ts'
 import { removeLegacyActivityLogs } from './db/activity.ts'
 import { syncProfileContent, syncVestGear } from './db/profile.ts'
 import SetupPage from './features/profile/SetupPage.tsx'
 import SportProfilePage from './features/profile/SportProfilePage.tsx'
-import { ensureSeeded, syncSeedExercises } from './db/seed.ts'
+import { ensureSeeded, syncSeedExercises, syncUpperBodyTemplate } from './db/seed.ts'
 import CalendarPage from './features/calendar/CalendarPage.tsx'
 import SkillsPage from './features/skills/SkillsPage.tsx'
 import FiguresPage from './features/exercises/FiguresPage.tsx'
@@ -35,6 +37,21 @@ const TABS = [
   { to: '/profil', label: 'Profil', icon: UserRound },
 ]
 
+/** Zeit seit dem Start, jede Sekunde aufgefrischt. */
+function Elapsed({ startedAt }: { startedAt: string }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const i = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(i)
+  }, [])
+  const total = Math.max(0, Math.floor((now - new Date(startedAt).getTime()) / 1000))
+  return (
+    <span className="tabular-nums">
+      {Math.floor(total / 60)}:{String(total % 60).padStart(2, '0')}
+    </span>
+  )
+}
+
 export default function App() {
   const [state, setState] = useState<'laden' | 'bereit' | 'fehler'>('laden')
   const { pathname } = useLocation()
@@ -43,10 +60,48 @@ export default function App() {
   // Im Training bleibt die Leiste weg: mehr Platz und keine versehentlichen Tab-Wechsel.
   const inProfile = pathname === '/daten' || pathname.startsWith('/sportprofil/')
   const inSession = pathname.startsWith('/training/') || pathname.startsWith('/dehnen/') || pathname === '/einrichtung'
+  const navigate = useNavigate()
+  // Läuft ein Training, führt von jeder Seite eine Leiste dorthin zurück (die Startseite hat dafür ihre eigene Karte).
+  const running = useLiveQuery(
+    async () => (state === 'bereit' ? ((await db.sessions.where('status').equals('running').first()) ?? null) : null),
+    [state],
+  )
+  const notifyOff = useLiveQuery(async () => (state === 'bereit' ? (await db.settings.get('main'))?.workoutNotify === false : false), [state])
+  const showRunning = !!running && !inSession && pathname !== '/'
+  const runningId = running?.id
+  const runningName = running?.templateName ?? 'Freies Workout'
+
+  // Im Hintergrund steht eine Mitteilung, die zurück ins Training führt; sobald die App wieder vorn ist, verschwindet sie.
+  useEffect(() => {
+    if (!runningId || notifyOff) {
+      void clearWorkoutNotification()
+      return
+    }
+    const sync = () => {
+      if (document.visibilityState === 'hidden') void notifyWorkoutRunning(runningName, runningId)
+      else void clearWorkoutNotification()
+    }
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => document.removeEventListener('visibilitychange', sync)
+  }, [runningId, runningName, notifyOff])
+
+  // Tipp auf die Mitteilung: der Service Worker nennt die Seite, die geöffnet werden soll.
+  useEffect(() => {
+    const sw = navigator.serviceWorker
+    if (!sw) return
+    const open = (e: MessageEvent) => {
+      const hash = (e.data as { type?: string; hash?: string } | null)?.type === 'pumpi-open' ? (e.data as { hash?: string }).hash : undefined
+      if (hash?.startsWith('#/')) navigate(hash.slice(1))
+    }
+    sw.addEventListener('message', open)
+    return () => sw.removeEventListener('message', open)
+  }, [navigate])
 
   useEffect(() => {
     ensureSeeded(db)
       .then(() => syncSeedExercises(db))
+      .then(() => syncUpperBodyTemplate(db))
       .then(() => syncProfileContent(db))
       .then(() => syncVestGear(db))
       .then(() => removeLegacyActivityLogs(db))
@@ -70,7 +125,7 @@ export default function App() {
 
   return (
     <div className="app-grund relative mx-auto flex h-full max-w-xl flex-col">
-      <main className={`flex-1 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] ${inSession ? 'pb-6' : 'pb-28'}`}>
+      <main className={`flex-1 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] ${inSession ? 'pb-6' : showRunning ? 'pb-44' : 'pb-28'}`}>
         <Routes>
           <Route path="/" element={<StartPage />} />
           <Route path="/start" element={<PreviewPage />} />
@@ -95,6 +150,24 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
+      {/* Platz für Leisten, die unter dem Inhalt stehen und nichts verdecken sollen (Pausen-Timer) */}
+      <div id="leiste-unten" className="shrink-0" />
+      {showRunning && running && (
+        <Link
+          to={`/training/${running.id}`}
+          className="rahmen absolute inset-x-3 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.5rem)] z-10 flex min-h-14 items-center gap-3 rounded-full px-5 py-2 active:opacity-70"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-akzent">
+              Training läuft · <Elapsed startedAt={running.startedAt} />
+            </div>
+            <div className="truncate text-sm font-semibold">{runningName}</div>
+          </div>
+          <span className="flex shrink-0 items-center text-sm font-semibold text-akzent">
+            Zurück <ChevronRight size={18} aria-hidden />
+          </span>
+        </Link>
+      )}
       <nav className={`glas absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 gap-0.5 rounded-full p-1.5 ${inSession ? 'hidden' : 'flex'}`}>
         {TABS.map(({ to, label, icon: Icon }) => (
           <NavLink

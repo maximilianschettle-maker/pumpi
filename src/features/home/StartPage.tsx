@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronRight, Lightbulb, Play, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight, Lightbulb, Play, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { logActivity } from '../../db/activity.ts'
@@ -210,6 +210,8 @@ export default function StartPage() {
   }, [today, sessionCount])
   const [override, setOverride] = useState<Choice | undefined>(() => storedChoice(today))
   const [skipOpen, setSkipOpen] = useState(false)
+  // weitere Vorschläge, Auslassen, andere Vorlage, freies Workout: erst auf Wunsch
+  const [moreOpen, setMoreOpen] = useState(false)
   const profile = useProfile()
   const activities = (profile ?? []).map((p) => MODULE_BY_ID.get(p.sport)).filter((m): m is SportModule => !!m?.activity)
   // Einheit, die gerade eingetragen wird
@@ -328,6 +330,9 @@ export default function StartPage() {
     const session = await startFreeSession(db, choice.location)
     navigate(`/training/${session.id}`)
   }
+
+  // ohne Empfehlung stehen die Auswege gleich offen
+  const more = moreOpen || !showOptions || options.length === 0
 
   const sportSection = sportToday.length > 0 && (
       <section className="space-y-3">
@@ -516,9 +521,7 @@ export default function StartPage() {
 
               {suggestion.status === 'train' && suggestion.note && <p className="text-sm text-gedimmt">{suggestion.note}</p>}
 
-              <p className="text-xs text-gedimmt">
-                {planned ? 'Die Empfehlung kommt aus deinem Wochenplan. ' : ''}„Starten“ beginnt sofort. Die anderen Vorschläge öffnen sich erst zur Ansicht.
-              </p>
+              {planned && <p className="text-xs text-gedimmt">Die Empfehlung kommt aus deinem Wochenplan.</p>}
 
               {options.length === 0 ? (
                 <p className="karte p-4 text-sm text-gedimmt">
@@ -526,14 +529,22 @@ export default function StartPage() {
                   ein freies Workout.
                 </p>
               ) : (
-                options.map((o, i) =>
-                  i === 0 ? (
-                    <HeroCard key={o.template.id} option={o} name={o === planned ? plannedName : undefined} adjusted={o === planned && !!todaysSlot?.assignment?.adjusted} onStart={() => void startNow(o)} onOpen={() => open(o)} />
-                  ) : (
-                    <OptionCard key={o.template.id} option={o} onOpen={() => open(o)} />
-                  ),
-                )
+                <HeroCard option={options[0]} name={options[0] === planned ? plannedName : undefined} adjusted={options[0] === planned && !!todaysSlot?.assignment?.adjusted} onStart={() => void startNow(options[0])} onOpen={() => open(options[0])} />
               )}
+            </>
+          )}
+
+          {!more && (
+            <button type="button" className="taste w-full text-gedimmt" aria-expanded={false} onClick={() => setMoreOpen(true)}>
+              Etwas anderes machen <ChevronDown size={16} aria-hidden />
+            </button>
+          )}
+
+          {more && showOptions && (
+            <>
+              {options.slice(1).map((o) => (
+                <OptionCard key={o.template.id} option={o} onOpen={() => open(o)} />
+              ))}
 
               {suggestion.status === 'train' &&
                 (skipOpen ? (
@@ -566,14 +577,16 @@ export default function StartPage() {
             </>
           )}
 
-          <div className="grid grid-cols-2 gap-2">
-            <Link to="/plan" className="taste">
-              Andere Vorlage
-            </Link>
-            <button type="button" className="taste" onClick={() => void startFree()}>
-              Freies Workout
-            </button>
-          </div>
+          {more && (
+            <div className="grid grid-cols-2 gap-2">
+              <Link to="/plan" className="taste">
+                Andere Vorlage
+              </Link>
+              <button type="button" className="taste" onClick={() => void startFree()}>
+                Freies Workout
+              </button>
+            </div>
+          )}
         </section>
       )}
 

@@ -61,7 +61,9 @@ function library(
 }
 
 /**
- * Standardplan aus SPEC.md Abschnitt 2, mit zwei Korrekturen aus dem Plan:
+ * Standardplan aus SPEC.md Abschnitt 2, mit drei Korrekturen:
+ * - Beinbeuger sitzend von Workout 1 nach Workout 5: ein Oberkörper-Workout enthält keine Bein-Übung. Workout 1 bekommt dafür
+ *   Trizepsdrücken am Kabel. Hamstrings bleiben bei 7 Wochensätzen, Trizeps steigt von 10 auf 12 (18.12.2026).
  * - Workout 1: Reverse Butterfly statt Trizeps Kabel (hintere Schulter 2 → 4 Sätze, Trizeps 12 → 10)
  * - Wadenheben zu Hause von Workout 4 (Do abends) nach Workout 2 (Di abends), weil Fr morgens
  *   im Gym wieder Waden dran sind und dazwischen nur 13 Stunden lägen.
@@ -74,7 +76,7 @@ export const STANDARD_TEMPLATES: WorkoutTemplate[] = [
     x('kabelrudern-eng', { ss: 'B' }),
     x('kurzhantel-curls', { ss: 'C' }),
     x('reverse-butterfly-maschine', { ss: 'C' }),
-    x('beinbeuger-sitzend', { ss: 'D' }),
+    x('trizepsdruecken-am-kabel', { ss: 'D' }),
     x('seitheben-kurzhantel', { ss: 'D' }),
   ]),
   standard(
@@ -122,6 +124,7 @@ export const STANDARD_TEMPLATES: WorkoutTemplate[] = [
     x('einarmiges-kurzhantelrudern', { ss: 'A' }),
     x('latzug-untergriff-eng', { ss: 'B' }),
     x('seitheben-kurzhantel', { ss: 'B' }),
+    x('beinbeuger-sitzend'),
     x('wadenheben-stehend-maschine'),
   ]),
 ]

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { SEED_EXERCISES } from '../seed/exercises.ts'
 import { PumpiDB } from './schema.ts'
-import { ensureSeeded, syncSeedExercises } from './seed.ts'
+import { ensureSeeded, syncSeedExercises, syncUpperBodyTemplate } from './seed.ts'
 
 describe('Startbestand nachziehen', () => {
   it('ergänzt fehlende Übungen und lässt vorhandene unverändert', async () => {
@@ -32,5 +32,36 @@ describe('Startbestand nachziehen', () => {
     expect(templates.every((t) => t.preference === 'neutral')).toBe(true)
     const targets = await db.targets.toArray()
     for (const id of ['ruecken', 'brust', 'quads', 'hamstrings', 'glutes']) expect(targets.find((t) => t.id === id)?.targetMin).toBe(8)
+  })
+})
+
+describe('Beinbeuger aus „Oberkörper komplett"', () => {
+  const ids = async (db: PumpiDB, id: string) => (await db.templates.get(id))!.exercises.map((e) => e.exerciseId)
+
+  it('alter Stand: Beinbeuger zieht nach „Beine + Ziehen" um, Trizepsdrücken übernimmt den Supersatz', async () => {
+    const db = new PumpiDB('seed-upper-1')
+    await ensureSeeded(db)
+    // Stand vor dem 18.12.2026 herstellen
+    const upper = (await db.templates.get('std-1'))!
+    await db.templates.update('std-1', { exercises: upper.exercises.map((e) => (e.exerciseId === 'trizepsdruecken-am-kabel' ? { ...e, exerciseId: 'beinbeuger-sitzend' } : e)) })
+    const legs = (await db.templates.get('std-5'))!
+    await db.templates.update('std-5', { exercises: legs.exercises.filter((e) => e.exerciseId !== 'beinbeuger-sitzend') })
+
+    expect(await syncUpperBodyTemplate(db)).toBe(true)
+    expect(await ids(db, 'std-1')).toEqual(upper.exercises.map((e) => e.exerciseId))
+    expect((await db.templates.get('std-1'))!.exercises[6]).toMatchObject({ exerciseId: 'trizepsdruecken-am-kabel', supersetGroup: 'D', sets: 2 })
+    expect(await ids(db, 'std-5')).toEqual(legs.exercises.map((e) => e.exerciseId))
+    expect((await db.templates.get('std-5'))!.exercises.find((e) => e.exerciseId === 'beinbeuger-sitzend')?.supersetGroup).toBeUndefined()
+  })
+
+  it('läuft nur einmal: wer den Beinbeuger danach wieder einträgt, behält ihn', async () => {
+    const db = new PumpiDB('seed-upper-2')
+    await ensureSeeded(db)
+    expect(await syncUpperBodyTemplate(db)).toBe(false)
+    const upper = (await db.templates.get('std-1'))!
+    const again = upper.exercises.map((e) => (e.exerciseId === 'trizepsdruecken-am-kabel' ? { ...e, exerciseId: 'beinbeuger-sitzend' } : e))
+    await db.templates.update('std-1', { exercises: again })
+    expect(await syncUpperBodyTemplate(db)).toBe(false)
+    expect(await ids(db, 'std-1')).toContain('beinbeuger-sitzend')
   })
 })
