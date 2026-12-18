@@ -124,6 +124,8 @@ export interface WorkoutTemplate {
   exercises: TemplateExercise[]
   /** nur zur Laufzeit, nie gespeichert: was wegen fehlendem Equipment zu Hause getauscht wurde oder entfällt */
   adapted?: { from: string; to?: string }[]
+  /** nur zur Laufzeit, nie gespeichert: was die Feinabstimmung des Wochenplans an Sätzen und Übungen dazugelegt hat */
+  tuned?: string[]
 }
 
 /** Volumenziel für eine Zielgruppe. Eine Gruppe kann mehrere Muskeln zusammenfassen (Rücken). */
@@ -305,6 +307,8 @@ export interface Settings {
   homeGear?: string[]
   /** Supersätze in mitgelieferten Workouts: immer, höchstens einer je Workout, oder nie. Fehlt: 'ja'. */
   supersets?: 'ja' | 'manchmal' | 'nein'
+  /** Feinabstimmung des Wochenplans: Sätze nachlegen, bis alle Gruppen ähnlich nah am Ziel sind. Fehlt der Wert: an. */
+  autoTune?: boolean
   /** einmalig erledigt: Beinbeuger von „Oberkörper komplett" nach „Beine + Ziehen" verschoben */
   upperBodyFixed?: boolean
   /** Mitteilung, solange ein Training läuft und die App im Hintergrund ist. Fehlt der Wert: an, sobald Mitteilungen erlaubt sind. */

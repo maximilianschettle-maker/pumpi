@@ -84,8 +84,8 @@ export async function adjustSlot(db: PumpiDB, id: string, template: WorkoutTempl
     await db.slots.update(id, { custom: undefined })
     return
   }
-  // `adapted` ist ein Laufzeit-Hinweis und gehört nicht in die Datenbank
-  const { adapted: _adapted, ...rest } = template
+  // `adapted` und `tuned` sind Laufzeit-Hinweise und gehören nicht in die Datenbank
+  const { adapted: _adapted, tuned: _tuned, ...rest } = template
   await db.slots.update(id, { custom: { template: { ...rest, exercises }, original } })
 }
 

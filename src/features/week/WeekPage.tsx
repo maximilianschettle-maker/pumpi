@@ -155,6 +155,9 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
                 <div className="font-semibold">{slot.customName ?? assignment.option.template.name}</div>
                 {slot.customName && <div className="text-xs text-gedimmt">Vorlage: {assignment.option.template.name}</div>}
                 <div className="text-xs text-gedimmt">{assignment.option.reason}</div>
+                {assignment.option.template.tuned && assignment.option.template.tuned.length > 0 && (
+                  <div className="mt-1 text-xs text-gedimmt">Für deine Wochenziele ergänzt: {assignment.option.template.tuned.join(', ')}.</div>
+                )}
               </div>
               <button type="button" className="taste w-full" onClick={onPreview}>
                 Workout ansehen und anpassen
@@ -342,6 +345,7 @@ function SlotCard({
               {slot.customName ?? option.template.name}
               {option.trimmed.length > 0 && <span className="font-normal text-gedimmt">(gekürzt)</span>}
               {assignment.adjusted && <span className="font-normal text-akzent">(angepasst)</span>}
+              {!assignment.adjusted && option.template.tuned && option.template.tuned.length > 0 && <span className="font-normal text-gedimmt">(Sätze ergänzt)</span>}
             </div>
             <div className="mt-0.5 text-xs text-gedimmt">
               {slot.customName ? `${option.template.name} · ` : ''}

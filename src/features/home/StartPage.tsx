@@ -63,6 +63,7 @@ function HeroCard({ option, name, adjusted, onStart, onOpen }: { option: Option;
         {name && name !== template.name ? `${template.name} · ` : ''}
         {template.exercises.length} Übungen. {option.reason}
       </p>
+      {template.tuned && template.tuned.length > 0 && <p className="text-xs text-gedimmt">Für deine Wochenziele ergänzt: {template.tuned.join(', ')}.</p>}
       {option.gains.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {option.gains.slice(0, 4).map((g) => (

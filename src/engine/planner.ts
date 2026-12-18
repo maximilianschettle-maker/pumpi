@@ -5,6 +5,8 @@ import { fitToMinutes } from './duration.ts'
 import { scoreCandidate, type PlanState, type Scored } from './score.ts'
 import { LEGS_FALLBACK_TEMPLATE_ID, legsHomeAllowed, rankCandidates, reasonFor, stateFromHistory, type Option } from './suggest.ts'
 import { addDays, dayKey, formatDayTime, isoWeekday, startOfDay, weekStartOf } from './time.ts'
+import { tuneWeek } from './tune.ts'
+import { estimateMinutes } from './duration.ts'
 import { groupWeight, loggedVolume, type VolumeCount } from './volume.ts'
 
 /** Gewichte der Wochenbewertung: Was am Ende der Woche zählt, über die Einzelbewertung der Termine hinaus. */
@@ -254,6 +256,47 @@ export function planSlots(input: PlanInput): Plan {
   })
 
   const best = beam[0]
+  if (settings.autoTune !== false) tune(best)
+
+  /**
+   * Feinabstimmung nach der Auswahl (engine/tune.ts): Sätze so nachlegen, dass alle Gruppen ähnlich nah ans Ziel kommen.
+   * Von Hand angepasste Workouts bleiben, wie sie sind.
+   */
+  function tune(node: Node): void {
+    const weeksOfPlan = [...new Set(node.steps.map((s) => weekKey(s.slot.start)))]
+    for (const key of weeksOfPlan) {
+      const weekStart = startOfDay(new Date(`${key}T00:00:00`))
+      const steps = node.steps.filter((s) => s.chosen && !s.adjusted && weekKey(s.slot.start) === key)
+      // was fest steht (angepasste Workouts), zählt wie schon Geloggtes
+      const fixed = node.steps.filter((s) => s.chosen && s.adjusted && weekKey(s.slot.start) === key).flatMap((s) => syntheticLogs(s.slot, s.at, s.chosen!.template))
+      const logged = loggedVolume(input.logs.concat(fixed), exercises, targets, weekStart, addDays(weekStart, 7)).groups
+      const tuned = tuneWeek({
+        items: steps.map((s) => ({ id: s.slot.id, location: s.chosen!.template.location, maxMinutes: s.slot.maxMinutes, template: s.chosen!.template,
+          setsOnly: s.pinned,
+          // nicht erholte Muskeln und die Hauptmuskeln eines Kurses später am selben Tag bekommen nichts dazu
+          blocked: s.chosen!.blocked
+            .map((b) => b.muscle)
+            .concat((input.courses ?? []).filter((c) => dayKey(c.start) === dayKey(s.slot.start) && c.start > s.slot.start).flatMap((c) => c.muscles)),
+        })),
+        logged,
+        targets,
+        exercises,
+        settings,
+      })
+      for (const s of steps) {
+        const template = tuned.get(s.slot.id)
+        if (!template) continue
+        const added: Record<string, number> = {}
+        for (const t of targets) added[t.id] = 0
+        for (const te of template.exercises) {
+          const ex = exercises.get(te.exerciseId)
+          if (ex) for (const t of targets) added[t.id] += te.sets * groupWeight(ex, t.muscles)
+        }
+        s.chosen = { ...s.chosen!, template, added, minutes: estimateMinutes(template, exercises, settings.durationFactor) }
+      }
+    }
+    node.synthetic = node.steps.flatMap((s) => (s.chosen ? syntheticLogs(s.slot, s.at, s.chosen.template) : []))
+  }
   const assignments: Assignment[] = best.steps.map((s) => ({
     slot: s.slot,
     option: s.chosen ? { ...s.chosen, reason: reasonFor(s.chosen, s.state, s.at) } : undefined,

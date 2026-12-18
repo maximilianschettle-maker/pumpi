@@ -110,6 +110,9 @@ function Preview({ initial }: { initial: PreviewState }) {
         </div>
         {initial.reason && <p className="mt-2 text-sm">{initial.reason}</p>}
         {template.adapted && <AdaptedNote adapted={template.adapted} />}
+        {template.tuned && template.tuned.length > 0 && !changed && (
+          <p className="mt-2 text-sm text-gedimmt">Für deine Wochenziele ergänzt: {template.tuned.join(', ')}.</p>
+        )}
         {initial.trimmed && initial.trimmed.length > 0 && !changed && (
           <p className="mt-1 text-xs text-gedimmt">Für die Zeit gekürzt, es fehlt: {initial.trimmed.join(', ')}.</p>
         )}

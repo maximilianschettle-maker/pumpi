@@ -171,6 +171,21 @@ export default function DataPage() {
             <button type="button" className="taste w-full" onClick={() => void setDeload(db, !deloadActive(settings, now))}>
               {deloadActive(settings, now) ? 'Deload-Woche beenden' : 'Deload-Woche jetzt starten'}
             </button>
+            <div>
+              <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+                Sätze im Wochenplan an die Ziele anpassen
+                <input
+                  type="checkbox"
+                  checked={settings.autoTune !== false}
+                  onChange={(e) => void db.settings.update('main', { autoTune: e.target.checked })}
+                  className="h-6 w-6 accent-akzent"
+                />
+              </label>
+              <p className="text-xs text-gedimmt">
+                Der Wochenplan legt bei geplanten Workouts Sätze nach, bis alle Muskelgruppen ähnlich nah am Ziel sind: höchstens 4 je Übung und
+                nie länger als der Termin. Deine Vorlagen bleiben unverändert.
+              </p>
+            </div>
             <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
               Ton am Ende der Pause
               <input
