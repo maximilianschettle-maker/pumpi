@@ -1,5 +1,5 @@
-import { ChevronRight, Heart, Pencil, Plus } from 'lucide-react'
-import { useMemo } from 'react'
+import { ChevronDown, ChevronRight, Heart, Pencil, Plus } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useExerciseMap, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
@@ -9,7 +9,7 @@ import { toEntries } from './standardEntries.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
 import { templateVolume } from '../../engine/volume.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
-import type { Exercise, MuscleId, WorkoutTemplate } from '../../types.ts'
+import type { Exercise, Location, MuscleId, WorkoutTemplate } from '../../types.ts'
 import { LOCATION_LABEL, WEEKDAY_SHORT, formatSets, slotLabel } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 
@@ -50,6 +50,8 @@ export default function PlanPage() {
   const templates = useTemplates()
   const targets = useTargets()
   const settings = useSettings()
+  // die Bibliothek zeigt immer nur einen Ort: halb so lang und passend zu dem, was man gerade sucht
+  const [place, setPlace] = useState<Location>('gym')
   const stored = useLiveQuery(async () => (await db.availabilityTemplates.toArray()).find((a) => a.isDefault)?.slots ?? [], [])
 
   const standard = useMemo(
@@ -70,6 +72,7 @@ export default function PlanPage() {
 
   if (!exercises || !templates || !targets || !week || !stored || !settings) return null
   const factor = settings.durationFactor ?? 1
+  const simple = settings.simpleView === true
   // die ganze Standardwoche: feste Workouts, freie Trainings und andere Sportarten
   const entries = toEntries(stored, templates, !!settings.standardCustom)
 
@@ -96,7 +99,22 @@ export default function PlanPage() {
         </section>
       )}
 
-      <section className={entries.length === 0 ? 'hidden' : 'space-y-3'}>
+      {simple && entries.length > 0 && (
+        <details className="karte">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            Wochenvolumen im Standardplan
+            <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
+          </summary>
+          <div className="space-y-4 px-4 pb-4">
+            <VolumeBars targets={targets} groups={week.groups} />
+            <Link to="/ziele" className="taste w-full">
+              Ziele je Muskelgruppe anpassen
+            </Link>
+          </div>
+        </details>
+      )}
+
+      <section className={entries.length === 0 || simple ? 'hidden' : 'space-y-3'}>
         <h2 className="ueberschrift">Wochenvolumen im Standardplan</h2>
         <div className="karte p-4">
           <VolumeBars targets={targets} groups={week.groups} />
@@ -156,10 +174,25 @@ export default function PlanPage() {
         <Link to="/workout-neu" className="taste w-full">
           <Plus size={18} aria-hidden /> Neues Workout
         </Link>
-        <div className="space-y-2">
-          {library.map((t) => (
-            <TemplateRow key={t.id} template={t} exercises={exercises} factor={factor} />
+        <div className="flex rounded-xl bg-hoch p-1" role="group" aria-label="Ort der Workouts">
+          {(['gym', 'home'] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setPlace(l)}
+              aria-pressed={place === l}
+              className={`min-h-10 flex-1 rounded-lg text-sm font-semibold ${place === l ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+            >
+              {LOCATION_LABEL[l]} ({library.filter((t) => t.location === l).length})
+            </button>
           ))}
+        </div>
+        <div className="space-y-2">
+          {library
+            .filter((t) => t.location === place)
+            .map((t) => (
+              <TemplateRow key={t.id} template={t} exercises={exercises} factor={factor} />
+            ))}
         </div>
       </section>
     </div>

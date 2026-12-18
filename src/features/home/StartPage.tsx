@@ -48,7 +48,7 @@ function storedChoice(today: string): Choice | undefined {
 }
 
 /** Die Empfehlung: groß, mit der einen wichtigsten Taste. „Starten" beginnt sofort, „ansehen" öffnet die Vorschau. */
-function HeroCard({ option, name, adjusted, onStart, onOpen }: { option: Option; name?: string; adjusted?: boolean; onStart: () => void; onOpen: () => void }) {
+function HeroCard({ option, name, adjusted, simple, onStart, onOpen }: { option: Option; name?: string; adjusted?: boolean; simple?: boolean; onStart: () => void; onOpen: () => void }) {
   const { template } = option
   return (
     <div className="karte space-y-2.5 p-5">
@@ -62,10 +62,10 @@ function HeroCard({ option, name, adjusted, onStart, onOpen }: { option: Option;
       </div>
       <p className="text-sm text-schrift/90">
         {name && name !== template.name ? `${template.name} · ` : ''}
-        {template.exercises.length} Übungen. {option.reason}
+        {template.exercises.length} Übungen{simple ? '' : `. ${option.reason}`}
       </p>
-      {template.tuned && template.tuned.length > 0 && <p className="text-xs text-gedimmt">Für deine Wochenziele ergänzt: {template.tuned.join(', ')}.</p>}
-      {option.gains.length > 0 && (
+      {!simple && template.tuned && template.tuned.length > 0 && <p className="text-xs text-gedimmt">Für deine Wochenziele ergänzt: {template.tuned.join(', ')}.</p>}
+      {!simple && option.gains.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {option.gains.slice(0, 4).map((g) => (
             <span key={g.target.id} className="chip">
@@ -333,6 +333,7 @@ export default function StartPage() {
     navigate(`/training/${session.id}`)
   }
 
+  const simple = settings.simpleView === true
   // ohne Empfehlung stehen die Auswege gleich offen
   const more = moreOpen || !showOptions || options.length === 0
 
@@ -360,9 +361,11 @@ export default function StartPage() {
           <div className="text-xs font-semibold uppercase tracking-wider text-gedimmt">{now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
           <h1 className="mt-1 truncate text-4xl font-bold leading-none">{settings.name ? `Hallo ${settings.name}` : 'Pumpi'}</h1>
         </div>
-        <span className="chip shrink-0">
-          Block {block.blockNo} · {block.done}/{block.length}
-        </span>
+        {!simple && (
+          <span className="chip shrink-0">
+            Block {block.blockNo} · {block.done}/{block.length}
+          </span>
+        )}
       </div>
 
       {backupDue(history.sessions, settings.lastBackupAt) && (
@@ -493,7 +496,8 @@ export default function StartPage() {
 
           {showOptions && (
             <>
-              <div className="flex gap-2">
+              {/* einfache Ansicht: steht das Workout im Wochenplan, sind Ort und Zeit schon entschieden */}
+              <div className={simple && planned ? 'hidden' : 'flex gap-2'}>
                 <div className="flex flex-1 rounded-xl bg-hoch p-1" role="group" aria-label="Ort">
                   {(['gym', 'home'] as const).map((l) => (
                     <button
@@ -523,7 +527,7 @@ export default function StartPage() {
 
               {suggestion.status === 'train' && suggestion.note && <p className="text-sm text-gedimmt">{suggestion.note}</p>}
 
-              {planned && <p className="text-xs text-gedimmt">Die Empfehlung kommt aus deinem Wochenplan.</p>}
+              {planned && !simple && <p className="text-xs text-gedimmt">Die Empfehlung kommt aus deinem Wochenplan.</p>}
 
               {options.length === 0 ? (
                 <p className="karte p-4 text-sm text-gedimmt">
@@ -531,7 +535,7 @@ export default function StartPage() {
                   ein freies Workout.
                 </p>
               ) : (
-                <HeroCard option={options[0]} name={options[0] === planned ? plannedName : undefined} adjusted={options[0] === planned && !!todaysSlot?.assignment?.adjusted} onStart={() => void startNow(options[0])} onOpen={() => open(options[0])} />
+                <HeroCard simple={simple} option={options[0]} name={options[0] === planned ? plannedName : undefined} adjusted={options[0] === planned && !!todaysSlot?.assignment?.adjusted} onStart={() => void startNow(options[0])} onOpen={() => open(options[0])} />
               )}
             </>
           )}
@@ -689,7 +693,7 @@ export default function StartPage() {
         </section>
       )}
 
-      <section className="space-y-3">
+      <section className={simple ? 'hidden' : 'space-y-3'}>
         <div className="flex items-center justify-between gap-3">
           <h2 className="ueberschrift">Volumen, letzte 7 Tage</h2>
           <div className="flex shrink-0 rounded-lg bg-hoch p-0.5" role="group" aria-label="Ansicht">

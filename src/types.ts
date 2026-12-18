@@ -309,6 +309,8 @@ export interface Settings {
   supersets?: 'ja' | 'manchmal' | 'nein'
   /** Wochen (Montag, 'YYYY-MM-DD'), die rein auf die Ziele optimiert geplant werden („Workouts neu vorschlagen") */
   goalWeeks?: string[]
+  /** Einfache Ansicht: Start, Woche und Plan zeigen nur das Nötige, Zahlen und Begründungen stehen hinter einem Tipp. Fehlt der Wert: ausführlich. */
+  simpleView?: boolean
   /** Feinabstimmung des Wochenplans: Sätze nachlegen, bis alle Gruppen ähnlich nah am Ziel sind. Fehlt der Wert: an. */
   autoTune?: boolean
   /** einmalig erledigt: Beinbeuger von „Oberkörper komplett" nach „Beine + Ziehen" verschoben */

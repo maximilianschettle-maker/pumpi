@@ -1,7 +1,7 @@
 import { aiCall, useAiCall, useAiStatus } from '../../ai/client.ts'
 import { ExplainAnswer } from '../../ai/contract.ts'
 import { explainFacts } from '../../ai/facts.ts'
-import { CalendarRange, Check, ChevronRight, Pin, Plus, RefreshCw, X } from 'lucide-react'
+import { CalendarRange, Check, ChevronDown, ChevronRight, Pin, Plus, RefreshCw, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { logActivity } from '../../db/activity.ts'
@@ -308,7 +308,10 @@ function SlotCard({
   onOpen,
   onPreview,
   onSession,
+  simple,
 }: {
+  /** einfache Ansicht: nur Name, Zeit und Dauer */
+  simple: boolean
   row: WeekSlot
   labels: Map<string, string>
   today: boolean
@@ -346,15 +349,15 @@ function SlotCard({
             <div className="mt-1 flex items-center gap-1.5 font-semibold">
               {assignment.pinned && <Pin size={14} className="shrink-0 text-akzent" aria-label="Selbst gewählt" />}
               {slot.customName ?? option.template.name}
-              {option.trimmed.length > 0 && <span className="font-normal text-gedimmt">(gekürzt)</span>}
+              {!simple && option.trimmed.length > 0 && <span className="font-normal text-gedimmt">(gekürzt)</span>}
               {assignment.adjusted && <span className="font-normal text-akzent">(angepasst)</span>}
-              {!assignment.adjusted && option.template.tuned && option.template.tuned.length > 0 && <span className="font-normal text-gedimmt">(Sätze ergänzt)</span>}
+              {!simple && !assignment.adjusted && option.template.tuned && option.template.tuned.length > 0 && <span className="font-normal text-gedimmt">(Sätze ergänzt)</span>}
             </div>
             <div className="mt-0.5 text-xs text-gedimmt">
               {slot.customName ? `${option.template.name} · ` : ''}
               ca. {option.minutes} Min. · {option.template.exercises.length} Übungen
             </div>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className={simple ? 'hidden' : 'mt-2 flex flex-wrap gap-1.5'}>
               {Object.entries(option.added)
                 .filter(([, sets]) => sets > 0)
                 .sort((a, b) => b[1] - a[1])
@@ -418,6 +421,7 @@ export default function WeekPage() {
   const openTraining = rows.filter((r) => r.status === 'open' && !r.slot.sport)
   const ownChoices = openTraining.filter((r) => r.slot.assignedTemplateId || r.slot.custom).length
   const optimized = (settings?.goalWeeks ?? []).includes(key)
+  const simple = settings?.simpleView === true
   const optimize = () => {
     setConfirmOptimize(false)
     void optimizeWeek(db, key, true, openTraining.map((r) => r.slot.id))
@@ -462,7 +466,20 @@ export default function WeekPage() {
         </p>
       )}
 
-      {!deloadWeek && summary && summary.warnings.length > 0 && (
+      {!deloadWeek && summary && summary.warnings.length > 0 && simple && (
+        <details className="karte border-gelb/40 bg-gelb/10 text-sm">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
+            {summary.warnings.length === 1 ? '1 Hinweis zur Woche' : `${summary.warnings.length} Hinweise zur Woche`}
+            <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
+          </summary>
+          <ul className="space-y-2 px-4 pb-4">
+            {summary.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {!deloadWeek && summary && summary.warnings.length > 0 && !simple && (
         <ul className="karte space-y-2 border-gelb/40 bg-gelb/10 p-4 text-sm">
           {summary.warnings.map((w) => (
             <li key={w}>{w}</li>
@@ -501,6 +518,7 @@ export default function WeekPage() {
               row={r}
               labels={labelById}
               today={dayKey(r.start) === today}
+              simple={simple}
               onOpen={() => setOpenId(r.slot.id)}
               onPreview={() => navigate('/start', { state: previewOf(r) })}
               onSession={() => r.session && navigate(`/training/${r.session.id}`, { state: { back: '/woche' } })}
@@ -508,6 +526,7 @@ export default function WeekPage() {
           ))}
         </ul>
         {openTraining.length > 0 &&
+          (!simple || optimized) &&
           (optimized ? (
             <div className="karte space-y-2 p-4">
               <p className="text-sm">
@@ -545,13 +564,26 @@ export default function WeekPage() {
       </section>
 
       {summary && (
-        <section className="space-y-3">
-          <h2 className="ueberschrift">Volumen am Ende der Woche</h2>
-          <div className="karte p-4">
-            <VolumeBars targets={targets} groups={summary.volume.groups} />
-            <p className="mt-4 text-xs text-gedimmt">Geloggte Sätze dieser Woche plus das, was die offenen Termine bringen.</p>
-          </div>
-        </section>
+        simple ? (
+          <details className="karte">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              Volumen am Ende der Woche
+              <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
+            </summary>
+            <div className="px-4 pb-4">
+              <VolumeBars targets={targets} groups={summary.volume.groups} />
+              <p className="mt-4 text-xs text-gedimmt">Geloggte Sätze dieser Woche plus das, was die offenen Termine bringen.</p>
+            </div>
+          </details>
+        ) : (
+          <section className="space-y-3">
+            <h2 className="ueberschrift">Volumen am Ende der Woche</h2>
+            <div className="karte p-4">
+              <VolumeBars targets={targets} groups={summary.volume.groups} />
+              <p className="mt-4 text-xs text-gedimmt">Geloggte Sätze dieser Woche plus das, was die offenen Termine bringen.</p>
+            </div>
+          </section>
+        )
       )}
 
       <section className="space-y-2">
@@ -561,7 +593,7 @@ export default function WeekPage() {
         </Link>
         <button
           type="button"
-          className="taste w-full"
+          className={simple ? 'hidden' : 'taste w-full'}
           onClick={() =>
             void saveWeekAsDefault(db, weekStart).then(() => {
               setSaved(true)
@@ -571,10 +603,10 @@ export default function WeekPage() {
         >
           {saved ? 'Gespeichert' : 'Diese Termine als Standardwoche speichern'}
         </button>
-        <button type="button" className="taste w-full text-gedimmt" onClick={() => void resetWeek(db, weekStart)}>
+        <button type="button" className={simple ? 'hidden' : 'taste w-full text-gedimmt'} onClick={() => void resetWeek(db, weekStart)}>
           Auf Standardwoche zurücksetzen
         </button>
-        <p className="text-xs text-gedimmt">Neue Wochen starten mit der Standardwoche. Vergangene Tage bleiben beim Zurücksetzen unverändert.</p>
+        <p className={simple ? 'hidden' : 'text-xs text-gedimmt'}>Neue Wochen starten mit der Standardwoche. Vergangene Tage bleiben beim Zurücksetzen unverändert.</p>
       </section>
 
       {openRow && <SlotSheet key={openRow.slot.id} row={openRow} weekStart={weekStart} onClose={() => setOpenId(null)} onPreview={() => navigate('/start', { state: previewOf(openRow) })} />}

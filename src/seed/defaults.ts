@@ -29,6 +29,8 @@ export const SEED_SETTINGS: Settings = {
   upperRecoveryHours: 24,
   deloadMode: 'oneSet',
   durationFactor: 1,
+  // neue Installationen starten ruhig; wer alle Zahlen sehen will, schaltet im Profil um
+  simpleView: true,
 }
 
 /** Die Standardwoche fängt leer an: wann jemand was trainiert, fragt die Einrichtung ab. */

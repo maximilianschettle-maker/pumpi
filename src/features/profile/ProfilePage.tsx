@@ -57,6 +57,32 @@ export default function ProfilePage() {
           </label>
           <BodyFormPicker settings={settings} />
           <div>
+            <span className="mb-1 block text-xs text-gedimmt">Ansicht</span>
+            <div className="flex rounded-2xl bg-hoch p-1" role="group" aria-label="Ansicht">
+              {(
+                [
+                  [true, 'Einfach'],
+                  [false, 'Ausführlich'],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={(settings.simpleView === true) === value}
+                  onClick={() => void db.settings.update('main', { simpleView: value })}
+                  className={`min-h-10 flex-1 rounded-xl text-sm font-semibold ${(settings.simpleView === true) === value ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-gedimmt">
+              {settings.simpleView === true
+                ? 'Start, Woche und Plan zeigen nur, was ansteht. Zahlen zum Volumen und Begründungen stehen in der Vorschau und unter Stats.'
+                : 'Start, Woche und Plan zeigen auch Sätze je Muskelgruppe, Begründungen und Hinweise des Planers.'}
+            </p>
+          </div>
+          <div>
             <span className="mb-1 block text-xs text-gedimmt">Supersätze (zwei Übungen im Wechsel, spart Zeit)</span>
             <div className="flex rounded-2xl bg-hoch p-1" role="group" aria-label="Supersätze">
               {(
