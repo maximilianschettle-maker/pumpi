@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { logActivity } from '../../db/activity.ts'
 import { useExerciseMap, useNow, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
+import { estimateMinutes } from '../../engine/duration.ts'
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
 import { fixedSports } from '../../sports/fixed.ts'
 import ActivityForm from '../../ui/ActivityForm.tsx'
@@ -138,6 +139,11 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
         a.name.localeCompare(b.name, 'de'),
     )
 
+  // frei wählen: alle übrigen Workouts, nicht nur die Vorschläge für diesen Termin
+  const [showAll, setShowAll] = useState(false)
+  const offered = new Set([...choices.map((o) => o.template.id), slot.assignedTemplateId ?? assignment?.option?.template.id])
+  const otherTemplates = backfillChoices.filter((t) => !offered.has(t.id))
+
   return (
     <Sheet title={`${WEEKDAY_SHORT[isoWeekday(row.start)]} ${dateText(row.start)} · ${timeOf(row.start)}`} onClose={onClose}>
       {status === 'open' && assignment && (
@@ -203,6 +209,29 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
               <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
             </button>
           ))}
+          {otherTemplates.length > 0 && (
+            <button type="button" className="taste w-full" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+              {showAll ? 'Weniger anzeigen' : `Alle Workouts anzeigen (${otherTemplates.length})`}
+            </button>
+          )}
+          {showAll &&
+            otherTemplates.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="karte flex w-full items-center gap-3 px-4 py-3 text-left active:opacity-70"
+                onClick={() => void pinSlot(db, slot.id, t.id).then(onClose)}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{t.name}</div>
+                  <div className="text-xs text-gedimmt">
+                    {t.location === 'gym' ? 'Gym' : 'Home'} · ca. {estimateMinutes(t, exercises ?? new Map(), settings?.durationFactor ?? 1)} Min.
+                    {t.location !== slot.location && ' · anderer Ort'}
+                  </div>
+                </div>
+                <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+              </button>
+            ))}
         </section>
       )}
 
