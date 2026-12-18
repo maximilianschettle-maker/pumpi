@@ -6,6 +6,7 @@ import { useExerciseMap, useSettings, useTargets, useTemplates } from '../../db/
 import { db } from '../../db/schema.ts'
 import { GOALS, GOAL_IDS, TARGET_SETS, applyGoal, budget, clampTarget, goalLabel, targetsByRegion, targetsInSet } from '../../engine/goals.ts'
 import type { GoalId, VolumeTarget } from '../../types.ts'
+import ReorderList from '../../ui/ReorderList.tsx'
 import Stepper from '../../ui/Stepper.tsx'
 
 const chipClass = (active: boolean) => `min-h-9 rounded-lg px-3 text-xs font-semibold ${active ? 'bg-akzent text-grund' : 'bg-hoch text-gedimmt'}`
@@ -113,6 +114,17 @@ export default function GoalsPage() {
           </button>
         </div>
       </section>
+
+      <details className="karte p-4">
+        <summary className="cursor-pointer text-sm font-semibold">Reihenfolge der Muskelgruppen</summary>
+        <p className="mb-3 mt-2 text-xs text-gedimmt">
+          Gedrückt halten und ziehen, oder die Pfeile benutzen. In dieser Reihenfolge stehen die Gruppen überall, wo das Volumen gezeigt wird.
+        </p>
+        <ReorderList
+          items={targets.map((t) => ({ id: t.id, label: t.label }))}
+          onReorder={(ids) => void db.targets.bulkPut(targets.map((t) => ({ ...t, order: ids.indexOf(t.id) })))}
+        />
+      </details>
 
       {targetsByRegion(targets).map((region) => (
         <section key={region.id} className="space-y-3">

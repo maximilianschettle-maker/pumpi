@@ -2,6 +2,9 @@ import type { AvailabilityTemplate, Settings, VolumeTarget } from '../types.ts'
 
 export const SEED_VERSION = 1
 
+/** Reihenfolge der Anzeige bei neuen Installationen: Oberkörper vor Beinen, große Gruppen zuerst. Unter Ziele frei änderbar. */
+const TARGET_ORDER = ['brust', 'ruecken', 'schulter_seite', 'schulter_hinten', 'bizeps', 'trizeps', 'quads', 'hamstrings', 'glutes', 'waden', 'core']
+
 /**
  * Ziel-Volumen pro Woche in harten Sätzen, für alle gleich verteilt: große Gruppen 8–10, mittlere 6–8, kleine 4–6.
  * Wer Schwerpunkte will, setzt sie unter Ziele. In der App editierbar.
@@ -18,7 +21,7 @@ export const SEED_TARGETS: VolumeTarget[] = [
   { id: 'trizeps', label: 'Trizeps', muscles: ['trizeps'], targetMin: 6, targetMax: 8, minimum: 4 },
   { id: 'waden', label: 'Waden', muscles: ['waden'], targetMin: 4, targetMax: 6, minimum: 2 },
   { id: 'core', label: 'Core', muscles: ['core'], targetMin: 4, targetMax: 6, minimum: 2 },
-].map((t, order) => ({ ...t, order }) as VolumeTarget)
+].map((t) => ({ ...t, order: TARGET_ORDER.indexOf(t.id) }) as VolumeTarget)
 
 export const SEED_SETTINGS: Settings = {
   id: 'main',
