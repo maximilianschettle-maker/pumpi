@@ -307,12 +307,15 @@ function SlotCard({
   today,
   onOpen,
   onPreview,
+  onSession,
 }: {
   row: WeekSlot
   labels: Map<string, string>
   today: boolean
   onOpen: () => void
   onPreview: () => void
+  /** öffnet das erledigte Training dieses Termins */
+  onSession: () => void
 }) {
   const { slot, status, assignment } = row
   const option = assignment?.option
@@ -367,6 +370,13 @@ function SlotCard({
         {status === 'open' && module && <div className="mt-1 font-semibold">{module.name}</div>}
         {status === 'open' && !module && !option && <div className="mt-1 text-sm text-gedimmt">{assignment?.note ?? 'Frei'}</div>}
       </button>
+      {status === 'done' && row.session && (
+        <div className="border-t border-rand p-3">
+          <button type="button" className="taste w-full" onClick={onSession}>
+            {row.session.activity || row.session.stretch ? 'Einheit ansehen' : 'Training ansehen'}
+          </button>
+        </div>
+      )}
       {status === 'open' && option && (
         <div className="border-t border-rand p-3">
           <button type="button" className={`${today ? 'taste-akzent' : 'taste'} w-full`} onClick={onPreview}>
@@ -484,6 +494,7 @@ export default function WeekPage() {
               today={dayKey(r.start) === today}
               onOpen={() => setOpenId(r.slot.id)}
               onPreview={() => navigate('/start', { state: previewOf(r) })}
+              onSession={() => r.session && navigate(`/training/${r.session.id}`, { state: { back: '/woche' } })}
             />
           ))}
         </ul>

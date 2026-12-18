@@ -85,7 +85,7 @@ export default function SessionSummary({ session }: { session: Session }) {
     <div className="space-y-5">
       <div>
         <Link to={back ?? '/'} className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
-          <ArrowLeft size={18} aria-hidden /> {back ? 'Kalender' : 'Start'}
+          <ArrowLeft size={18} aria-hidden /> {back === '/woche' ? 'Woche' : back ? 'Kalender' : 'Start'}
         </Link>
         <h1 className="text-2xl font-bold">{session.templateName ?? 'Freies Workout'}</h1>
         <p className="mt-1 text-sm text-gedimmt">{date}</p>

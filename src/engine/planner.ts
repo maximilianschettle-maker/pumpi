@@ -266,9 +266,11 @@ export function planSlots(input: PlanInput): Plan {
     const weeksOfPlan = [...new Set(node.steps.map((s) => weekKey(s.slot.start)))]
     for (const key of weeksOfPlan) {
       const weekStart = startOfDay(new Date(`${key}T00:00:00`))
-      const steps = node.steps.filter((s) => s.chosen && !s.adjusted && weekKey(s.slot.start) === key)
-      // was fest steht (angepasste Workouts), zählt wie schon Geloggtes
-      const fixed = node.steps.filter((s) => s.chosen && s.adjusted && weekKey(s.slot.start) === key).flatMap((s) => syntheticLogs(s.slot, s.at, s.chosen!.template))
+      const inWeek = node.steps.filter((s) => s.chosen && weekKey(s.slot.start) === key)
+      // Von Hand angepasste Workouts bleiben; ein für die Zeit gekürztes Workout bekommt nichts dazu (erst streichen, dann nachlegen wäre widersinnig)
+      const steps = inWeek.filter((s) => !s.adjusted && s.chosen!.trimmed.length === 0)
+      // was fest steht, zählt wie schon Geloggtes
+      const fixed = inWeek.filter((s) => !steps.includes(s)).flatMap((s) => syntheticLogs(s.slot, s.at, s.chosen!.template))
       const logged = loggedVolume(input.logs.concat(fixed), exercises, targets, weekStart, addDays(weekStart, 7)).groups
       const tuned = tuneWeek({
         items: steps.map((s) => ({ id: s.slot.id, location: s.chosen!.template.location, maxMinutes: s.slot.maxMinutes, template: s.chosen!.template,

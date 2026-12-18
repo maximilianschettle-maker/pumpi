@@ -113,3 +113,17 @@ describe('Wochenplaner mit Feinabstimmung', () => {
     expect(p.assignments[0].option!.template.tuned).toBeUndefined()
   })
 })
+
+describe('gekürzte Workouts', () => {
+  it('ein für die Zeit gekürztes Workout bekommt keine Sätze dazu', () => {
+    const at = (day: number, hour: number) => new Date(2026, 11, day, hour)
+    const slots: PlanSlot[] = [
+      { id: 'a', start: at(14, 7), location: 'gym', maxMinutes: 24, open: true, pinnedTemplateId: 'ganzkoerper-gym' },
+      { id: 'b', start: at(16, 7), location: 'gym', maxMinutes: 60, open: true },
+    ]
+    const p = planSlots({ now: at(13, 12), slots, exercises: SEED_EXERCISE_BY_ID, templates: SEED_TEMPLATES, targets: TARGETS, settings: SEED_SETTINGS, logs: [], sessions: [] })
+    const trimmed = p.assignments.filter((a) => a.option!.trimmed.length > 0)
+    expect(trimmed.length).toBeGreaterThan(0)
+    for (const a of p.assignments) if (a.option!.trimmed.length > 0) expect(a.option!.template.tuned).toBeUndefined()
+  })
+})
