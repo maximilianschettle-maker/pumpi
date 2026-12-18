@@ -61,6 +61,8 @@ export interface ScoreContext {
    * morgens ins Gym geht, soll trotzdem sein Mittwochs-Workout bekommen.
    */
   slotMatch?: 'exact' | 'weekday'
+  /** Woche auf die Ziele optimieren: Standardplan, Vorlieben, fester Wochentag und Wiederholung zählen nicht, zusammengestellte Workouts sind gleichberechtigt */
+  goalsOnly?: boolean
 }
 
 export interface Gain {
@@ -141,6 +143,9 @@ export function scoreCandidate(candidate: Candidate, state: PlanState, ctx: Scor
   score -= blockedSets * W.blockedSet
   score += staples * W.staple
   score += candidate.trimmed.length * W.trimmed
+  if (ctx.goalsOnly) {
+    return { ...candidate, score, minutes: estimateMinutes(template, state.exercises, state.settings.durationFactor), gains, added, blocked: [...blockedByMuscle.values()] }
+  }
   if (template.isStandard) score += W.standard
   if (template.source === 'generated') score += W.generated
   if (template.preference === 'gern') score += W.gern

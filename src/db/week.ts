@@ -76,6 +76,23 @@ export async function pinSlot(db: PumpiDB, id: string, templateId: string | unde
 }
 
 /**
+ * „Workouts neu vorschlagen": Die Woche wird rein nach den Zielen geplant (`Settings.goalWeeks`, engine/planner.ts).
+ * Beim Einschalten fallen selbst gewählte und angepasste Workouts der mitgegebenen (offenen) Termine weg, damit der Planer frei ist.
+ * Es bleiben nur die Einträge dieser und späterer Wochen gespeichert.
+ */
+export async function optimizeWeek(db: PumpiDB, weekStart: string, on: boolean, openSlotIds: string[] = []): Promise<void> {
+  await db.transaction('rw', db.settings, db.slots, async () => {
+    const settings = await db.settings.get('main')
+    if (!settings) return
+    const weeks = new Set((settings.goalWeeks ?? []).filter((w) => w >= weekStart))
+    if (on) weeks.add(weekStart)
+    else weeks.delete(weekStart)
+    await db.settings.update('main', { goalWeeks: [...weeks].sort() })
+    if (on) for (const id of openSlotIds) await db.slots.update(id, { assignedTemplateId: undefined, custom: undefined })
+  })
+}
+
+/**
  * Merkt sich das Workout eines Termins in angepasster Form: Es gilt nur für diesen Termin und zählt
  * so in die Wochenplanung. Ohne Übungen (oder unverändert) gilt wieder die Vorlage.
  */

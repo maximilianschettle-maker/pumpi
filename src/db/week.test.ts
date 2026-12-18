@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { PumpiDB } from './schema.ts'
 import { ensureSeeded } from './seed.ts'
 import { skipToday, unskipToday } from './sessions.ts'
-import { addSlot, adjustSlot, cancelSlot, deleteSlot, ensureWeek, pinSlot, resetWeek, saveStandardPlan, saveWeekAsDefault, uncancelSlot, updateSlot } from './week.ts'
+import { addSlot, adjustSlot, cancelSlot, deleteSlot, ensureWeek, optimizeWeek, pinSlot, resetWeek, saveStandardPlan, saveWeekAsDefault, uncancelSlot, updateSlot } from './week.ts'
 
 const monday = new Date(2026, 11, 14)
 const key = '2026-12-14'
@@ -128,5 +128,24 @@ describe('Wochen-Termine', () => {
     expect(shape(await db.slots.where('weekStart').equals('2026-12-21').sortBy('start'))).toEqual(full)
     await ensureWeek(db, new Date(2026, 11, 28))
     expect(shape(await db.slots.where('weekStart').equals('2026-12-28').sortBy('start'))).toEqual(full)
+  })
+})
+
+describe('Workouts neu vorschlagen', () => {
+  it('merkt die Woche, gibt selbst gewählte Workouts der offenen Termine frei und lässt sich zurücknehmen', async () => {
+    await ensureWeek(db, monday)
+    const [first, second] = await week()
+    await pinSlot(db, first.id, 'std-3')
+    await pinSlot(db, second.id, 'std-2')
+    await db.settings.update('main', { goalWeeks: ['2026-12-07'] })
+
+    await optimizeWeek(db, key, true, [first.id])
+    // die vergangene Woche fällt aus der Liste, der nicht mitgegebene Termin behält seine Wahl
+    expect((await db.settings.get('main'))!.goalWeeks).toEqual([key])
+    expect((await db.slots.get(first.id))!.assignedTemplateId).toBeUndefined()
+    expect((await db.slots.get(second.id))!.assignedTemplateId).toBe('std-2')
+
+    await optimizeWeek(db, key, false)
+    expect((await db.settings.get('main'))!.goalWeeks).toEqual([])
   })
 })

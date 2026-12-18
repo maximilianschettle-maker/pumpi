@@ -1,7 +1,7 @@
 import { aiCall, useAiCall, useAiStatus } from '../../ai/client.ts'
 import { ExplainAnswer } from '../../ai/contract.ts'
 import { explainFacts } from '../../ai/facts.ts'
-import { CalendarRange, Check, ChevronRight, Pin, Plus, X } from 'lucide-react'
+import { CalendarRange, Check, ChevronRight, Pin, Plus, RefreshCw, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { logActivity } from '../../db/activity.ts'
@@ -13,7 +13,7 @@ import { INTENSITY_LABEL, intensityOf, sportProfile } from '../../engine/sportLo
 import { deloadActive } from '../../engine/block.ts'
 import { db } from '../../db/schema.ts'
 import { backfillSession } from '../../db/sessions.ts'
-import { addSlot, adjustSlot, cancelSlot, deleteSlot, pinSlot, renameSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from '../../db/week.ts'
+import { addSlot, adjustSlot, cancelSlot, deleteSlot, optimizeWeek, pinSlot, renameSlot, resetWeek, saveWeekAsDefault, uncancelSlot, updateSlot } from '../../db/week.ts'
 import { addDays, dayKey, isoWeekday, slotDate, timeOf } from '../../engine/time.ts'
 import type { Location, ProfileEntry, SportId } from '../../types.ts'
 import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL, WEEKDAY_SHORT, formatSets } from '../../ui/labels.ts'
@@ -399,6 +399,7 @@ export default function WeekPage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState<FormState | null>(null)
   const [saved, setSaved] = useState(false)
+  const [confirmOptimize, setConfirmOptimize] = useState(false)
   const ai = useAiStatus()
   const explain = useAiCall<{ week: string; text: string }>()
 
@@ -413,6 +414,14 @@ export default function WeekPage() {
   const openRow = rows.find((r) => r.slot.id === openId)
   const today = dayKey(now)
   const labelById = new Map(targets.map((t) => [t.id, t.label]))
+  // „Workouts neu vorschlagen": offene Trainingstermine der Woche rein nach den Zielen planen
+  const openTraining = rows.filter((r) => r.status === 'open' && !r.slot.sport)
+  const ownChoices = openTraining.filter((r) => r.slot.assignedTemplateId || r.slot.custom).length
+  const optimized = (settings?.goalWeeks ?? []).includes(key)
+  const optimize = () => {
+    setConfirmOptimize(false)
+    void optimizeWeek(db, key, true, openTraining.map((r) => r.slot.id))
+  }
 
   return (
     <div className="space-y-6">
@@ -498,6 +507,38 @@ export default function WeekPage() {
             />
           ))}
         </ul>
+        {openTraining.length > 0 &&
+          (optimized ? (
+            <div className="karte space-y-2 p-4">
+              <p className="text-sm">
+                {summary?.optimized === false
+                  ? 'Neu vorgeschlagen: Der bisherige Plan trifft deine Ziele mit diesen Terminen schon am gleichmäßigsten, deshalb bleibt er. Mehr geht nur mit einem weiteren Termin oder mehr Zeit.'
+                  : 'Neu vorgeschlagen: Die offenen Termine haben jetzt die Workouts, die deine Ziele am gleichmäßigsten treffen, auch frisch zusammengestellte.'}
+              </p>
+              <button type="button" className="taste w-full text-gedimmt" onClick={() => void optimizeWeek(db, key, false)}>
+                Wieder wie gewohnt planen
+              </button>
+            </div>
+          ) : confirmOptimize ? (
+            <div className="karte space-y-3 p-4">
+              <p className="text-sm">
+                {ownChoices === 1 ? 'Ein Termin hat' : `${ownChoices} Termine haben`} ein selbst gewähltes oder angepasstes Workout. Beim neuen Vorschlag
+                {ownChoices === 1 ? ' geht das' : ' gehen diese'} verloren.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className="taste-akzent" onClick={optimize}>
+                  Neu vorschlagen
+                </button>
+                <button type="button" className="taste" onClick={() => setConfirmOptimize(false)}>
+                  Abbrechen
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="taste w-full" onClick={() => (ownChoices > 0 ? setConfirmOptimize(true) : optimize())}>
+              <RefreshCw size={16} aria-hidden /> Workouts neu vorschlagen
+            </button>
+          ))}
         <button type="button" className="taste w-full" onClick={() => setAdding({ sport: '', weekday: 6, time: '10:00', location: 'gym', minutes: 40 })}>
           <Plus size={18} aria-hidden /> Termin hinzufügen
         </button>

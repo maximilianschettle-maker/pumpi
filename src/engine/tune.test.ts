@@ -5,7 +5,7 @@ import { SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { SEED_TEMPLATES, STANDARD_TEMPLATES } from '../seed/templates.seed.ts'
 import type { Location, VolumeTarget } from '../types.ts'
 import { estimateMinutes } from './duration.ts'
-import { planSlots, type PlanSlot } from './planner.ts'
+import { planSlots, unevenness, type PlanSlot } from './planner.ts'
 import { MAX_SETS, tuneWeek, type TuneItem } from './tune.ts'
 import { templateVolume } from './volume.ts'
 
@@ -125,5 +125,47 @@ describe('gekürzte Workouts', () => {
     const trimmed = p.assignments.filter((a) => a.option!.trimmed.length > 0)
     expect(trimmed.length).toBeGreaterThan(0)
     for (const a of p.assignments) if (a.option!.trimmed.length > 0) expect(a.option!.template.tuned).toBeUndefined()
+  })
+})
+
+describe('Workouts neu vorschlagen (Woche auf die Ziele optimiert)', () => {
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour)
+  const slot = (day: number, hour: number, location: Location, maxMinutes: number): PlanSlot => ({ id: `${day}-${hour}`, start: at(day, hour), location, maxMinutes, open: true })
+  // Montag Ganzkörper und Mittwoch Pull sind gemacht, offen sind nur noch Do zu Hause und Fr im Gym
+  const done: [string, Date][] = [['ganzkoerper-gym', at(14, 7)], ['fav-pull', at(16, 7)]]
+  const logs = done.flatMap(([id, start], n) =>
+    tpl(id).exercises.flatMap((te, i) =>
+      Array.from({ length: te.sets }, (_, set) => ({ id: `${n}:${te.exerciseId}:${set}`, sessionId: `s${n}`, exerciseId: te.exerciseId, setNumber: set + 1, weightKg: 50, reps: te.repMin, loggedAt: new Date(start.getTime() + (i * 5 + set + 1) * 60_000).toISOString() })),
+    ),
+  )
+  const sessions = done.map(([templateId, start]) => ({ startedAt: start.toISOString(), templateId }))
+  const slots = [slot(14, 7, 'gym', 40), slot(16, 7, 'gym', 40), slot(17, 19, 'home', 20), slot(18, 7, 'gym', 40)].map((s) => ({ ...s, open: s.start >= at(17, 6) }))
+  const plan = (goalWeeks: string[]) => planSlots({ now: at(17, 6), slots, exercises: SEED_EXERCISE_BY_ID, templates: SEED_TEMPLATES, targets: TARGETS, settings: { ...SEED_SETTINGS, goalWeeks }, logs, sessions })
+  const missing = (p: ReturnType<typeof plan>) => TARGETS.reduce((sum, t) => sum + Math.max(0, t.targetMin - p.weeks[0].volume.groups[t.id]), 0)
+
+  it('deckt mit den verbleibenden Terminen deutlich mehr vom Fehlenden und hält die Zeit ein', () => {
+    const normal = plan([])
+    const optimized = plan(['2026-12-14'])
+    expect(missing(optimized)).toBeLessThan(missing(normal) - 4)
+    expect(optimized.assignments.every((a) => a.option!.minutes <= a.slot.maxMinutes)).toBe(true)
+    expect(optimized.assignments.some((a) => a.option!.template.source === 'generated')).toBe(true)
+  })
+
+  it('übernimmt den neuen Plan nur, wenn er die Ziele gleichmäßiger trifft', () => {
+    const normal = plan([])
+    const optimized = plan(['2026-12-14'])
+    expect(optimized.weeks[0].optimized).toBe(true)
+    expect(unevenness(optimized.weeks[0].volume, TARGETS)).toBeLessThan(unevenness(normal.weeks[0].volume, TARGETS))
+    // frische Woche mit dem Standardplan: alle Ziele werden schon getroffen, der gewohnte Plan bleibt
+    const fresh = [slot(14, 7, 'gym', 40), slot(15, 19, 'home', 20), slot(16, 7, 'gym', 40), slot(17, 19, 'home', 20), slot(18, 7, 'gym', 40)]
+    const run = (goalWeeks: string[]) => planSlots({ now: at(13, 12), slots: fresh, exercises: SEED_EXERCISE_BY_ID, templates: SEED_TEMPLATES, targets: TARGETS, settings: { ...SEED_SETTINGS, goalWeeks }, logs: [], sessions: [] })
+    const kept = run(['2026-12-14'])
+    expect(kept.weeks[0].optimized).toBe(false)
+    expect(kept.assignments.map((a) => a.option!.template.id)).toEqual(run([]).assignments.map((a) => a.option!.template.id))
+    expect(run([]).weeks[0].optimized).toBeUndefined()
+  })
+
+  it('gilt nur für die gewählte Woche', () => {
+    expect(plan(['2026-12-21']).assignments.map((a) => a.option!.template.id)).toEqual(plan([]).assignments.map((a) => a.option!.template.id))
   })
 })

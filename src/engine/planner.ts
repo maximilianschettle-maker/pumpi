@@ -76,6 +76,11 @@ export interface Assignment {
 export interface WeekSummary {
   /** Montag der Woche, 'YYYY-MM-DD' */
   weekStart: string
+  /**
+   * Nur in Wochen mit „Workouts neu vorschlagen": true, wenn der rein auf die Ziele optimierte Plan die Ziele gleichmäßiger
+   * trifft und deshalb gilt; false, wenn der gewohnte Plan schon mindestens so gut ist und bleibt.
+   */
+  optimized?: boolean
   /** Sätze der Woche: geloggte plus geplante */
   volume: VolumeCount
   warnings: string[]
@@ -132,6 +137,37 @@ function syntheticLogs(slot: PlanSlot, at: Date, template: WorkoutTemplate): Set
  * offen, damit ein früher Termin nicht verbaut, was die Woche als Ganzes braucht.
  */
 export function planSlots(input: PlanInput): Plan {
+  const normal = planOnce(input, new Set())
+  const wanted = (input.settings.goalWeeks ?? []).filter((key) => input.slots.some((s) => s.open && weekKey(s.start) === key))
+  if (wanted.length === 0) return normal
+  // „Workouts neu vorschlagen": rein nach den Zielen planen, aber nur übernehmen, wenn das die Ziele wirklich gleichmäßiger trifft
+  const goals = planOnce(input, new Set(wanted))
+  const measure = (plan: Plan) => plan.weeks.filter((w) => wanted.includes(w.weekStart)).reduce((sum, w) => sum + unevenness(w.volume, input.targets), 0)
+  // dazu darf die schwächste Gruppe nicht schwächer werden: sonst wäre die Summe besser, aber eine Gruppe stünde weiter weg als vorher
+  const weakest = (plan: Plan) =>
+    Math.min(...plan.weeks.filter((w) => wanted.includes(w.weekStart)).flatMap((w) => input.targets.filter((t) => t.targetMin > 0).map((t) => Math.min(1, (w.volume.groups[t.id] ?? 0) / t.targetMin))))
+  const better = measure(goals) < measure(normal) - 1e-6 && weakest(goals) >= weakest(normal) - 1e-6
+  const plan = better ? goals : normal
+  for (const w of plan.weeks) if (wanted.includes(w.weekStart)) w.optimized = better
+  return plan
+}
+
+/**
+ * Wie ungleichmäßig eine Woche ihre Ziele trifft: Summe der quadrierten Anteile, die je Gruppe zum Ziel fehlen oder über der
+ * Obergrenze liegen. Quadriert, damit eine Gruppe bei 40 % schwerer wiegt als drei Gruppen bei 80 %. 0 = alles im Ziel.
+ */
+export function unevenness(volume: VolumeCount, targets: VolumeTarget[]): number {
+  let sum = 0
+  for (const t of targets) {
+    const sets = volume.groups[t.id] ?? 0
+    const under = Math.max(0, t.targetMin - sets) / Math.max(1, t.targetMin)
+    const over = Math.max(0, sets - t.targetMax) / Math.max(1, t.targetMax)
+    sum += under * under + over * over
+  }
+  return sum
+}
+
+function planOnce(input: PlanInput, goalWeeks: Set<string>): Plan {
   const { now, exercises, templates, targets, settings } = input
   const open = input.slots.filter((s) => s.open).sort((a, b) => a.start.getTime() - b.start.getTime())
   const gymWeeks = new Set(input.slots.filter((s) => s.location === 'gym').map((s) => weekKey(s.start)))
@@ -156,6 +192,7 @@ export function planSlots(input: PlanInput): Plan {
       legsHomeAllowed: !gymWeeks.has(week) && !legsPlanned && legsHomeAllowed(state),
       lastTemplateIds: node.lastTemplateIds,
       slotMatch: 'weekday' as const,
+      goalsOnly: goalWeeks.has(week),
     }
     const ranked = rankCandidates(state, templates, ctx)
 
@@ -165,7 +202,7 @@ export function planSlots(input: PlanInput): Plan {
       return [{ ...base, chosen, ranked, pinned: !!slot.pinnedTemplateId, adjusted: true, note }]
     }
 
-    const forcedTemplate = slot.pinnedTemplateId ? undefined : forced.get(slot.id)
+    const forcedTemplate = slot.pinnedTemplateId || ctx.goalsOnly ? undefined : forced.get(slot.id)
     if (forcedTemplate) {
       return [{ ...base, chosen: scoreCandidate({ template: forcedTemplate, trimmed: [] }, state, ctx), ranked }]
     }
@@ -183,7 +220,7 @@ export function planSlots(input: PlanInput): Plan {
     const isGenerated = (r: Scored) => r.template.source === 'generated'
     const fromTemplates = ranked.filter((r) => !isGenerated(r))
     const useful = fromTemplates.filter((r) => r.gains.length > 0)
-    let choices = useful.slice(0, BRANCH)
+    let choices = (ctx.goalsOnly ? ranked.filter((r) => r.gains.length > 0) : useful).slice(0, BRANCH)
     if (choices.length === 0) {
       const generated = ranked.find((r) => isGenerated(r) && r.gains.length > 0)
       choices = generated ? [generated] : fromTemplates.slice(0, 1)

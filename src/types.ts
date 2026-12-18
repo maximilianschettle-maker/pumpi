@@ -307,6 +307,8 @@ export interface Settings {
   homeGear?: string[]
   /** Supersätze in mitgelieferten Workouts: immer, höchstens einer je Workout, oder nie. Fehlt: 'ja'. */
   supersets?: 'ja' | 'manchmal' | 'nein'
+  /** Wochen (Montag, 'YYYY-MM-DD'), die rein auf die Ziele optimiert geplant werden („Workouts neu vorschlagen") */
+  goalWeeks?: string[]
   /** Feinabstimmung des Wochenplans: Sätze nachlegen, bis alle Gruppen ähnlich nah am Ziel sind. Fehlt der Wert: an. */
   autoTune?: boolean
   /** einmalig erledigt: Beinbeuger von „Oberkörper komplett" nach „Beine + Ziehen" verschoben */
