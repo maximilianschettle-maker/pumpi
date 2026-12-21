@@ -483,6 +483,7 @@ Rückmeldung: Den Plan zu entwerfen war zu umständlich, die Vorschläge der App
 
 - Steht heute eine andere Sportart im Plan (Tanzen, Pole Dance, Stretching), zeigt die Startseite sie oben unter „Heute im Plan" mit der großen Taste „Starten".
 - **Starten** lässt bei Tanzen und Pole Dance die Zeit mitlaufen (nur die Startzeit wird auf dem Gerät gemerkt, übersteht Schließen der App am selben Tag). **Beenden und eintragen** öffnet das Formular mit der gemessenen Dauer; es fehlt nur noch die Intensität. „Ohne Timer eintragen" trägt mit der geplanten Dauer nach. Bei Stretching führt „Starten" zu den Routinen.
+- **Dauer beim Stretching (21.12.2026):** Vor dem Start einer Routine lässt sich die Dauer in Minuten einstellen (1–90). Die Haltezeiten aller Positionen werden im gleichen Verhältnis angepasst, auf 5 Sek. gerundet, mindestens 10 Sek. je Position. Die Wahl wird je Routine auf dem Gerät gemerkt.
 - Steht heute kein Training im Plan, schlägt die Startseite von sich aus kein Workout vor: nur die Sportart, danach „… ist für heute eingetragen", an freien Tagen „Heute steht nichts in deinem Plan". Ein Workout gibt es auf Wunsch über eine Taste. An freien Tagen gilt das nur mit selbst gespeichertem Plan.
 - Stehen Training und andere Sportart am selben Tag an, erscheinen beide.
 

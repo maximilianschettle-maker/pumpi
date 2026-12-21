@@ -5,18 +5,33 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useExerciseMap } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { logStretch } from '../../db/stretch.ts'
-import { SWITCH_SECONDS, expandRoutine, matchingRoutine, routineSeconds, type StretchStep } from '../../engine/stretch.ts'
+import { SWITCH_SECONDS, expandRoutine, matchingRoutine, routineSeconds, scaleSteps, type StretchStep } from '../../engine/stretch.ts'
 import { AFTER_WORKOUT_SECONDS, STRETCH_POSITIONS, STRETCH_POSITION_BY_ID, STRETCH_ROUTINES } from '../../sports/stretching.ts'
 import type { MuscleId } from '../../types.ts'
 import { cancelBeep, scheduleBeep } from '../../ui/beep.ts'
+import Stepper from '../../ui/Stepper.tsx'
 import { useWakeLock } from '../../ui/useWakeLock.ts'
 
 const AFTER = 'nach-'
+const MAX_MINUTES = 90
+const MINUTES_KEY = 'pumpi.dehnen.minuten.'
+
+/** Zuletzt gewählte Dauer je Routine; die Runde nach dem Training teilt sich einen Eintrag. */
+function storedMinutes(key: string): number | null {
+  try {
+    const v = Number(localStorage.getItem(MINUTES_KEY + key))
+    return Number.isFinite(v) && v >= 1 && v <= MAX_MINUTES ? v : null
+  } catch {
+    return null
+  }
+}
 
 interface Loaded {
   name: string
   steps: StretchStep[]
   back: string
+  /** unter diesem Namen wird die gewählte Dauer gemerkt */
+  key: string
 }
 
 /** Lädt die Routine: eine feste, oder eine zum Training passende (`nach-<Trainings-ID>`). */
@@ -26,7 +41,7 @@ function useRoutine(id: string): Loaded | null | undefined {
   return useMemo(() => {
     if (!id.startsWith(AFTER)) {
       const routine = STRETCH_ROUTINES.find((r) => r.id === id)
-      return routine ? { name: routine.name, steps: expandRoutine(routine.positions, STRETCH_POSITION_BY_ID), back: '/dehnen' } : null
+      return routine ? { name: routine.name, steps: expandRoutine(routine.positions, STRETCH_POSITION_BY_ID), back: '/dehnen', key: id } : null
     }
     if (!exercises || !logs) return undefined
     // trainierte Hauptmuskeln, die mit den meisten Sätzen zuerst
@@ -34,7 +49,7 @@ function useRoutine(id: string): Loaded | null | undefined {
     for (const l of logs) for (const m of exercises.get(l.exerciseId)?.primaryMuscles ?? []) sets.set(m, (sets.get(m) ?? 0) + 1)
     const muscles = [...sets.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m)
     const steps = expandRoutine(matchingRoutine(muscles, STRETCH_POSITIONS, AFTER_WORKOUT_SECONDS), STRETCH_POSITION_BY_ID)
-    return steps.length ? { name: 'Dehnen nach dem Training', steps, back: `/training/${id.slice(AFTER.length)}` } : null
+    return steps.length ? { name: 'Dehnen nach dem Training', steps, back: `/training/${id.slice(AFTER.length)}`, key: 'nach' } : null
   }, [id, exercises, logs])
 }
 
@@ -49,7 +64,9 @@ interface Run {
 
 function Player({ routine }: { routine: Loaded }) {
   const navigate = useNavigate()
-  const { steps } = routine
+  const standard = Math.ceil(routineSeconds(routine.steps) / 60)
+  const [minutes, setMinutes] = useState(() => storedMinutes(routine.key) ?? standard)
+  const steps = useMemo(() => (minutes === standard ? routine.steps : scaleSteps(routine.steps, minutes * 60)), [routine.steps, minutes, standard])
   const [run, setRun] = useState<Run | null>(null)
   // Zeitpunkt, an dem die laufende Phase endet: die Anzeige rechnet daraus, nicht aus gezählten Ticks
   const endsAt = useRef(0)
@@ -128,7 +145,19 @@ function Player({ routine }: { routine: Loaded }) {
     }
   }
 
+  function chooseMinutes(value: number) {
+    const m = Math.min(MAX_MINUTES, Math.max(1, Math.round(value)))
+    setMinutes(m)
+    try {
+      if (m === standard) localStorage.removeItem(MINUTES_KEY + routine.key)
+      else localStorage.setItem(MINUTES_KEY + routine.key, String(m))
+    } catch {
+      // ohne Speicher gilt die Wahl nur für diese Runde
+    }
+  }
+
   if (!run) {
+    const actual = Math.ceil(routineSeconds(steps) / 60)
     return (
       <div className="space-y-5">
         <div>
@@ -137,7 +166,23 @@ function Player({ routine }: { routine: Loaded }) {
           </Link>
           <h1 className="text-2xl font-bold">{routine.name}</h1>
           <p className="mt-1 text-sm text-gedimmt">
-            ca. {Math.ceil(routineSeconds(steps) / 60)} Min. · {SWITCH_SECONDS} Sek. zum Umsetzen vor jeder Position · ein Ton zeigt den Wechsel an
+            {SWITCH_SECONDS} Sek. zum Umsetzen vor jeder Position · ein Ton zeigt den Wechsel an
+          </p>
+        </div>
+        <div className="karte space-y-2 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-medium">Dauer in Minuten</span>
+            <div className="flex w-40">
+              <Stepper value={minutes} step={1} label="Dauer in Minuten" onChange={chooseMinutes} />
+            </div>
+          </div>
+          <p className="text-xs text-gedimmt">
+            {actual !== minutes ? `Kürzer als ${actual} Min. geht nicht: jede Position wird mindestens 10 Sek. gehalten. ` : 'Die Haltezeiten passen sich an. '}
+            {minutes !== standard && (
+              <button type="button" className="underline" onClick={() => chooseMinutes(standard)}>
+                Zurück auf {standard} Min.
+              </button>
+            )}
           </p>
         </div>
         <ul className="karte divide-y divide-rand">

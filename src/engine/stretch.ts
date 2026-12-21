@@ -59,6 +59,20 @@ export function routineSeconds(steps: StretchStep[]): number {
   return steps.reduce((sum, s) => sum + s.seconds + SWITCH_SECONDS, 0)
 }
 
+/** Kürzeste Haltezeit, auf die eine Position beim Anpassen der Dauer schrumpfen darf. */
+export const MIN_HOLD_SECONDS = 10
+
+/**
+ * Passt die Haltezeiten an eine gewünschte Gesamtdauer an (samt Umsetzen). Die Verhältnisse zwischen
+ * den Positionen bleiben, gerundet wird auf 5 Sekunden; linke und rechte Seite bleiben gleich lang.
+ */
+export function scaleSteps(steps: StretchStep[], targetSeconds: number): StretchStep[] {
+  const hold = steps.reduce((sum, s) => sum + s.seconds, 0)
+  if (hold <= 0) return steps
+  const factor = Math.max(0, targetSeconds - steps.length * SWITCH_SECONDS) / hold
+  return steps.map((s) => ({ ...s, seconds: Math.max(MIN_HOLD_SECONDS, Math.round((s.seconds * factor) / 5) * 5) }))
+}
+
 function positionSeconds(p: StretchPosition): number {
   return (p.sides ? 2 : 1) * (p.seconds + SWITCH_SECONDS)
 }

@@ -5,7 +5,7 @@ import { ensureSeeded } from '../db/seed.ts'
 import { logStretch } from '../db/stretch.ts'
 import { countsForBlock } from '../engine/block.ts'
 import { slotStatus } from '../engine/planner.ts'
-import { SWITCH_SECONDS, expandRoutine, matchingRoutine, minutesText, routineSeconds, stretchSummary } from '../engine/stretch.ts'
+import { SWITCH_SECONDS, expandRoutine, matchingRoutine, minutesText, routineSeconds, scaleSteps, stretchSummary } from '../engine/stretch.ts'
 import { MUSCLE_IDS } from '../types.ts'
 import { AFTER_WORKOUT_SECONDS, STRETCH_POSITIONS, STRETCH_POSITION_BY_ID, STRETCH_ROUTINES } from './stretching.ts'
 
@@ -94,5 +94,18 @@ describe('Stretching', () => {
     // nichts gehalten: nichts gespeichert
     expect(await logStretch(db, { name: 'x', start, end: start, held: [{ positionId: 'taube', seconds: 0 }] })).toBeUndefined()
     expect(await db.sessions.count()).toBe(1)
+  })
+})
+
+describe('scaleSteps', () => {
+  const steps = expandRoutine(['hueftbeuger', 'schmetterling'], STRETCH_POSITION_BY_ID)
+  it('trifft die gewünschte Dauer und hält beide Seiten gleich lang', () => {
+    const scaled = scaleSteps(steps, 10 * 60)
+    expect(Math.abs(routineSeconds(scaled) - 600)).toBeLessThanOrEqual(15)
+    expect(scaled[0].seconds).toBe(scaled[1].seconds)
+    expect(scaled.every((s) => s.seconds % 5 === 0)).toBe(true)
+  })
+  it('geht nicht unter 10 Sekunden je Position', () => {
+    expect(scaleSteps(steps, 20).every((s) => s.seconds === 10)).toBe(true)
   })
 })
