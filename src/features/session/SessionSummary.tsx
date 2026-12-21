@@ -13,7 +13,7 @@ import { reviewHeadline, reviewSession, tonnage, type Trend } from '../../engine
 import { formatDayTime, windowStart } from '../../engine/time.ts'
 import { loggedVolume } from '../../engine/volume.ts'
 import { sessionMinutes } from '../../engine/sessionStats.ts'
-import { heldSeconds, minutesText } from '../../engine/stretch.ts'
+import { heldSeconds, minutesText, positionLabel } from '../../engine/stretch.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Session, SetLog } from '../../types.ts'
 import { LOCATION_LABEL, setsLabel } from '../../ui/labels.ts'
@@ -160,7 +160,7 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
         <ul className="karte divide-y divide-rand">
           {session.stretch.map((h) => (
             <li key={h.positionId} className="flex justify-between gap-3 px-4 py-3">
-              <span className="font-medium">{STRETCH_POSITION_BY_ID.get(h.positionId)?.name ?? h.positionId}</span>
+              <span className="font-medium">{positionLabel(h.positionId, STRETCH_POSITION_BY_ID)}</span>
               <span className="shrink-0 text-sm tabular-nums text-gedimmt">{h.seconds} Sek.</span>
             </li>
           ))}

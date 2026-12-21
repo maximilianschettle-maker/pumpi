@@ -38,6 +38,27 @@ export interface StretchStep {
   seconds: number
 }
 
+/** Freies Dehnen ohne feste Position: `frei` oder `frei:<Region>`. */
+export const FREE_ID = 'frei'
+export function freePositionId(region?: StretchRegion): string {
+  return region ? `${FREE_ID}:${region}` : FREE_ID
+}
+function freeRegion(positionId: string): StretchRegion | undefined {
+  const r = positionId.startsWith(`${FREE_ID}:`) ? positionId.slice(FREE_ID.length + 1) : ''
+  return (STRETCH_REGIONS as readonly string[]).includes(r) ? (r as StretchRegion) : undefined
+}
+export function isFreePosition(positionId: string): boolean {
+  return positionId === FREE_ID || positionId.startsWith(`${FREE_ID}:`)
+}
+/** Anzeigename einer gespeicherten Position, auch für freies Dehnen. */
+export function positionLabel(positionId: string, byId: Map<string, StretchPosition>): string {
+  if (isFreePosition(positionId)) {
+    const region = freeRegion(positionId)
+    return region ? `Frei: ${REGION_LABEL[region]}` : 'Freies Dehnen'
+  }
+  return byId.get(positionId)?.name ?? positionId
+}
+
 /** Zeit zum Umsetzen zwischen zwei Positionen oder Seiten. */
 export const SWITCH_SECONDS = 5
 
@@ -126,7 +147,7 @@ export function stretchSummary(
     count++
     for (const h of s.stretch) {
       seconds += h.seconds
-      const region = byId.get(h.positionId)?.region
+      const region = byId.get(h.positionId)?.region ?? freeRegion(h.positionId)
       if (region) byRegion[region] += h.seconds
     }
   }

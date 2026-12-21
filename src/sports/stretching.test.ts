@@ -2,10 +2,10 @@ import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
 import { PumpiDB } from '../db/schema.ts'
 import { ensureSeeded } from '../db/seed.ts'
-import { logStretch } from '../db/stretch.ts'
+import { deleteStretchRoutine, logStretch, saveStretchRoutine } from '../db/stretch.ts'
 import { countsForBlock } from '../engine/block.ts'
 import { slotStatus } from '../engine/planner.ts'
-import { SWITCH_SECONDS, expandRoutine, matchingRoutine, minutesText, routineSeconds, scaleSteps, stretchSummary } from '../engine/stretch.ts'
+import { SWITCH_SECONDS, expandRoutine, matchingRoutine, minutesText, freePositionId, positionLabel, routineSeconds, scaleSteps, stretchSummary } from '../engine/stretch.ts'
 import { MUSCLE_IDS } from '../types.ts'
 import { AFTER_WORKOUT_SECONDS, STRETCH_POSITIONS, STRETCH_POSITION_BY_ID, STRETCH_ROUTINES } from './stretching.ts'
 
@@ -107,5 +107,29 @@ describe('scaleSteps', () => {
   })
   it('geht nicht unter 10 Sekunden je Position', () => {
     expect(scaleSteps(steps, 20).every((s) => s.seconds === 10)).toBe(true)
+  })
+})
+
+describe('Freies Dehnen und eigene Routinen', () => {
+  it('zählt freie Zeit fürs Ziel und für die gewählte Region', () => {
+    const at = new Date('2026-12-21T10:00:00Z')
+    const sessions = [
+      { startedAt: at.toISOString(), status: 'completed' as const, stretch: [{ positionId: freePositionId('huefte'), seconds: 300 }, { positionId: freePositionId(), seconds: 120 }] },
+    ]
+    const sum = stretchSummary(sessions, STRETCH_POSITION_BY_ID, new Date('2026-12-20T00:00:00Z'), new Date('2026-12-22T00:00:00Z'))
+    expect(sum.seconds).toBe(420)
+    expect(sum.byRegion.huefte).toBe(300)
+    expect(positionLabel(freePositionId('huefte'), STRETCH_POSITION_BY_ID)).toBe('Frei: Hüfte')
+    expect(positionLabel('frei', STRETCH_POSITION_BY_ID)).toBe('Freies Dehnen')
+  })
+  it('speichert, ändert und löscht eine eigene Routine', async () => {
+    const db = new PumpiDB('stretch-eigen')
+    await ensureSeeded(db)
+    const r = await saveStretchRoutine(db, { name: ' Abends ', positions: ['taube', 'kobra'] })
+    expect(r.id.startsWith('eigen-')).toBe(true)
+    await saveStretchRoutine(db, { id: r.id, name: 'Abends lang', positions: ['taube'] })
+    expect((await db.settings.get('main'))?.stretchRoutines).toEqual([{ id: r.id, name: 'Abends lang', summary: 'Selbst zusammengestellt.', positions: ['taube'] }])
+    await deleteStretchRoutine(db, r.id)
+    expect((await db.settings.get('main'))?.stretchRoutines).toEqual([])
   })
 })

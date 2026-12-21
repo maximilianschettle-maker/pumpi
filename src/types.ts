@@ -300,6 +300,8 @@ export interface Settings {
   bodyForm?: 'm' | 'w'
   /** der Standardplan wurde selbst zusammengestellt: die Sportarten-Automatik (Calisthenics-Tausch) greift dann nicht mehr */
   standardCustom?: boolean
+  /** selbst zusammengestellte Dehn-Routinen (IDs beginnen mit `eigen-`) */
+  stretchRoutines?: { id: string; name: string; summary: string; positions: string[] }[]
   /** gewählte Sportarten; fehlt: nur Kraftsport */
   profile?: ProfileEntry[]
   profileReviewed?: boolean

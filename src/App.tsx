@@ -23,6 +23,8 @@ import ProfilePage from './features/profile/ProfilePage.tsx'
 import PreviewPage from './features/session/PreviewPage.tsx'
 import SessionPage from './features/session/SessionPage.tsx'
 import DataPage from './features/settings/DataPage.tsx'
+import CustomRoutinePage from './features/stretch/CustomRoutinePage.tsx'
+import FreeStretchPage from './features/stretch/FreeStretchPage.tsx'
 import StretchPage from './features/stretch/StretchPage.tsx'
 import StretchPlayerPage from './features/stretch/StretchPlayerPage.tsx'
 import StatsPage from './features/stats/StatsPage.tsx'
@@ -141,6 +143,9 @@ export default function App() {
           <Route path="/profil" element={<ProfilePage />} />
           <Route path="/einrichtung" element={<SetupPage />} />
           <Route path="/dehnen" element={<StretchPage />} />
+          <Route path="/dehnen/frei" element={<FreeStretchPage />} />
+          <Route path="/dehnen/eigene" element={<CustomRoutinePage />} />
+          <Route path="/dehnen/eigene/:id" element={<CustomRoutinePage />} />
           <Route path="/dehnen/:id" element={<StretchPlayerPage />} />
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/ziele" element={<GoalsPage />} />

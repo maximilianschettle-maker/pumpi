@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sessionMinutes } from '../../engine/sessionStats.ts'
 import { INTENSITY_LABEL, intensityOf, sportProfile } from '../../engine/sportLoad.ts'
-import { heldSeconds, minutesText } from '../../engine/stretch.ts'
+import { heldSeconds, isFreePosition, minutesText } from '../../engine/stretch.ts'
 import { addDays, dayKey, timeOf } from '../../engine/time.ts'
 import { MODULE_BY_ID } from '../../sports/index.ts'
 import type { Session, Settings } from '../../types.ts'
@@ -19,7 +19,7 @@ function sessionName(s: Session): string {
 }
 
 function sessionDetail(s: Session, settings: Settings, sets: number): string {
-  if (s.stretch) return `${minutesText(heldSeconds(s.stretch))} Min. · ${s.stretch.length === 1 ? '1 Position' : `${s.stretch.length} Positionen`}`
+  if (s.stretch) return `${minutesText(heldSeconds(s.stretch))} Min. · ${s.stretch.every((h) => isFreePosition(h.positionId)) ? 'frei' : s.stretch.length === 1 ? '1 Position' : `${s.stretch.length} Positionen`}`
   if (s.activity) {
     const profile = sportProfile(s.sport, settings)
     return `${s.activity.minutes} Min. · ${profile ? `Intensität ${INTENSITY_LABEL[intensityOf(s.activity, profile)]}` : 'Einheit'}`

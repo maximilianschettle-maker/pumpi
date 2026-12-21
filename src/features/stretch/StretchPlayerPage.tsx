@@ -2,9 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Pause, Play, SkipForward } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useExerciseMap } from '../../db/hooks.ts'
+import { useExerciseMap, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
-import { logStretch } from '../../db/stretch.ts'
+import { CUSTOM_PREFIX, logStretch } from '../../db/stretch.ts'
 import { SWITCH_SECONDS, expandRoutine, matchingRoutine, routineSeconds, scaleSteps, type StretchStep } from '../../engine/stretch.ts'
 import { AFTER_WORKOUT_SECONDS, STRETCH_POSITIONS, STRETCH_POSITION_BY_ID, STRETCH_ROUTINES } from '../../sports/stretching.ts'
 import type { MuscleId } from '../../types.ts'
@@ -37,8 +37,15 @@ interface Loaded {
 /** Lädt die Routine: eine feste, oder eine zum Training passende (`nach-<Trainings-ID>`). */
 function useRoutine(id: string): Loaded | null | undefined {
   const exercises = useExerciseMap()
+  const settings = useSettings()
   const logs = useLiveQuery(() => (id.startsWith(AFTER) ? db.setLogs.where('sessionId').equals(id.slice(AFTER.length)).toArray() : []), [id])
   return useMemo(() => {
+    if (id.startsWith(CUSTOM_PREFIX)) {
+      if (!settings) return undefined
+      const routine = settings.stretchRoutines?.find((r) => r.id === id)
+      const steps = routine ? expandRoutine(routine.positions, STRETCH_POSITION_BY_ID) : []
+      return routine && steps.length ? { name: routine.name, steps, back: '/dehnen', key: id } : null
+    }
     if (!id.startsWith(AFTER)) {
       const routine = STRETCH_ROUTINES.find((r) => r.id === id)
       return routine ? { name: routine.name, steps: expandRoutine(routine.positions, STRETCH_POSITION_BY_ID), back: '/dehnen', key: id } : null
@@ -50,7 +57,7 @@ function useRoutine(id: string): Loaded | null | undefined {
     const muscles = [...sets.entries()].sort((a, b) => b[1] - a[1]).map(([m]) => m)
     const steps = expandRoutine(matchingRoutine(muscles, STRETCH_POSITIONS, AFTER_WORKOUT_SECONDS), STRETCH_POSITION_BY_ID)
     return steps.length ? { name: 'Dehnen nach dem Training', steps, back: `/training/${id.slice(AFTER.length)}`, key: 'nach' } : null
-  }, [id, exercises, logs])
+  }, [id, exercises, logs, settings])
 }
 
 type Phase = 'switch' | 'hold'

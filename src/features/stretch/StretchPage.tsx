@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Pencil, Plus, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useNow, useProfile } from '../../db/hooks.ts'
+import { useNow, useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { REGION_LABEL, STRETCH_REGIONS, expandRoutine, minutesText, routineSeconds, stretchSummary } from '../../engine/stretch.ts'
 import { addDays } from '../../engine/time.ts'
@@ -11,8 +11,10 @@ import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID, STRETCH_ROUTINES } fro
 export default function StretchPage() {
   const now = useNow()
   const profile = useProfile()
+  const settings = useSettings()
   const sessions = useLiveQuery(async () => (await db.sessions.toArray()).filter((s) => s.stretch), [])
   if (!profile || !sessions) return null
+  const custom = settings?.stretchRoutines ?? []
 
   const goal = profile.find((p) => p.sport === 'stretching')?.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES
   const week = stretchSummary(sessions, STRETCH_POSITION_BY_ID, addDays(now, -7), now)
@@ -55,6 +57,45 @@ export default function StretchPage() {
             .
           </p>
         </div>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Frei</h2>
+        <Link to="/dehnen/frei" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+          <Timer size={20} className="shrink-0 text-akzent" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <div className="font-medium">Freies Stretching</div>
+            <div className="mt-0.5 text-xs text-gedimmt">Ohne feste Übungen: Stoppuhr laufen lassen oder Minuten nachtragen.</div>
+          </div>
+          <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+        </Link>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Eigene Routinen</h2>
+        <ul className="space-y-2">
+          {custom.map((r) => {
+            const steps = expandRoutine(r.positions, STRETCH_POSITION_BY_ID)
+            return (
+              <li key={r.id} className="karte flex items-stretch">
+                <Link to={`/dehnen/${r.id}`} className="flex min-h-14 min-w-0 flex-1 items-center px-4 py-3 active:opacity-70">
+                  <div className="min-w-0">
+                    <div className="font-medium">{r.name}</div>
+                    <div className="mt-0.5 text-xs text-gedimmt">
+                      ca. {Math.ceil(routineSeconds(steps) / 60)} Min. · {r.positions.length === 1 ? '1 Position' : `${r.positions.length} Positionen`}
+                    </div>
+                  </div>
+                </Link>
+                <Link to={`/dehnen/eigene/${r.id}`} aria-label={`${r.name} bearbeiten`} className="flex w-12 shrink-0 items-center justify-center text-gedimmt active:opacity-70">
+                  <Pencil size={18} aria-hidden />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+        <Link to="/dehnen/eigene" className="taste w-full">
+          <Plus size={18} aria-hidden /> Routine zusammenstellen
+        </Link>
       </section>
 
       <section className="space-y-2">
