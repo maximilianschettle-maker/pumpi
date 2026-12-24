@@ -555,7 +555,6 @@ export default function WeekPage() {
           ))}
         </ul>
         {openTraining.length > 0 &&
-          (!simple || optimized) &&
           (optimized ? (
             <div className="karte space-y-2 p-4">
               <p className="text-sm">

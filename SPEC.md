@@ -574,3 +574,27 @@ Die mitgelieferten Workouts tragen schlichte englische Namen: Full Upper Body, P
 Unter Plan → Ziele gibt es den aufklappbaren Abschnitt „Reihenfolge der Muskelgruppen": Zeile gedrückt halten (0,3 s) und ziehen, oder die Pfeile benutzen (`ui/ReorderList.tsx`). Gespeichert wird in `VolumeTarget.order`; alle Volumen-Anzeigen folgen dieser Reihenfolge. Die Abschnitte der Ziele-Seite selbst (Drücken, Ziehen, Beine, Rumpf) bleiben fest. Neue Installationen starten mit Oberkörper vor Beinen: Brust, Rücken, Schultern, Bizeps, Trizeps, Quads, Hamstrings, Glutes, Waden, Core. Vorhandene behalten ihre Reihenfolge, bis man sie ändert.
 
 Nachtrag am selben Tag: Dasselbe Halten und Ziehen geht direkt in den Volumen-Balken (`ui/VolumeBars.tsx`, gemeinsame Logik in `ui/useHoldReorder.ts`), also auf Start, Woche, Plan, in der Vorschau und im Resümee. Zeigt eine Ansicht nur einen Teil der Gruppen, tauschen nur die sichtbaren die Plätze (`reorderTargets`).
+
+## 11w. Warm-up vor dem Workout (24.12.2026, gebaut)
+
+In der Vorschau („Workout ansehen und anpassen") steht über den Übungen die Taste „Warm-up hinzufügen". Die App schlägt dann ein Warm-up vor, das zu den Übungen des Workouts passt (`engine/warmup.ts`, reine Funktion):
+
+1. Puls hochbringen: im Gym Rudergerät, Crosstrainer oder Rad, zu Hause Hampelmänner, Laufen auf der Stelle oder Seilspringen (1:30 bis 3 Min.).
+2. Bewegen, was gleich arbeitet: Die Muskeln des Workouts werden nach Sätzen gewichtet (Hauptmuskel 1, Nebenmuskel 0,5) und fünf Bereichen zugeordnet (Schulter, Rücken, Hüfte, Beine, Rumpf). Aus 19 Bewegungen kommen die passendsten, verteilt auf die Bereiche. Bewegungen mit Band oder Stange gibt es zu Hause nur mit dem Equipment.
+3. Einstieg in die erste Übung: mit Gewicht ein bis zwei leichte Sätze (halbes Gewicht × 8, drei Viertel × 4), sonst ein lockerer Satz. Ist das Gewicht vom letzten Mal bekannt, stehen im Training die Kilos dabei (`rampWeights`).
+
+Dauer wählbar: 5, 7 oder 10 Minuten (Standard 7). „Anderer Vorschlag" mischt die Auswahl. Der Vorschlag folgt der Übungsliste: Wer Übungen tauscht, bekommt das passende Warm-up. Die Wahl (an/aus, Dauer) merkt sich die App in `Settings.warmup`; wer es einmal dazugenommen hat, sieht es in der nächsten Vorschau gleich wieder.
+
+Im Training steht das Warm-up als Karte über den Übungen: Schritte abhaken, die Karte klappt zu, wenn alles erledigt ist; „Warm-up weglassen" nimmt es heraus. Wer direkt startet (ohne Vorschau), kann es im Training dazunehmen, solange noch kein Satz geloggt ist. Gespeichert in `Session.warmup` (Schritte und Haken). Das Warm-up zählt nicht als Satz, nicht ins Volumen und nicht in die Progression; seine Zeit bleibt aus der gelernten Trainingsdauer heraus. Im Resümee steht „mit Warm-up".
+
+Bewegungen, Umfänge und Hinweistexte sind ein Vorschlag von Claude und inhaltlich nicht vom Nutzer geprüft.
+
+## 11x. Startseite zeigt immer das Workout aus dem Wochenplan (24.12.2026, gebaut)
+
+Fehler aus dem Gebrauch: In der Woche stand „Calisthenics Skills", auf der Startseite „Upper Body Home". Ursache: Das Workout des heutigen Termins stand auf der Startseite nur vorn, solange Ort und Zeit der Startseite genau zum Termin passten. Wer dort am selben Tag einmal Ort oder Zeit angetippt hatte (die Wahl gilt bis Mitternacht), bekam stattdessen den freien Vorschlag der App, ohne Hinweis und teils ohne Weg zurück (Termin-Dauern, die nicht in der Auswahlliste stehen).
+
+Jetzt gilt: Steht heute ein offener Trainingstermin im Wochenplan, ist dessen Workout immer die Empfehlung. Ort und Zeit stehen dann unter „Etwas anderes machen" und gelten nur für die anderen Vorschläge. Ohne Termin bleibt alles wie bisher.
+
+## 11y. „Workouts neu vorschlagen" auch in der einfachen Ansicht (24.12.2026, gebaut)
+
+Die Taste unter den Terminen der Woche war in der einfachen Ansicht ausgeblendet. Sie steht jetzt in beiden Ansichten da, samt Rückfrage bei selbst gewählten oder angepassten Workouts.

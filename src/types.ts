@@ -144,6 +144,22 @@ export interface VolumeTarget {
   order: number
 }
 
+/** Ein Schritt im Warm-up vor dem Workout (Vorschlag aus engine/warmup.ts). Zählt nicht als Satz und nicht ins Volumen. */
+export interface WarmupItem {
+  id: string
+  /** Puls hochbringen, Gelenke und Muskeln bewegen, leichte Sätze der ersten Übung */
+  kind: 'puls' | 'mobil' | 'ramp'
+  name: string
+  /** Umfang als Text, z. B. „2 Min." oder „10 je Seite" */
+  dose: string
+  hint: string
+  /** geschätzte Dauer */
+  seconds: number
+  /** bei leichten Sätzen: die Übung, für die sie gedacht sind */
+  exerciseId?: string
+  rampSets?: number
+}
+
 export interface PlannedExercise extends TemplateExercise {
   name: string
   /** gesetzt, wenn die Übung im Training spontan ersetzt wurde: ID der ursprünglich geplanten Übung */
@@ -178,6 +194,8 @@ export interface Session {
   activity?: { minutes: number; effort?: number; intensity?: Intensity; strained?: MuscleId[]; weightKg?: number }
   /** Stretching: gehaltene Sekunden je Position */
   stretch?: { positionId: string; seconds: number }[]
+  /** Warm-up vor dem Workout: die Schritte und welche davon abgehakt sind */
+  warmup?: { items: WarmupItem[]; done: string[] }
 }
 
 export interface SetLog {
@@ -329,6 +347,8 @@ export interface Settings {
   sportProfiles?: Partial<Record<SportId, SportProfileOverride>>
   /** gemeldeter Muskelkater: diese Muskeln plant die App eine Zeit lang nicht hart ein */
   soreness?: { muscles: MuscleId[]; at: string }
+  /** Warm-up: beim letzten Mal dazugenommen (dann steht es in der Vorschau gleich wieder da) und die gewählte Dauer in Minuten */
+  warmup?: { on: boolean; minutes: number }
   /** aktuelle Stufe je Skill (Index in der Leiter); fehlt: erste Stufe bzw. die aus den Vorlagen */
   skillStages?: Record<string, number>
   /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */

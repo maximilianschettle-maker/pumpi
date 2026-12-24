@@ -3,19 +3,21 @@ import { lastPerformance } from '../engine/progression.ts'
 import { estimateMinutes, learnDurationFactor } from '../engine/duration.ts'
 import { sessionMinutes } from '../engine/sessionStats.ts'
 import { blockProgress } from '../engine/suggest.ts'
-import type { Exercise, Location, PlannedExercise, Session, SetLog, SkipReason, WorkoutTemplate } from '../types.ts'
+import { warmupSeconds } from '../engine/warmup.ts'
+import type { Exercise, Location, PlannedExercise, Session, SetLog, SkipReason, WarmupItem, WorkoutTemplate } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
 
 export async function runningSession(db: PumpiDB): Promise<Session | undefined> {
   return db.sessions.where('status').equals('running').first()
 }
 
-/** Startet ein Workout aus einer Vorlage. Läuft schon eins, wird das zurückgegeben. */
+/** Startet ein Workout aus einer Vorlage, auf Wunsch mit Warm-up davor. Läuft schon eins, wird das zurückgegeben. */
 export async function startSession(
   db: PumpiDB,
   template: WorkoutTemplate,
   exerciseById: Map<string, Exercise>,
   now = new Date(),
+  warmup?: WarmupItem[],
 ): Promise<Session> {
   return db.transaction('rw', db.sessions, db.settings, async () => {
     const running = await runningSession(db)
@@ -40,6 +42,7 @@ export async function startSession(
       status: 'running',
       plannedExercises,
     }
+    if (warmup?.length) session.warmup = { items: warmup, done: [] }
     await db.sessions.add(session)
     return session
   })
@@ -136,6 +139,26 @@ export function addExercise(db: PumpiDB, sessionId: string, exercise: Exercise):
       ],
     }
   })
+}
+
+/** Legt das Warm-up eines laufenden Trainings fest oder nimmt es wieder heraus (`undefined`). */
+export function setWarmup(db: PumpiDB, sessionId: string, items: WarmupItem[] | undefined): Promise<void> {
+  return updatePlan(db, sessionId, () => ({ warmup: items?.length ? { items, done: [] } : undefined }))
+}
+
+/** Hakt einen Schritt im Warm-up ab oder nimmt den Haken zurück. */
+export function toggleWarmupItem(db: PumpiDB, sessionId: string, itemId: string): Promise<void> {
+  return updatePlan(db, sessionId, (s) => {
+    if (!s.warmup) return undefined
+    const done = s.warmup.done.includes(itemId) ? s.warmup.done.filter((id) => id !== itemId) : [...s.warmup.done, itemId]
+    return { warmup: { ...s.warmup, done } }
+  })
+}
+
+/** Minuten, die das abgehakte Warm-up gedauert hat (geschätzt). */
+export function warmupDoneMinutes(session: Pick<Session, 'warmup'>): number {
+  if (!session.warmup) return 0
+  return Math.round(warmupSeconds(session.warmup.items.filter((i) => session.warmup!.done.includes(i.id))) / 60)
 }
 
 export function setLogId(sessionId: string, exerciseId: string, setNumber: number): string {
@@ -260,7 +283,8 @@ export async function updateDurationFactor(db: PumpiDB): Promise<void> {
     if (s.backfilled || s.activity) continue
     const logs = await db.setLogs.where('sessionId').equals(s.id).toArray()
     const estimatedMinutes = logs.reduce((sum, l) => sum + (exercises.get(l.exerciseId)?.minutesPerSet ?? 0), 0)
-    samples.push({ actualMinutes: sessionMinutes(s), estimatedMinutes })
+    // das Warm-up gehört nicht zu den Sätzen: seine Zeit bleibt aus dem Vergleich heraus
+    samples.push({ actualMinutes: sessionMinutes(s) - warmupDoneMinutes(s), estimatedMinutes })
   }
   const factor = learnDurationFactor(samples, settings.durationFactor)
   if (factor !== settings.durationFactor) await db.settings.update('main', { durationFactor: factor })

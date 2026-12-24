@@ -1,6 +1,6 @@
 import AdaptedNote from '../../ui/AdaptedNote.tsx'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowLeft, ArrowUp, Link2, Pencil, Play, Plus, Star } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Flame, Link2, Pencil, Play, Plus, RefreshCw, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useActiveExercises, useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
@@ -12,6 +12,7 @@ import { estimateMinutes } from '../../engine/duration.ts'
 import { moveExercise, toggleSuperset } from '../../engine/editor.ts'
 import { groupBySuperset } from '../../engine/superset.ts'
 import { windowStart } from '../../engine/time.ts'
+import { DEFAULT_WARMUP_MINUTES, WARMUP_MINUTES, suggestWarmup, warmupMinutes } from '../../engine/warmup.ts'
 import { loggedVolume, templateVolume } from '../../engine/volume.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Exercise, TemplateExercise, WorkoutTemplate } from '../../types.ts'
@@ -70,6 +71,22 @@ function Preview({ initial }: { initial: PreviewState }) {
   const [editing, setEditing] = useState(false)
   // Übung, die ersetzt wird; 'neu' = eine hinzufügen
   const [picking, setPicking] = useState<string | null>(null)
+  // Warm-up: ohne eigene Wahl auf dieser Seite gilt, was beim letzten Mal eingestellt war
+  const [warm, setWarm] = useState<{ on: boolean; minutes: number; variant: number } | undefined>()
+  const warmOn = warm?.on ?? settings?.warmup?.on ?? false
+  const warmFor = warm?.minutes ?? settings?.warmup?.minutes ?? DEFAULT_WARMUP_MINUTES
+  const warmVariant = warm?.variant ?? 0
+  const homeGear = settings?.homeGear
+  // der Vorschlag folgt der Übungsliste: wer Übungen tauscht, bekommt das passende Warm-up
+  const warmup = useMemo(
+    () => (warmOn && exercises ? suggestWarmup({ list, exercises, location: template.location, homeGear, minutes: warmFor, variant: warmVariant }) : []),
+    [warmOn, exercises, list, template.location, homeGear, warmFor, warmVariant],
+  )
+  function changeWarm(patch: Partial<{ on: boolean; minutes: number; variant: number }>) {
+    const next = { on: warmOn, minutes: warmFor, variant: warmVariant, ...patch }
+    setWarm(next)
+    void db.settings.update('main', { warmup: { on: next.on, minutes: next.minutes } })
+  }
 
   const current = useMemo(
     () => (exercises && targets && history ? loggedVolume(history.logs, exercises, targets, windowStart(now), now) : undefined),
@@ -84,7 +101,7 @@ function Preview({ initial }: { initial: PreviewState }) {
   const stored = template.source !== 'generated'
 
   async function start() {
-    const session = await startSession(db, { ...template, name: name.trim() || template.name, exercises: list }, exercises!)
+    const session = await startSession(db, { ...template, name: name.trim() || template.name, exercises: list }, exercises!, new Date(), warmup)
     // die Vorschau verschwindet aus dem Verlauf: „Zurück" im Training führt nicht wieder hierher
     navigate(`/training/${session.id}`, { replace: true })
   }
@@ -104,7 +121,7 @@ function Preview({ initial }: { initial: PreviewState }) {
         </label>
         <div className="mt-2 flex flex-wrap gap-1.5">
           <span className="chip">{LOCATION_LABEL[template.location]}</span>
-          <span className="chip">ca. {estimateMinutes({ exercises: list }, exercises, settings?.durationFactor ?? 1)} Min.</span>
+          <span className="chip">ca. {estimateMinutes({ exercises: list }, exercises, settings?.durationFactor ?? 1) + warmupMinutes(warmup)} Min.</span>
           <span className="chip">{list.length === 1 ? '1 Übung' : `${list.length} Übungen`}</span>
           {changed && <span className="chip text-akzent">angepasst</span>}
         </div>
@@ -127,6 +144,53 @@ function Preview({ initial }: { initial: PreviewState }) {
           <Play size={18} className="fill-grund" aria-hidden /> Workout starten
         </button>
       )}
+
+      <section className="space-y-2">
+        {warmOn && warmup.length > 0 ? (
+          <>
+            <div className="flex items-center justify-between">
+              <h2 className="ueberschrift">Warm-up · ca. {warmupMinutes(warmup)} Min.</h2>
+              <button type="button" onClick={() => changeWarm({ on: false })} className="-mr-2 inline-flex min-h-11 items-center px-2 text-sm text-gedimmt">
+                Entfernen
+              </button>
+            </div>
+            <div className="karte overflow-hidden">
+              <ul className="divide-y divide-rand">
+                {warmup.map((item) => (
+                  <li key={item.id} className="flex items-start gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium">{item.name}</div>
+                      <div className="mt-0.5 text-xs text-gedimmt">{item.hint}</div>
+                    </div>
+                    <span className="shrink-0 whitespace-nowrap pt-0.5 text-sm font-semibold tabular-nums">{item.dose}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="flex rounded-xl bg-hoch p-1" role="group" aria-label="Dauer des Warm-ups">
+              {WARMUP_MINUTES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => changeWarm({ minutes: m })}
+                  aria-pressed={warmFor === m}
+                  className={`min-h-10 flex-1 rounded-lg text-sm font-semibold ${warmFor === m ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+                >
+                  {m} Min.
+                </button>
+              ))}
+            </div>
+            <button type="button" className="taste w-full text-gedimmt" onClick={() => changeWarm({ variant: warmVariant + 1 })}>
+              <RefreshCw size={16} aria-hidden /> Anderer Vorschlag
+            </button>
+            <p className="text-xs text-gedimmt">Passend zu den Übungen dieses Workouts. Im Training hakst du die Schritte ab, sie zählen nicht als Sätze.</p>
+          </>
+        ) : (
+          <button type="button" className="taste w-full" disabled={list.length === 0} onClick={() => changeWarm({ on: true })}>
+            <Flame size={18} aria-hidden /> Warm-up hinzufügen
+          </button>
+        )}
+      </section>
 
       <section className="space-y-2">
         <div className="flex items-center justify-between">

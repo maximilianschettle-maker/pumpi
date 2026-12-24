@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Check, MoreVertical, Plus, Star, Timer } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Flame, MoreVertical, Plus, Star, Timer } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useActiveExercises, useExerciseMap, useSettings } from '../../db/hooks.ts'
@@ -14,13 +14,16 @@ import {
   saveNotes,
   setLogId,
   setRir,
+  setWarmup,
   skipExercise,
+  toggleWarmupItem,
   unlogSet,
 } from '../../db/sessions.ts'
 import { deloadWeight } from '../../engine/block.ts'
 import { PLATEAU_TEXT, deloadHint, exerciseHistory, formatKg, hint, isPlateau, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
 import { REST_GUIDE, REST_SOURCE, clampRest, formatRest } from '../../engine/rest.ts'
 import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
+import { DEFAULT_WARMUP_MINUTES, rampWeights, suggestWarmup, warmupMinutes } from '../../engine/warmup.ts'
 import type { Exercise, PlannedExercise, Session, SetLog } from '../../types.ts'
 import { cancelBeep, scheduleBeep } from '../../ui/beep.ts'
 import { setsLabel } from '../../ui/labels.ts'
@@ -104,6 +107,8 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
   // Satz, dessen RIR gerade nachgetragen wird (der zuletzt geloggte zeigt die Auswahl von selbst)
   const [rirFor, setRirFor] = useState<string | null>(null)
   const [restOpen, setRestOpen] = useState(false)
+  // Warm-up auf- oder zugeklappt; ohne eigene Wahl klappt es zu, sobald alles abgehakt ist
+  const [warmOpen, setWarmOpen] = useState<boolean | null>(null)
 
   useWakeLock(!editing)
   useEffect(() => cancelBeep, [])
@@ -184,6 +189,27 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
 
   const replaceOriginal = replaceFor ? exercises.get(replaceFor) : undefined
 
+  const warm = editing ? undefined : session.warmup
+  const warmLeft = warm ? warm.items.filter((i) => !warm.done.includes(i.id)) : []
+  const warmShown = warmOpen ?? warmLeft.length > 0
+
+  async function addWarmup() {
+    const minutes = settings?.warmup?.minutes ?? DEFAULT_WARMUP_MINUTES
+    const items = suggestWarmup({ list: session.plannedExercises, exercises: exercises!, location: session.location, homeGear: settings?.homeGear, minutes })
+    await setWarmup(db, session.id, items)
+    await db.settings.update('main', { warmup: { on: true, minutes } })
+  }
+
+  /** Bei leichten Sätzen mit bekanntem Gewicht vom letzten Mal: die Kilos gleich dazu. */
+  function rampText(exerciseId: string | undefined, sets: number | undefined): string | undefined {
+    const ex = exerciseId ? exercises!.get(exerciseId) : undefined
+    if (!ex || !['barbell', 'dumbbell', 'machine', 'cable'].includes(ex.equipment)) return undefined
+    const top = Math.max(0, ...lastFor(ex.id).map((l) => l.weightKg))
+    const [first, second] = rampWeights(top, weightStep(ex), sets ?? 1)
+    if (!first) return undefined
+    return `${formatKg(first)} kg × 8${second ? `, dann ${formatKg(second)} kg × 4` : ''}`
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
@@ -263,6 +289,54 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
           </ul>
           <p className="text-xs text-gedimmt">{REST_SOURCE}</p>
         </div>
+      )}
+
+      {warm && (
+        <div className="karte">
+          <button type="button" onClick={() => setWarmOpen(!warmShown)} aria-expanded={warmShown} className="flex min-h-12 w-full items-center gap-2 px-3 text-left">
+            <Flame size={16} className={warmLeft.length === 0 ? 'text-gruen' : 'text-akzent'} aria-hidden />
+            <span className="flex-1 font-semibold">{warmLeft.length === 0 ? 'Warm-up erledigt' : 'Warm-up'}</span>
+            <span className="text-xs tabular-nums text-gedimmt">
+              {warm.done.length}/{warm.items.length} · ca. {warmupMinutes(warm.items)} Min.
+            </span>
+            <ChevronDown size={16} className={`text-gedimmt ${warmShown ? 'rotate-180' : ''}`} aria-hidden />
+          </button>
+          {warmShown && (
+            <div className="divide-y divide-rand border-t border-rand">
+              {warm.items.map((item) => {
+                const checked = warm.done.includes(item.id)
+                const kilos = item.kind === 'ramp' ? rampText(item.exerciseId, item.rampSets) : undefined
+                return (
+                  <div key={item.id} className="flex items-center gap-2 p-2.5">
+                    <div className={`min-w-0 flex-1 ${checked ? 'opacity-50' : ''}`}>
+                      <div className="font-medium leading-snug">
+                        {item.name} <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-gedimmt">· {item.dose}</span>
+                      </div>
+                      {!checked && <p className="mt-0.5 text-xs text-gedimmt">{kilos ? `${kilos}. Weit weg von anstrengend.` : item.hint}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={`${item.name} ${checked ? 'zurücknehmen' : 'fertig'}`}
+                      aria-pressed={checked}
+                      onClick={() => void toggleWarmupItem(db, session.id, item.id)}
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${checked ? 'bg-gruen text-grund' : item === warmLeft[0] ? 'bg-akzent text-grund' : 'border border-rand bg-hoch text-gedimmt'} active:opacity-70`}
+                    >
+                      <Check size={22} strokeWidth={3} aria-hidden />
+                    </button>
+                  </div>
+                )
+              })}
+              <button type="button" onClick={() => void setWarmup(db, session.id, undefined)} className="min-h-10 w-full text-xs text-gedimmt">
+                Warm-up weglassen
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {!editing && !session.warmup && logs.length === 0 && session.plannedExercises.length > 0 && (
+        <button type="button" onClick={() => void addWarmup()} className="taste w-full text-gedimmt">
+          <Flame size={18} aria-hidden /> Warm-up hinzufügen
+        </button>
       )}
 
       {blocks.map((block, i) => (

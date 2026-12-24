@@ -256,11 +256,9 @@ export default function StartPage() {
   // Sport-Einheiten der letzten 7 Tage: getrennt von den Kraft-Sätzen
   const sport = sportTotals(history.sessions, settings, addDays(now, -7), now, bodyWeight?.kg)
 
-  // Passt die Wahl zum heutigen Termin, steht dessen Workout aus dem Wochenplan vorn: Start und Woche sagen dasselbe.
-  const planned =
-    todaysSlot?.status === 'open' && todaysSlot.slot.location === choice.location && todaysSlot.slot.maxMinutes === choice.minutes
-      ? todaysSlot.assignment?.option
-      : undefined
+  // Das Workout des heutigen Termins steht immer vorn: Start und Woche sagen dasselbe.
+  // Ort und Zeit, die man hier wählt, gelten nur für die anderen Vorschläge darunter.
+  const planned = todaysSlot?.status === 'open' ? todaysSlot.assignment?.option : undefined
   const options = planned ? [planned, ...suggestion.options.filter((o) => o.template.id !== planned.template.id)].slice(0, 3) : suggestion.options
 
   const running = history.running
@@ -336,6 +334,37 @@ export default function StartPage() {
   const simple = settings.simpleView === true
   // ohne Empfehlung stehen die Auswege gleich offen
   const more = moreOpen || !showOptions || options.length === 0
+
+  // Ort und Zeit für die Vorschläge der App
+  const placeTime = (
+      <div className="flex gap-2">
+        <div className="flex flex-1 rounded-xl bg-hoch p-1" role="group" aria-label="Ort">
+          {(['gym', 'home'] as const).map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => choose({ location: l })}
+              aria-pressed={choice.location === l}
+              className={`min-h-10 flex-1 rounded-lg text-sm font-semibold ${choice.location === l ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+            >
+              {LOCATION_LABEL[l]}
+            </button>
+          ))}
+        </div>
+        <label className="flex-1">
+          <span className="sr-only">Zeit</span>
+          <select value={choice.minutes} onChange={(e) => choose({ minutes: Number(e.target.value) })} className="feld">
+            {[...new Set([...MINUTE_CHOICES, choice.minutes])]
+              .sort((a, b) => a - b)
+              .map((m) => (
+                <option key={m} value={m}>
+                  {m} Min. Zeit
+                </option>
+              ))}
+          </select>
+        </label>
+      </div>
+  )
 
   const sportSection = sportToday.length > 0 && (
       <section className="space-y-3">
@@ -496,34 +525,7 @@ export default function StartPage() {
 
           {showOptions && (
             <>
-              {/* einfache Ansicht: steht das Workout im Wochenplan, sind Ort und Zeit schon entschieden */}
-              <div className={simple && planned ? 'hidden' : 'flex gap-2'}>
-                <div className="flex flex-1 rounded-xl bg-hoch p-1" role="group" aria-label="Ort">
-                  {(['gym', 'home'] as const).map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      onClick={() => choose({ location: l })}
-                      aria-pressed={choice.location === l}
-                      className={`min-h-10 flex-1 rounded-lg text-sm font-semibold ${choice.location === l ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
-                    >
-                      {LOCATION_LABEL[l]}
-                    </button>
-                  ))}
-                </div>
-                <label className="flex-1">
-                  <span className="sr-only">Zeit</span>
-                  <select value={choice.minutes} onChange={(e) => choose({ minutes: Number(e.target.value) })} className="feld">
-                    {[...new Set([...MINUTE_CHOICES, choice.minutes])]
-                      .sort((a, b) => a - b)
-                      .map((m) => (
-                        <option key={m} value={m}>
-                          {m} Min. Zeit
-                        </option>
-                      ))}
-                  </select>
-                </label>
-              </div>
+              {!planned && placeTime}
 
               {suggestion.status === 'train' && suggestion.note && <p className="text-sm text-gedimmt">{suggestion.note}</p>}
 
@@ -548,6 +550,12 @@ export default function StartPage() {
 
           {more && showOptions && (
             <>
+              {planned && (
+                <>
+                  <p className="text-sm text-gedimmt">Andere Vorschläge für:</p>
+                  {placeTime}
+                </>
+              )}
               {options.slice(1).map((o) => (
                 <OptionCard key={o.template.id} option={o} onOpen={() => open(o)} />
               ))}

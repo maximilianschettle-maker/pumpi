@@ -102,6 +102,7 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
           ) : (
             <span className="chip">{setsLabel(logs.length)}</span>
           )}
+          {session.warmup && session.warmup.done.length > 0 && <span className="chip">mit Warm-up</span>}
           {session.status === 'aborted' && <span className="chip text-gelb">Abgebrochen</span>}
           {session.backfilled && <span className="chip">Nachgetragen</span>}
           {session.isDeload && <span className="chip">Deload</span>}

@@ -19,6 +19,9 @@ import {
   unskipToday,
   addExercise,
   unlogSet,
+  setWarmup,
+  toggleWarmupItem,
+  warmupDoneMinutes,
 } from './sessions.ts'
 
 let n = 0
@@ -135,5 +138,32 @@ describe('Training nachtragen', () => {
     // Vorausfüllung und Hinweise beziehen sich weiter auf das echte Training
     const all = await db.setLogs.toArray()
     expect(lastPerformance(all, first)[0].sessionId).toBe(real.id)
+  })
+})
+
+describe('Warm-up', () => {
+  const items = [
+    { id: 'a', kind: 'puls' as const, name: 'Rudern', dose: '2 Min.', hint: '', seconds: 120 },
+    { id: 'b', kind: 'mobil' as const, name: 'Armkreisen', dose: '10', hint: '', seconds: 60 },
+  ]
+
+  it('startet mit Warm-up, hakt ab, nimmt zurück und lässt es weg', async () => {
+    const s = await startSession(db, STANDARD_TEMPLATES[2], SEED_EXERCISE_BY_ID, new Date('2026-12-09T07:00:00Z'), items)
+    expect(s.warmup).toEqual({ items, done: [] })
+    await toggleWarmupItem(db, s.id, 'a')
+    await toggleWarmupItem(db, s.id, 'b')
+    await toggleWarmupItem(db, s.id, 'b')
+    const after = (await db.sessions.get(s.id))!
+    expect(after.warmup!.done).toEqual(['a'])
+    expect(warmupDoneMinutes(after)).toBe(2)
+    await setWarmup(db, s.id, undefined)
+    expect((await db.sessions.get(s.id))!.warmup).toBeUndefined()
+  })
+
+  it('ohne Warm-up bleibt das Training wie bisher, es lässt sich nachträglich dazunehmen', async () => {
+    const s = await start()
+    expect(s.warmup).toBeUndefined()
+    await setWarmup(db, s.id, items)
+    expect((await db.sessions.get(s.id))!.warmup!.items).toHaveLength(2)
   })
 })
