@@ -598,3 +598,12 @@ Jetzt gilt: Steht heute ein offener Trainingstermin im Wochenplan, ist dessen Wo
 ## 11y. „Workouts neu vorschlagen" auch in der einfachen Ansicht (24.12.2026, gebaut)
 
 Die Taste unter den Terminen der Woche war in der einfachen Ansicht ausgeblendet. Sie steht jetzt in beiden Ansichten da, samt Rückfrage bei selbst gewählten oder angepassten Workouts.
+
+## 11z. Stoppuhr für alles auf Zeit (24.12.2026, gebaut)
+
+Im Training gibt es eine Stoppuhr-Leiste am unteren Rand, am selben Platz wie die Pause (`features/session/Stopwatch.tsx`). Sie beginnt mit 3 Sekunden Vorlauf zum Hinstellen, gibt einen Ton beim Loslaufen und beim Ziel (wenn der Pausen-Ton an ist) und vibriert am Ziel.
+
+- Übungen auf Zeit (`unit: 'seconds'`, z. B. Plank, Dead Hang, L-Sit, Handstand, Front Lever): Unter dem nächsten offenen Satz steht „Stoppuhr starten". Die Uhr zählt hoch, Ziel ist die eingestellte Sekundenzahl. „Stopp" trägt die gestoppte Zeit als Satz ein, danach läuft die Pause wie gewohnt. Von Hand eintragen geht weiter.
+- Warm-up: Schritte auf Zeit (der lockere Teil am Anfang und alles mit Sekunden-Vorgabe) haben eine Uhr-Taste neben dem Haken. Die Uhr läuft herunter und hakt den Schritt am Ende von selbst ab; „Fertig" beendet früher.
+
+Stretching hatte schon vorher eine eigene Uhr je Position (`StretchPlayerPage`, freies Dehnen).

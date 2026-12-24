@@ -24,8 +24,8 @@ import { PLATEAU_TEXT, deloadHint, exerciseHistory, formatKg, hint, isPlateau, l
 import { REST_GUIDE, REST_SOURCE, clampRest, formatRest } from '../../engine/rest.ts'
 import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
 import { DEFAULT_WARMUP_MINUTES, rampWeights, suggestWarmup, warmupMinutes } from '../../engine/warmup.ts'
-import type { Exercise, PlannedExercise, Session, SetLog } from '../../types.ts'
-import { cancelBeep, scheduleBeep } from '../../ui/beep.ts'
+import type { Exercise, PlannedExercise, Session, SetLog, WarmupItem } from '../../types.ts'
+import { cancelBeep, scheduleBeep, scheduleBeeps } from '../../ui/beep.ts'
 import { setsLabel } from '../../ui/labels.ts'
 import { askNotifyPermission, clearRestNotification, notifySupported } from '../../ui/notify.ts'
 import Stepper from '../../ui/Stepper.tsx'
@@ -33,9 +33,21 @@ import { useWakeLock } from '../../ui/useWakeLock.ts'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
 import ReplaceSheet from './ReplaceSheet.tsx'
 import RestTimer from './RestTimer.tsx'
+import Stopwatch from './Stopwatch.tsx'
 import SessionSummary from './SessionSummary.tsx'
 
 const RIR_CHOICES = [0, 1, 2, 3]
+/** Sekunden Vorlauf, um in die Position zu kommen, bevor die Stoppuhr läuft */
+const CLOCK_LEAD = 3
+
+/** Warm-up-Schritte auf Zeit bekommen eine Uhr: der lockere Teil am Anfang und alles mit Sekunden-Vorgabe. */
+const isTimed = (item: WarmupItem) => item.kind === 'puls' || item.dose.endsWith('Sek.')
+
+/** Eine laufende Stoppuhr: für einen Satz auf Zeit oder einen Schritt im Warm-up. */
+type Clock = { startAt: number; target: number; label: string } & (
+  | { kind: 'set'; block: PlannedExercise[]; p: PlannedExercise; setNumber: number; values: SetValues }
+  | { kind: 'warm'; itemId: string }
+)
 
 function weightLabel(ex: Exercise): string {
   if (ex.equipment === 'vest') return 'Weste kg'
@@ -109,6 +121,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
   const [restOpen, setRestOpen] = useState(false)
   // Warm-up auf- oder zugeklappt; ohne eigene Wahl klappt es zu, sobald alles abgehakt ist
   const [warmOpen, setWarmOpen] = useState<boolean | null>(null)
+  const [clock, setClock] = useState<Clock | null>(null)
 
   useWakeLock(!editing)
   useEffect(() => cancelBeep, [])
@@ -149,7 +162,31 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
     if (settings?.restNotify) void clearRestNotification()
   }
 
+  /** Startet die Stoppuhr: Ton beim Loslaufen und beim Ziel. Eine laufende Pause endet. */
+  function startClock(next: Omit<Extract<Clock, { kind: 'set' }>, 'startAt'> | Omit<Extract<Clock, { kind: 'warm' }>, 'startAt'>) {
+    stopRest()
+    if (settings?.restSound !== false) scheduleBeeps([CLOCK_LEAD, CLOCK_LEAD + next.target])
+    setClock({ ...next, startAt: Date.now() + CLOCK_LEAD * 1000 } as Clock)
+  }
+  function closeClock() {
+    cancelBeep()
+    setClock(null)
+  }
+  /** Uhr gestoppt oder abgelaufen: die Zeit wird als Satz eingetragen bzw. der Warm-up-Schritt abgehakt. */
+  function clockDone(seconds: number) {
+    const c = clock
+    if (!c) return
+    closeClock()
+    if (c.kind === 'warm') {
+      if (!session.warmup?.done.includes(c.itemId)) void toggleWarmupItem(db, session.id, c.itemId)
+    } else if (seconds > 0 && !logById.has(setLogId(session.id, c.p.exerciseId, c.setNumber))) {
+      void toggleSet(c.block, c.p, c.setNumber, { ...c.values, reps: seconds })
+    }
+  }
+
   async function toggleSet(block: PlannedExercise[], p: PlannedExercise, setNumber: number, values: SetValues) {
+    // von Hand abgehakt, während die Stoppuhr läuft: die Uhr ist damit erledigt
+    if (clock) closeClock()
     const logId = setLogId(session.id, p.exerciseId, setNumber)
     if (logById.has(logId)) {
       await unlogSet(db, logId)
@@ -314,6 +351,16 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                       </div>
                       {!checked && <p className="mt-0.5 text-xs text-gedimmt">{kilos ? `${kilos}. Weit weg von anstrengend.` : item.hint}</p>}
                     </div>
+                    {!checked && isTimed(item) && (
+                      <button
+                        type="button"
+                        aria-label={`Stoppuhr für ${item.name} starten`}
+                        onClick={() => startClock({ kind: 'warm', itemId: item.id, target: item.seconds, label: item.name })}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rand bg-hoch text-akzent active:opacity-70"
+                      >
+                        <Timer size={20} aria-hidden />
+                      </button>
+                    )}
                     <button
                       type="button"
                       aria-label={`${item.name} ${checked ? 'zurücknehmen' : 'fertig'}`}
@@ -467,6 +514,15 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                                 <Check size={22} strokeWidth={3} aria-hidden />
                               </button>
                             </div>
+                            {!logged && !editing && ex.unit === 'seconds' && setNumber === next && clock?.kind !== 'set' && (
+                              <button
+                                type="button"
+                                onClick={() => startClock({ kind: 'set', block, p, setNumber, values, target: values.reps, label: ex.name })}
+                                className="ml-5 mt-1.5 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-rand bg-hoch px-3 text-sm font-semibold text-akzent active:opacity-70"
+                              >
+                                <Timer size={16} aria-hidden /> Stoppuhr starten
+                              </button>
+                            )}
                             {logged && (lastLog?.id === logged.id || rirFor === logged.id) && (
                               <div id={`rir-${logged.id}`} className="ml-5 mt-1.5 flex scroll-mb-3 items-center gap-1.5" role="group" aria-label="Wiederholungen in Reserve">
                                 <span className="text-xs text-gedimmt">RIR</span>
@@ -560,6 +616,18 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
             if (settings?.restSound !== false) scheduleBeep((next - Date.now()) / 1000)
           }}
           onClose={stopRest}
+        />
+      )}
+
+      {clock && (
+        <Stopwatch
+          key={clock.startAt}
+          label={clock.label}
+          startAt={clock.startAt}
+          target={clock.target}
+          mode={clock.kind === 'set' ? 'hold' : 'countdown'}
+          onDone={clockDone}
+          onCancel={closeClock}
         />
       )}
 

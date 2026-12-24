@@ -16,10 +16,16 @@ export function cancelBeep(): void {
 }
 
 export function scheduleBeep(inSeconds: number): void {
+  scheduleBeeps([inSeconds])
+}
+
+/** Mehrere Töne auf einmal vorplanen, z. B. Start und Ziel der Stoppuhr. Ersetzt alles bisher Geplante. */
+export function scheduleBeeps(times: number[]): void {
   cancelBeep()
   try {
     ctx ??= new AudioContext()
     void ctx.resume()
+    for (const inSeconds of times)
     for (const offset of [0, 0.25]) {
       const o = ctx.createOscillator()
       const g = ctx.createGain()

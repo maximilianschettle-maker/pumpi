@@ -1,0 +1,71 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+
+interface Props {
+  /** was gerade läuft, z. B. der Name der Übung */
+  label: string
+  /** Zeitpunkt, an dem die Uhr losläuft (nach dem Vorlauf zum Hinstellen) */
+  startAt: number
+  /** Ziel in Sekunden */
+  target: number
+  /**
+   * 'hold': zählt hoch, bis man stoppt (Halteübungen); die gestoppte Zeit wird eingetragen.
+   * 'countdown': läuft von der Vorgabe herunter und ist dann von selbst fertig (Warm-up).
+   */
+  mode: 'hold' | 'countdown'
+  onDone: (seconds: number) => void
+  onCancel: () => void
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+/**
+ * Stoppuhr-Leiste am unteren Rand, am selben Platz wie die Pause. Rechnet mit Zeitstempeln,
+ * läuft also auch nach einem App-Wechsel richtig. Die Töne plant, wer die Uhr startet.
+ */
+export default function Stopwatch({ label, startAt, target, mode, onDone, onCancel }: Props) {
+  const [now, setNow] = useState(() => Date.now())
+  const fired = useRef(false)
+
+  useEffect(() => {
+    const i = setInterval(() => setNow(Date.now()), 200)
+    return () => clearInterval(i)
+  }, [])
+
+  const lead = Math.ceil((startAt - now) / 1000)
+  const waiting = lead > 0
+  const elapsed = Math.max(0, Math.floor((now - startAt) / 1000))
+  const reached = !waiting && elapsed >= target
+
+  useEffect(() => {
+    if (!reached || fired.current) return
+    fired.current = true
+    navigator.vibrate?.([200, 100, 200])
+    if (mode === 'countdown') onDone(target)
+  }, [reached, mode, target, onDone])
+
+  const slot = document.getElementById('leiste-unten')
+  if (!slot) return null
+  return createPortal(
+    <div role="timer" aria-label={`Stoppuhr ${label}`} className={`mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-2 rounded-3xl ${reached ? 'border-2 border-gruen bg-gruen text-grund' : 'rahmen'}`}>
+      <div className="flex items-center gap-3 px-4 py-3">
+        <div className="min-w-0 flex-1">
+          <div className={`truncate text-xs ${reached ? 'text-grund/80' : 'text-gedimmt'}`}>{waiting ? `Mach dich bereit: ${label}` : reached ? 'Ziel erreicht' : label}</div>
+          <div className="flex items-baseline gap-2 leading-none">
+            <span className="text-3xl font-bold tabular-nums">{waiting ? lead : clock(mode === 'hold' ? elapsed : Math.max(0, target - elapsed))}</span>
+            <span className={`whitespace-nowrap text-xs ${reached ? 'text-grund/80' : 'text-gedimmt'}`}>{mode === 'hold' ? 'Ziel' : 'von'} {target < 60 ? `${target} Sek.` : clock(target)}</span>
+          </div>
+        </div>
+        <button type="button" onClick={onCancel} className={reached ? 'taste bg-grund/20 text-grund' : 'taste'}>
+          Abbrechen
+        </button>
+        {!waiting && (
+          <button type="button" onClick={() => onDone(elapsed)} className={reached ? 'taste bg-grund/20 text-grund' : 'taste-akzent'}>
+            {mode === 'hold' ? 'Stopp' : 'Fertig'}
+          </button>
+        )}
+      </div>
+    </div>,
+    slot,
+  )
+}
