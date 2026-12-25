@@ -607,3 +607,24 @@ Im Training gibt es eine Stoppuhr-Leiste am unteren Rand, am selben Platz wie di
 - Warm-up: Schritte auf Zeit (der lockere Teil am Anfang und alles mit Sekunden-Vorgabe) haben eine Uhr-Taste neben dem Haken. Die Uhr läuft herunter und hakt den Schritt am Ende von selbst ab; „Fertig" beendet früher.
 
 Stretching hatte schon vorher eine eigene Uhr je Position (`StretchPlayerPage`, freies Dehnen).
+
+## 11za. Skill-Bibliothek (24.12.2026, gebaut)
+
+Wunsch: Auf der Skills-Seite unten eine Taste, mit der man Skills aus einer Bibliothek hinzufügt, sortiert von Anfänger bis Fortgeschritten.
+
+- **Bibliothek:** Jeder Skill hat eine Schwierigkeit (`level`: Anfänger, Mittel, Fortgeschritten; gemeint ist das Ziel der Leiter) und einen Satz Beschreibung (`about`). Calisthenics bringt 10 Skills mit: Erster Klimmzug, Dips, L-Sit, Handstand (Anfänger); Pistol Squat, Handstand-Liegestütz, Dragon Flag (Mittel); Muscle-up, Front Lever, Planche (Fortgeschritten). Dafür 11 neue Übungen mit Anleitung und Skizze. Einstufung, Stufen und Ziele sind selbst gewählt und nicht von einer Trainerin oder einem Trainer geprüft.
+- **Meine Skills:** `Settings.mySkills` hält die Skills, an denen man arbeitet. Fehlt der Wert, gilt die bisherige Auswahl (`starter`: L-Sit, Handstand, Pistol Squat, Front Lever); für bestehende Nutzer ändert sich nichts. Startseite, Aufstiegs-Hinweis und die Equipment-Anpassung (`engine/fit.ts`) arbeiten nur mit den eigenen Skills.
+- **Hinzufügen:** „Skill hinzufügen" unten auf der Skills-Seite öffnet die Bibliothek (ohne die eigenen Skills, gruppiert nach Schwierigkeit). Ein Tipp auf einen Skill zeigt die Leiter mit der Frage „Wo steigst du ein?"; vorgewählt ist die erste Stufe bzw. die höchste, die schon in einem Workout steht. `addSkill` setzt die Stufe (tauscht dabei wie beim Aufsteigen vorhandene Stufen-Übungen in den Workouts) und hängt die Übung mit 3 Sätzen an „Calisthenics Skills" an, falls noch keine Stufe der Leiter in einem Workout steht.
+- **Entfernen:** „Nicht mehr üben" auf der Karte. Die Stufe bleibt gemerkt; die Übung verschwindet nur aus „Calisthenics Skills", in anderen Workouts bleibt sie als normale Übung.
+- **Noch offen:** Skizzen und Anleitung direkt in der Bibliothek ansehen; Skills für Pole; Back Lever, Human Flag, einarmiger Klimmzug.
+
+## 11zb. Reiter „Körper" in Stats: Gewicht und Körpermaße (24.12.2026, gebaut)
+
+- Stats hat oben zwei Reiter: „Training" (alles Bisherige) und „Körper".
+- „Körper" enthält das Körpergewicht (unverändert, nur umgezogen) und neu die Körpermaße: Umfang in cm für Schultern, Brust, Taille, Hüfte, Oberarm, Unterarm, Oberschenkel, Wade. Stelle wählen, Wert eintragen; darunter Messhinweis, Verlauf als Linie und die letzten fünf Werte mit Löschen. „Alle Maße im Überblick" zeigt je Stelle den letzten Wert und die Änderung seit dem ersten Eintrag.
+- Daten: neue Tabelle `bodyMeasures` (Datenbank-Version 2), ein Wert je Stelle und Tag. Sie steckt in der Sicherung; ältere Sicherungen ohne die Tabelle lassen sich weiter einspielen.
+- Noch offen: links und rechts getrennt, Körperfett, Fotos.
+
+## 11zc. Liegestützgriffe und Parallettes getrennt (24.12.2026, gebaut)
+
+Im Equipment standen beide unter einem Punkt. Jetzt: „Liegestützgriffe" (`griffe`, niedrig) und „Parallettes oder Stützbarren" (`parallettes`, höher). Wer den alten Punkt angekreuzt hatte, hat weiter „Liegestützgriffe" und kreuzt Parallettes selbst an. Übungen „an Griffen" gehen mit einem von beiden (`HOME_NEEDS` kennt jetzt Alternativen). Noch keine Übung verlangt ausdrücklich Parallettes; das kommt mit Übungen, die die Höhe brauchen.

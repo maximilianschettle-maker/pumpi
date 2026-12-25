@@ -5,7 +5,6 @@ import { reviewFacts } from '../../ai/facts.ts'
 import { deloadActive } from '../../engine/block.ts'
 import { useMemo, useState } from 'react'
 import { useExerciseMap, useNow, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
-import { deleteBodyWeight, saveBodyWeight } from '../../db/bodyWeight.ts'
 import { db } from '../../db/schema.ts'
 import { countsForBlock } from '../../engine/block.ts'
 import { formatKg } from '../../engine/progression.ts'
@@ -13,6 +12,7 @@ import { adherence, averageMuscleLoad, progression, skipAnalysis, weeklyVolume }
 import { blockProgress } from '../../engine/suggest.ts'
 import { addDays, windowStart } from '../../engine/time.ts'
 import { ampel, type Ampel } from '../../engine/volume.ts'
+import BodyTab from './BodyTab.tsx'
 import LineChart from '../../ui/LineChart.tsx'
 import MuscleMap from '../../ui/MuscleMap.tsx'
 import SportLoad from '../../ui/SportLoad.tsx'
@@ -43,7 +43,7 @@ export default function StatsPage() {
   const [exerciseId, setExerciseId] = useState<string | null>(null)
   const [period, setPeriod] = useState<Period>('month')
   const weights = useLiveQuery(() => db.bodyWeights.orderBy('date').toArray(), [])
-  const [kg, setKg] = useState('')
+  const [tab, setTab] = useState<'training' | 'koerper'>('training')
   const ai = useAiStatus()
   const review = useAiCall<ReviewAnswer>()
 
@@ -92,6 +92,24 @@ export default function StatsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Stats</h1>
+
+      <div className="grid grid-cols-2 gap-1 rounded-full border border-rand bg-hoch p-1" role="tablist" aria-label="Bereich">
+        {(
+          [
+            ['training', 'Training'],
+            ['koerper', 'Körper'],
+          ] as const
+        ).map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} className={`min-h-10 rounded-full text-sm font-semibold ${tab === id ? 'bg-akzent text-grund' : 'text-gedimmt'}`} onClick={() => setTab(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'koerper' && <BodyTab weights={weights} />}
+
+      {tab === 'training' && (
+        <>
 
       {ai.configured && (
         <section className="space-y-3">
@@ -342,54 +360,8 @@ export default function StatsPage() {
         </div>
       </section>
 
-      <section className="space-y-3">
-        <h2 className="ueberschrift">Körpergewicht</h2>
-        <div className="karte space-y-4 p-4">
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void saveBodyWeight(db, Number.parseFloat(kg.replace(',', '.'))).then(() => setKg(''))
-            }}
-          >
-            <input className="feld flex-1" inputMode="decimal" aria-label="Körpergewicht in kg" placeholder="Heute, in kg" value={kg} onChange={(e) => setKg(e.target.value)} />
-            <button type="submit" className="taste-akzent" disabled={!(Number.parseFloat(kg.replace(',', '.')) > 0)}>
-              Eintragen
-            </button>
-          </form>
-          {weights.length === 0 ? (
-            <p className="text-sm text-gedimmt">Noch kein Eintrag. Ein Wert pro Tag; am besten immer zur selben Tageszeit wiegen.</p>
-          ) : (
-            <>
-              {weights.length > 1 && (
-                <LineChart
-                  label="Verlauf Körpergewicht"
-                  unit="kg"
-                  from={dateShort(weights[0].date)}
-                  to={dateShort(weights[weights.length - 1].date)}
-                  series={[{ label: 'Körpergewicht', color: '#4AA3FF', values: weights.map((w) => w.kg) }]}
-                />
-              )}
-              <ul className="divide-y divide-rand text-sm">
-                {[...weights]
-                  .reverse()
-                  .slice(0, 5)
-                  .map((w) => (
-                    <li key={w.id} className="flex items-center justify-between gap-3 py-1">
-                      <span className="text-gedimmt">{dateShort(w.date)}</span>
-                      <span className="flex items-center gap-2 tabular-nums">
-                        {formatKg(w.kg)} kg
-                        <button type="button" aria-label={`Eintrag vom ${dateShort(w.date)} löschen`} className="flex h-9 w-9 items-center justify-center text-gedimmt" onClick={() => void deleteBodyWeight(db, w.id)}>
-                          ×
-                        </button>
-                      </span>
-                    </li>
-                  ))}
-              </ul>
-            </>
-          )}
-        </div>
-      </section>
+        </>
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { TABLE_NAMES, type PumpiDB, type TableName } from './schema.ts'
+import { LATER_TABLES, TABLE_NAMES, type PumpiDB, type TableName } from './schema.ts'
 
 export const BACKUP_FORMAT = 1
 
@@ -9,7 +9,7 @@ const backupSchema = z.object({
   app: z.literal('pumpi'),
   format: z.literal(BACKUP_FORMAT),
   exportedAt: z.string(),
-  tables: z.object(Object.fromEntries(TABLE_NAMES.map((n) => [n, z.array(row)])) as Record<TableName, z.ZodArray<typeof row>>),
+  tables: z.object(Object.fromEntries(TABLE_NAMES.map((n) => [n, LATER_TABLES.includes(n) ? z.array(row).default([]) : z.array(row)])) as Record<TableName, z.ZodArray<typeof row>>),
 })
 
 export type Backup = z.infer<typeof backupSchema>

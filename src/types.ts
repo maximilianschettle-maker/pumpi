@@ -286,6 +286,17 @@ export interface BodyWeight {
   kg: number
 }
 
+export const MEASURE_SITES = ['schultern', 'brust', 'taille', 'huefte', 'oberarm', 'unterarm', 'oberschenkel', 'wade'] as const
+export type MeasureSite = (typeof MEASURE_SITES)[number]
+
+/** Ein Umfang in cm. Ein Wert je Stelle und Tag. */
+export interface BodyMeasure {
+  id: string
+  date: string
+  site: MeasureSite
+  cm: number
+}
+
 export interface Settings {
   id: 'main'
   seedVersion: number
@@ -351,6 +362,8 @@ export interface Settings {
   warmup?: { on: boolean; minutes: number }
   /** aktuelle Stufe je Skill (Index in der Leiter); fehlt: erste Stufe bzw. die aus den Vorlagen */
   skillStages?: Record<string, number>
+  /** Skills, an denen gerade gearbeitet wird (aus der Bibliothek gewählt); fehlt: die Start-Auswahl der Sportart */
+  mySkills?: string[]
   /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */
   initializedWeeks?: string[]
 }

@@ -12,7 +12,7 @@ describe('Equipment zu Hause', () => {
     const gear = new Set<string>(GEAR.map((g) => g.id))
     for (const [id, need] of Object.entries(HOME_NEEDS)) {
       expect(byId.has(id), id).toBe(true)
-      expect(gear.has(need), id).toBe(true)
+      expect([need].flat().every((g) => gear.has(g)), id).toBe(true)
     }
     for (const id of HOME_WITH_DUMBBELLS) expect(byId.get(id)?.equipment, id).toBe('dumbbell')
   })
@@ -50,5 +50,13 @@ describe('Equipment zu Hause', () => {
     expect(withoutVest(ex, [])).toMatchObject({ id: 'liegestuetze-weste', name: 'Liegestütze', equipment: 'bodyweight' })
     const other = byId.get('bankdruecken-langhantel')!
     expect(withoutVest(other, [])).toBe(other)
+  })
+
+  it('Liegestützgriffe und Parallettes sind getrennt, an Parallettes geht auch alles für Griffe', () => {
+    expect(GEAR.map((g) => g.id)).toEqual(expect.arrayContaining(['griffe', 'parallettes']))
+    const ex = { id: 'pike-push-ups-griffe', locations: ['home' as const] }
+    expect(applyGear(ex, [])).toBeUndefined()
+    expect(applyGear(ex, ['griffe'])).toBe(ex)
+    expect(applyGear(ex, ['parallettes'])).toBe(ex)
   })
 })

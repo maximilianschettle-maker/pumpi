@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { setProfile, syncProfileContent } from '../db/profile.ts'
 import { PumpiDB } from '../db/schema.ts'
 import { ensureSeeded } from '../db/seed.ts'
-import { setSkillStage } from '../db/skills.ts'
+import { addSkill, removeSkill, setSkillStage } from '../db/skills.ts'
 import type { SetLog } from '../types.ts'
 import { CALISTHENICS } from './calisthenics.ts'
-import { activeSkills, currentStage, skillOfExercise, stageReady } from './skills.ts'
+import { activeSkills, currentStage, mySkills, skillLibrary, skillOfExercise, stageReady } from './skills.ts'
+import { EXERCISE_INFO } from '../exerciseInfo/info.ts'
+import { SEED_EXERCISES } from '../seed/exercises.ts'
 
 const SKILLS = CALISTHENICS.skills!
 const FRONT = SKILLS.find((s) => s.id === 'front-lever')!
@@ -18,10 +20,11 @@ function log(sessionId: string, exerciseId: string, reps: number, at: string, ex
 
 describe('Skill-Stufen', () => {
   it('jede Stufe ist eine Übung des Moduls, nur die letzte hat kein Ziel', () => {
-    const ids = new Set(CALISTHENICS.exercises.map((e) => e.id))
+    const ids = new Set([...CALISTHENICS.exercises, ...SEED_EXERCISES].map((e) => e.id))
     for (const skill of SKILLS) {
       skill.stages.forEach((s, i) => {
         expect(ids.has(s.exerciseId), s.exerciseId).toBe(true)
+        expect(EXERCISE_INFO[s.exerciseId], s.exerciseId).toBeDefined()
         expect(s.goal === undefined, s.exerciseId).toBe(i === skill.stages.length - 1)
       })
     }
@@ -32,9 +35,9 @@ describe('Skill-Stufen', () => {
 
   it('Skills gibt es nur mit der Sportart im Profil', () => {
     expect(activeSkills([{ sport: 'kraft' }])).toEqual([])
-    expect(activeSkills([{ sport: 'kraft' }, { sport: 'calisthenics' }])).toHaveLength(4)
+    expect(activeSkills([{ sport: 'kraft' }, { sport: 'calisthenics' }])).toHaveLength(SKILLS.length)
     expect(skillOfExercise('cali-front-lever-ein-bein', SKILLS)).toMatchObject({ skill: FRONT, index: 2 })
-    expect(skillOfExercise('klimmzuege-obergriff', SKILLS)).toBeUndefined()
+    expect(skillOfExercise('rudern-unter-dem-tisch-weste', SKILLS)).toBeUndefined()
   })
 
   it('aktuelle Stufe: gespeichert, sonst aus den Vorlagen, sonst die erste', () => {
@@ -90,5 +93,52 @@ describe('Skill-Stufen', () => {
     await ensureSeeded(plain)
     await syncProfileContent(plain)
     expect(await plain.exercises.get('cali-v-sit')).toBeUndefined()
+  })
+
+  it('meine Skills: ohne eigene Wahl die Start-Auswahl, die Bibliothek zeigt den Rest nach Schwierigkeit', () => {
+    const profile = [{ sport: 'kraft' as const }, { sport: 'calisthenics' as const }]
+    expect(mySkills(profile, undefined).map((s) => s.id).sort()).toEqual(['front-lever', 'handstand', 'l-sit', 'pistol-squat'])
+    expect(mySkills(profile, ['planche', 'gibt-es-nicht']).map((s) => s.id)).toEqual(['planche'])
+    expect(mySkills([{ sport: 'kraft' }], ['planche'])).toEqual([])
+    const groups = skillLibrary(profile, undefined)
+    expect(groups.map((g) => g.level.id)).toEqual(['anfaenger', 'mittel', 'fortgeschritten'])
+    const listed = groups.flatMap((g) => g.skills.map((s) => s.id))
+    expect(listed).toContain('klimmzug')
+    expect(listed).not.toContain('handstand')
+    expect(listed).toHaveLength(SKILLS.length - 4)
+    expect(skillLibrary(profile, SKILLS.map((s) => s.id))).toEqual([])
+  })
+
+  it('hinzufügen setzt die Einstiegsstufe und stellt die Übung ins Skills-Workout, entfernen nimmt sie dort wieder heraus', async () => {
+    const db = new PumpiDB('skills-4')
+    await ensureSeeded(db)
+    await setProfile(db, [{ sport: 'kraft' }, { sport: 'calisthenics' }])
+    const planche = SKILLS.find((s) => s.id === 'planche')!
+    await addSkill(db, planche, 1)
+    let settings = (await db.settings.get('main'))!
+    expect(settings.mySkills).toEqual(['l-sit', 'handstand', 'pistol-squat', 'front-lever', 'planche'])
+    expect(settings.skillStages).toMatchObject({ planche: 1 })
+    let skillsT = (await db.templates.get('cali-skills'))!
+    expect(skillsT.exercises.at(-1)).toMatchObject({ exerciseId: 'cali-planche-tuck', sets: 3, repMin: 5, repMax: 15 })
+    // ein zweites Mal ändert nichts
+    await addSkill(db, planche, 1)
+    expect((await db.templates.get('cali-skills'))!.exercises).toHaveLength(skillsT.exercises.length)
+    expect((await db.settings.get('main'))!.mySkills).toHaveLength(5)
+
+    // Klimmzüge stehen schon in einem Workout: die Stufe tauscht dort, nichts kommt doppelt dazu
+    const pullUp = SKILLS.find((s) => s.id === 'klimmzug')!
+    await addSkill(db, pullUp, 2)
+    expect((await db.templates.get('cali-pull'))!.exercises[0].exerciseId).toBe('klimmzuege-negativ')
+    expect((await db.templates.get('cali-skills'))!.exercises.some((e) => e.exerciseId === 'klimmzuege-negativ')).toBe(false)
+
+    await removeSkill(db, planche)
+    settings = (await db.settings.get('main'))!
+    expect(settings.mySkills).not.toContain('planche')
+    expect(settings.skillStages).toMatchObject({ planche: 1 })
+    skillsT = (await db.templates.get('cali-skills'))!
+    expect(skillsT.exercises.some((e) => e.exerciseId === 'cali-planche-tuck')).toBe(false)
+    // in anderen Workouts bleibt die Übung
+    await removeSkill(db, pullUp)
+    expect((await db.templates.get('cali-pull'))!.exercises[0].exerciseId).toBe('klimmzuege-negativ')
   })
 })

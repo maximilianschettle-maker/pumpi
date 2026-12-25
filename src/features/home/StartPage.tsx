@@ -10,7 +10,7 @@ import { useExerciseMap, useHistory, useNow, useProfile, useSettings, useTargets
 import { MODULE_BY_ID, type SportModule } from '../../sports/index.ts'
 import { stretchSummary } from '../../engine/stretch.ts'
 import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
-import { activeSkills, currentStage, stageReady } from '../../sports/skills.ts'
+import { activeSkills, currentStage, mySkills, stageReady } from '../../sports/skills.ts'
 import { db } from '../../db/schema.ts'
 import { setDeload, skipToday, startFreeSession, startSession, unskipToday } from '../../db/sessions.ts'
 import { acceptTip, dismissTip, ensureTip } from '../../db/tips.ts'
@@ -262,7 +262,8 @@ export default function StartPage() {
   const options = planned ? [planned, ...suggestion.options.filter((o) => o.template.id !== planned.template.id)].slice(0, 3) : suggestion.options
 
   const running = history.running
-  const skills = activeSkills(profile ?? [])
+  const hasSkills = activeSkills(profile ?? []).length > 0
+  const skills = mySkills(profile ?? [], settings.mySkills)
   const skillReady = skills.find((s) => stageReady(s, currentStage(s, settings.skillStages, templates), history.logs))
   const stretchEntry = profile?.find((p) => p.sport === 'stretching')
   const stretchGoal = stretchEntry ? (stretchEntry.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES) : undefined
@@ -608,14 +609,14 @@ export default function StartPage() {
 
       <DayStrip monday={week.thisWeek} now={now} slots={week.slots} sessions={history.sessions} setCounts={setCounts} settings={settings} />
 
-      {(skills.length > 0 || stretchGoal !== undefined || activities.length > 0) && <h2 className="ueberschrift -mb-3">Deine Sportarten</h2>}
+      {(hasSkills || stretchGoal !== undefined || activities.length > 0) && <h2 className="ueberschrift -mb-3">Deine Sportarten</h2>}
 
-      {skills.length > 0 && (
+      {hasSkills && (
         <section className="space-y-3">
           <Link to="/skills" className={`karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70 ${skillReady ? 'border-gruen' : ''}`}>
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{skillReady ? `${skillReady.name}: bereit für die nächste Stufe` : `Skills: ${skills.length} mit Stufen`}</div>
-              <div className="mt-0.5 truncate text-xs text-gedimmt">{skills.map((s) => s.name).join(', ')}</div>
+              <div className="font-medium">{skillReady ? `${skillReady.name}: bereit für die nächste Stufe` : skills.length > 0 ? `Skills: ${skills.length} mit Stufen` : 'Skills'}</div>
+              <div className="mt-0.5 truncate text-xs text-gedimmt">{skills.length > 0 ? skills.map((s) => s.name).join(', ') : 'Such dir einen Skill aus der Bibliothek aus.'}</div>
             </div>
             <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
           </Link>

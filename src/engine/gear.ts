@@ -3,7 +3,8 @@ import type { Exercise } from '../types.ts'
 /** Equipment für zu Hause, das bestimmte Übungen erst möglich macht. Stuhl, Tisch, Tür und Handtuch setzt die App voraus. */
 export const GEAR = [
   { id: 'stange', label: 'Klimmzugstange', hint: 'Klimmzüge, Hängen, Beinheben im Hang' },
-  { id: 'griffe', label: 'Liegestützgriffe oder Parallettes', hint: 'auch Holzgriffe: tiefere Liegestütze, Pike Push-ups, Stütz' },
+  { id: 'griffe', label: 'Liegestützgriffe', hint: 'niedrige Griffe: tiefere Liegestütze, Pike Push-ups, schont die Handgelenke' },
+  { id: 'parallettes', label: 'Parallettes oder Stützbarren', hint: 'höhere Holme: L-Sit, Tuck-Sit, Planche-Übungen, je nach Höhe auch Dips' },
   { id: 'baender', label: 'Widerstandsbänder', hint: 'Seitheben, Face Pulls, Curls, Trizeps' },
   { id: 'kurzhanteln', label: 'Kurzhanteln', hint: 'macht viele Gym-Übungen auch zu Hause möglich' },
   { id: 'abwheel', label: 'Ab-Wheel', hint: 'Rollouts' },
@@ -11,8 +12,11 @@ export const GEAR = [
 ] as const
 export type GearId = (typeof GEAR)[number]['id']
 
-/** Übungen, die zu Hause nur mit diesem Equipment gehen. Im Gym gilt die Einschränkung nicht. */
-export const HOME_NEEDS: Record<string, GearId> = {
+/** Niedrige Griffe oder höhere Holme: was an Liegestützgriffen geht, geht auch an Parallettes. */
+const GRIFFE: GearId[] = ['griffe', 'parallettes']
+
+/** Übungen, die zu Hause nur mit diesem Equipment gehen (bei mehreren reicht eines). Im Gym gilt die Einschränkung nicht. */
+export const HOME_NEEDS: Record<string, GearId | GearId[]> = {
   'klimmzuege-obergriff': 'stange',
   'klimmzuege-weste': 'stange',
   'chin-ups-untergriff': 'stange',
@@ -26,11 +30,14 @@ export const HOME_NEEDS: Record<string, GearId> = {
   'cali-front-lever-ein-bein': 'stange',
   'cali-front-lever-straddle': 'stange',
   'cali-front-lever': 'stange',
+  'cali-klimmzuege-hoch': 'stange',
+  'cali-muscle-up-negativ': 'stange',
+  'cali-muscle-up': 'stange',
   'ab-wheel-rollouts': 'abwheel',
-  'pike-push-ups-griffe': 'griffe',
-  'pike-push-ups-griffe-erhoeht': 'griffe',
-  'liegestuetze-griffe': 'griffe',
-  'tuck-sit-griffe': 'griffe',
+  'pike-push-ups-griffe': GRIFFE,
+  'pike-push-ups-griffe-erhoeht': GRIFFE,
+  'liegestuetze-griffe': GRIFFE,
+  'tuck-sit-griffe': GRIFFE,
   'seitheben-band': 'baender',
   'face-pulls-band': 'baender',
   'pull-aparts-band': 'baender',
@@ -60,7 +67,7 @@ export const HOME_WITH_DUMBBELLS = [
 export function applyGear<T extends Pick<Exercise, 'id' | 'locations'>>(ex: T, gear: readonly string[] | undefined): T | undefined {
   if (!gear) return ex
   const need = HOME_NEEDS[ex.id]
-  if (need && !gear.includes(need)) {
+  if (need && ![need].flat().some((g) => gear.includes(g))) {
     const locations = ex.locations.filter((l) => l !== 'home')
     return locations.length === ex.locations.length ? ex : locations.length > 0 ? { ...ex, locations } : undefined
   }

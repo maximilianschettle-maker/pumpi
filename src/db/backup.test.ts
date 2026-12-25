@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { SEED_EXERCISES } from '../seed/exercises.ts'
 import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
 import { exportBackup, importBackup, parseBackup } from './backup.ts'
+import { measuresBySite, saveBodyMeasure } from './bodyMeasure.ts'
 import { PumpiDB } from './schema.ts'
 import { ensureSeeded, resetToSeed } from './seed.ts'
 
@@ -30,6 +31,26 @@ describe('Seed in die Datenbank', () => {
 })
 
 describe('Backup', () => {
+  it('Körpermaße: ein Wert je Stelle und Tag, ältere Sicherungen ohne die Tabelle lassen sich einspielen', async () => {
+    const day = new Date('2026-12-24T08:00:00')
+    await saveBodyMeasure(db, 'oberarm', 38.44, day)
+    await saveBodyMeasure(db, 'oberarm', 38.6, day)
+    await saveBodyMeasure(db, 'taille', 84, day)
+    await saveBodyMeasure(db, 'taille', 0, day)
+    await saveBodyMeasure(db, 'oberarm', 39, new Date('2026-12-31T08:00:00'))
+    const by = measuresBySite(await db.bodyMeasures.toArray())
+    expect(by.get('oberarm')!.map((m) => m.cm)).toEqual([38.6, 39])
+    expect(by.get('taille')!.map((m) => m.cm)).toEqual([84])
+
+    const backup = JSON.parse(JSON.stringify(await exportBackup(db)))
+    expect(backup.tables.bodyMeasures).toHaveLength(3)
+    delete backup.tables.bodyMeasures
+    const parsed = parseBackup(JSON.stringify(backup))
+    if (!parsed.ok) throw new Error(parsed.error)
+    await importBackup(db, parsed.backup)
+    expect(await db.bodyMeasures.count()).toBe(0)
+  })
+
   it('Export und Import stellen den Stand vollständig wieder her', async () => {
     await db.exercises.update('beinpresse', { name: 'Meine Beinpresse' })
     await db.bodyWeights.put({ id: 'w1', date: '2026-12-09', kg: 82.5 })

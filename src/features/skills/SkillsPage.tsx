@@ -1,11 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Check } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Plus, X } from 'lucide-react'
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { useExerciseMap, useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
-import { setSkillStage } from '../../db/skills.ts'
+import { addSkill, removeSkill, setSkillStage } from '../../db/skills.ts'
 import { lastPerformance } from '../../engine/progression.ts'
-import { SETS_FOR_NEXT_STAGE, activeSkills, currentStage, stageReady } from '../../sports/skills.ts'
+import { SETS_FOR_NEXT_STAGE, type Skill, activeSkills, currentStage, mySkills, skillLibrary, stageReady } from '../../sports/skills.ts'
+import type { Exercise, WorkoutTemplate } from '../../types.ts'
 
 /** Skills als Leitern: aktuelle Stufe, Ziel für den Aufstieg, auf- und absteigen. */
 export default function SkillsPage() {
@@ -16,9 +19,12 @@ export default function SkillsPage() {
     const templates = await db.templates.toArray()
     return { templates, logs: await db.setLogs.toArray() }
   }, [])
+  const [library, setLibrary] = useState(false)
   if (!profile || !settings || !exercises || !data) return null
 
-  const skills = activeSkills(profile)
+  const skills = mySkills(profile, settings.mySkills)
+  const groups = skillLibrary(profile, settings.mySkills)
+  const hasLibrary = activeSkills(profile).length > 0
   return (
     <div className="space-y-6">
       <div>
@@ -32,7 +38,8 @@ export default function SkillsPage() {
         </p>
       </div>
 
-      {skills.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Keine deiner Sportarten bringt Skills mit.</p>}
+      {!hasLibrary && <p className="karte p-4 text-sm text-gedimmt">Keine deiner Sportarten bringt Skills mit.</p>}
+      {hasLibrary && skills.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Du übst gerade keinen Skill. Such dir unten einen aus der Bibliothek aus.</p>}
 
       {skills.map((skill) => {
         const index = currentStage(skill, settings.skillStages, data.templates)
@@ -80,11 +87,140 @@ export default function SkillsPage() {
                     Eine Stufe zurück
                   </button>
                 </div>
+                <button type="button" className="min-h-11 w-full text-sm text-gedimmt underline" onClick={() => void removeSkill(db, skill)}>
+                  Nicht mehr üben
+                </button>
               </div>
             </div>
           </section>
         )
       })}
+
+      {hasLibrary && (
+        <div className="space-y-2">
+          <button type="button" className="taste-akzent flex w-full items-center justify-center gap-2" disabled={groups.length === 0} onClick={() => setLibrary(true)}>
+            <Plus size={18} aria-hidden /> Skill hinzufügen
+          </button>
+          <p className="text-center text-xs text-gedimmt">
+            {groups.length === 0 ? 'Du übst schon alle Skills aus der Bibliothek.' : 'Aus der Bibliothek, sortiert von Anfänger bis Fortgeschritten.'}
+          </p>
+        </div>
+      )}
+
+      {library && <SkillLibrary groups={groups} exercises={exercises} stored={settings.skillStages} templates={data.templates} onClose={() => setLibrary(false)} />}
     </div>
+  )
+}
+
+/** Bibliothek: Skills nach Schwierigkeit; ein Tipp zeigt die Leiter und fragt, auf welcher Stufe man einsteigt. */
+function SkillLibrary({
+  groups,
+  exercises,
+  stored,
+  templates,
+  onClose,
+}: {
+  groups: ReturnType<typeof skillLibrary>
+  exercises: Map<string, Exercise>
+  stored: Record<string, number> | undefined
+  templates: WorkoutTemplate[]
+  onClose: () => void
+}) {
+  const [picked, setPicked] = useState<{ skill: Skill; index: number }>()
+  const unitOf = (id: string) => (exercises.get(id)?.unit === 'seconds' ? 'Sek.' : 'Wdh')
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60" role="dialog" aria-modal="true" aria-label="Skill-Bibliothek" onClick={onClose}>
+      <div className="mx-auto flex max-h-[90%] w-full max-w-xl flex-col rounded-t-2xl border-t border-rand bg-grund" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-2 px-4 pt-4">
+          <div className="min-w-0">
+            {picked ? (
+              <button type="button" className="-ml-2 inline-flex min-h-8 items-center gap-1 px-2 text-xs text-gedimmt" onClick={() => setPicked(undefined)}>
+                <ArrowLeft size={14} aria-hidden /> Bibliothek
+              </button>
+            ) : (
+              <div className="text-xs text-gedimmt">Von Anfänger bis Fortgeschritten</div>
+            )}
+            <div className="font-semibold leading-snug">{picked ? picked.skill.name : 'Skill-Bibliothek'}</div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Schließen" className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center text-gedimmt">
+            <X size={22} aria-hidden />
+          </button>
+        </div>
+
+        {!picked && (
+          <div className="space-y-5 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3">
+            {groups.map(({ level, skills }) => (
+              <section key={level.id} className="space-y-2">
+                <div>
+                  <h2 className="ueberschrift">{level.label}</h2>
+                  <p className="text-xs text-gedimmt">{level.hint}</p>
+                </div>
+                <div className="karte divide-y divide-rand">
+                  {skills.map((skill) => (
+                    <button
+                      key={skill.id}
+                      type="button"
+                      className="flex w-full items-center gap-3 px-4 py-3 text-left active:opacity-70"
+                      onClick={() => setPicked({ skill, index: currentStage(skill, stored, templates) })}
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium">{skill.name}</div>
+                        <div className="mt-0.5 text-xs text-gedimmt">{skill.about}</div>
+                        <div className="mt-1 text-xs text-gedimmt">{skill.stages.length} Stufen</div>
+                      </div>
+                      <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+
+        {picked && (
+          <div className="space-y-4 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3">
+            <p className="text-sm text-gedimmt">{picked.skill.about}</p>
+            <div className="space-y-2">
+              <h2 className="ueberschrift">Wo steigst du ein?</h2>
+              <p className="text-xs text-gedimmt">Im Zweifel unten anfangen. Du kannst später jederzeit auf- oder absteigen.</p>
+              <div className="karte divide-y divide-rand" role="radiogroup" aria-label="Stufe zum Einstieg">
+                {picked.skill.stages.map((s, i) => (
+                  <button
+                    key={s.exerciseId}
+                    type="button"
+                    role="radio"
+                    aria-checked={i === picked.index}
+                    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm ${i === picked.index ? 'font-semibold' : 'text-gedimmt'}`}
+                    onClick={() => setPicked({ ...picked, index: i })}
+                  >
+                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs ${i === picked.index ? 'border-akzent bg-akzent text-grund' : 'border-rand'}`}>
+                      {i === picked.index ? <Check size={14} aria-hidden /> : i + 1}
+                    </span>
+                    <span className="min-w-0 flex-1">{exercises.get(s.exerciseId)?.name ?? s.exerciseId}</span>
+                    {s.goal && (
+                      <span className="shrink-0 text-xs font-normal tabular-nums text-gedimmt">
+                        Ziel {s.goal} {unitOf(s.exerciseId)}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="taste-akzent w-full"
+              onClick={() => {
+                void addSkill(db, picked.skill, picked.index)
+                onClose()
+              }}
+            >
+              Zu meinen Skills hinzufügen
+            </button>
+            <p className="text-center text-xs text-gedimmt">Die Übung dieser Stufe kommt in dein Workout „Calisthenics Skills", falls sie noch in keinem Workout steht.</p>
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body,
   )
 }

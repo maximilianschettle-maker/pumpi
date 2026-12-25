@@ -11,7 +11,7 @@ import type {
   Tip,
   VolumeTarget,
   WorkoutTemplate,
-} from '../types.ts'
+ BodyMeasure } from '../types.ts'
 
 export class PumpiDB extends Dexie {
   exercises!: EntityTable<Exercise, 'id'>
@@ -24,6 +24,7 @@ export class PumpiDB extends Dexie {
   skipEvents!: EntityTable<SkipEvent, 'id'>
   tips!: EntityTable<Tip, 'id'>
   bodyWeights!: EntityTable<BodyWeight, 'id'>
+  bodyMeasures!: EntityTable<BodyMeasure, 'id'>
   settings!: EntityTable<Settings, 'id'>
 
   constructor(name = 'pumpi') {
@@ -41,6 +42,8 @@ export class PumpiDB extends Dexie {
       bodyWeights: 'id, date',
       settings: 'id',
     })
+    // Körpermaße (Umfänge) kamen später dazu
+    this.version(2).stores({ bodyMeasures: 'id, date, site' })
   }
 }
 
@@ -56,8 +59,11 @@ export const TABLE_NAMES = [
   'skipEvents',
   'tips',
   'bodyWeights',
+  'bodyMeasures',
   'settings',
 ] as const
 export type TableName = (typeof TABLE_NAMES)[number]
+/** Tabellen, die in älteren Sicherungen fehlen dürfen. */
+export const LATER_TABLES: TableName[] = ['bodyMeasures']
 
 export const db = new PumpiDB()

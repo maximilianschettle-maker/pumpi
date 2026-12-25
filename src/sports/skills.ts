@@ -9,20 +9,48 @@ export interface SkillStage {
 }
 
 /** Ein Skill ist eine Leiter von Übungen. Im Plan steht immer nur die aktuelle Stufe. */
+export type SkillLevel = 'anfaenger' | 'mittel' | 'fortgeschritten'
+
+export const SKILL_LEVELS: { id: SkillLevel; label: string; hint: string }[] = [
+  { id: 'anfaenger', label: 'Anfänger', hint: 'Der Einstieg geht ohne Vorerfahrung.' },
+  { id: 'mittel', label: 'Mittel', hint: 'Baut auf einer soliden Grundkraft auf.' },
+  { id: 'fortgeschritten', label: 'Fortgeschritten', hint: 'Dauert Monate bis Jahre und braucht viel Kraft.' },
+]
+
 export interface Skill {
   id: string
   name: string
   sport: SportId
+  /** wie schwer das Ziel der Leiter ist; danach ist die Bibliothek sortiert */
+  level: SkillLevel
+  /** ein Satz: was der Skill ist und was man dafür braucht */
+  about: string
+  /** steht bei allen in „Meine Skills", die noch nie selbst gewählt haben */
+  starter?: boolean
   stages: SkillStage[]
 }
 
 /** Sätze der letzten Einheit, die das Ziel erreichen müssen. */
 export const SETS_FOR_NEXT_STAGE = 2
 
-/** Skills der gewählten Sportarten. */
+/** Alle Skills der gewählten Sportarten (die ganze Bibliothek). */
 export function activeSkills(profile: ProfileEntry[]): Skill[] {
   const active = new Set(profile.map((p) => p.sport))
   return MODULES.filter((m) => active.has(m.id)).flatMap((m) => m.skills ?? [])
+}
+
+/** Skills, an denen gerade gearbeitet wird: die selbst gewählten, ohne eigene Wahl die Start-Auswahl. */
+export function mySkills(profile: ProfileEntry[], chosen: string[] | undefined): Skill[] {
+  const all = activeSkills(profile)
+  if (!chosen) return all.filter((s) => s.starter)
+  return chosen.flatMap((id) => all.find((s) => s.id === id) ?? [])
+}
+
+/** Die Bibliothek ohne die eigenen Skills, nach Schwierigkeit gruppiert; leere Gruppen fallen weg. */
+export function skillLibrary(profile: ProfileEntry[], chosen: string[] | undefined): { level: (typeof SKILL_LEVELS)[number]; skills: Skill[] }[] {
+  const mine = new Set(mySkills(profile, chosen).map((s) => s.id))
+  const rest = activeSkills(profile).filter((s) => !mine.has(s.id))
+  return SKILL_LEVELS.map((level) => ({ level, skills: rest.filter((s) => s.level === level.id) })).filter((g) => g.skills.length > 0)
 }
 
 export function skillOfExercise(exerciseId: string, skills: Skill[]): { skill: Skill; index: number } | undefined {

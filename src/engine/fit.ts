@@ -1,5 +1,5 @@
 import { exerciseActive, profileOf } from '../sports/profile.ts'
-import { activeSkills } from '../sports/skills.ts'
+import { mySkills } from '../sports/skills.ts'
 import type { Exercise, Settings, WorkoutTemplate } from '../types.ts'
 import { applyGear, withGear, withoutVest } from './gear.ts'
 import { similarExercises } from './similar.ts'
@@ -11,7 +11,7 @@ import { similarExercises } from './similar.ts'
  * (ein Skill lässt sich nicht ersetzen), fällt die Übung weg. Nichts davon wird gespeichert: mit dem Equipment
  * kommt das Original von selbst zurück. Eigene Workouts und das Gym bleiben unberührt.
  */
-export function fitTemplates(all: WorkoutTemplate[], exercises: Exercise[], settings: Pick<Settings, 'homeGear' | 'profile' | 'supersets'> | undefined): WorkoutTemplate[] {
+export function fitTemplates(all: WorkoutTemplate[], exercises: Exercise[], settings: Pick<Settings, 'homeGear' | 'profile' | 'supersets' | 'mySkills'> | undefined): WorkoutTemplate[] {
   const pref = settings?.supersets ?? 'ja'
   const loosened = pref === 'ja' ? all : all.map((t) => limitSupersets(t, pref))
   const templates = loosened.every((t, i) => t === all[i]) ? all : loosened
@@ -20,7 +20,7 @@ export function fitTemplates(all: WorkoutTemplate[], exercises: Exercise[], sett
   const profile = profileOf(settings)
   const byId = new Map(exercises.map((e) => [e.id, e]))
   const pool = withGear(exercises.filter((e) => exerciseActive(e, profile)), gear)
-  const skills = new Set(activeSkills(profile).flatMap((s) => s.stages.map((st) => st.exerciseId)))
+  const skills = new Set(mySkills(profile, settings?.mySkills).flatMap((s) => s.stages.map((st) => st.exerciseId)))
   const possible = (ex: Exercise) => applyGear(ex, gear)?.locations.includes('home') ?? false
   const label = (ex: Exercise) => withoutVest(ex, gear).name
 

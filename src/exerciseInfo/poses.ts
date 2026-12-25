@@ -146,9 +146,17 @@ export const FIGURES = {
     P(28, 47, 30, [40, 92, -1], [11, 19, 1], { foot: -90, head: 20, props: [['line', 6, 4, 6, 92]] }),
   ],
   plancheLean: [plankTop({ label: 'normaler Stütz' }), P(41, 74, 100, [56, 92, -1], [9, 84, 1], { foot: 0, head: 100, label: 'Schultern vor die Hände' })],
+  plancheTuck: [P(46, 70, 100, [58, 92, 1], [30, -80], { foot: -90, head: 100 })],
+  plancheAdvTuck: [P(44, 68, 90, [58, 92, 1], [-20, -90], { foot: -90, head: 100 })],
+  planche: [P(44, 70, 90, [59, 92, 1], [-90, -90], { foot: -90, head: 100 })],
   // Ziehen
   klimmzug: [hang([155, 155], { label: 'von vorn' }), hang([60, 180])],
   chinup: [H(58, 14, 180, [180, 180], [3, 0], { sw: 8, hw: 4, floor: false, props: BAR_FRONT, label: 'von vorn, enger Untergriff' }), H(58, 14, 180, [12, 180], [3, 0], { sw: 8, hw: 4, floor: false, props: BAR_FRONT })],
+  muscleUp: [
+    hang([155, 155], { label: 'Hang' }),
+    hang([60, 180], { label: 'hoch ziehen' }),
+    H(58, 44, 180, DOWN, [3, 0], { sw: 8, hw: 4, floor: false, props: [['line', 20, 44, 80, 44]], label: 'Stütz über der Stange' }),
+  ],
   archerKlimmzug: [hang([155, 155], { label: 'von vorn' }), hang([60, 180], { arm2: [-106, -106] })],
   klimmzugNegativ: [hang([60, 180], { label: 'oben einsteigen' }), hang([110, 170], { label: 'langsam ablassen' }), hang([155, 155])],
   scapula: [hang([155, 155], { label: 'locker hängen' }), hang([149, 149], { label: 'Schultern nach unten ziehen' })],
