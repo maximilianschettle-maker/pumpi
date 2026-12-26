@@ -50,7 +50,7 @@ export const STRETCHING: SportModule = {
   name: 'Flexibility & Mobility',
   kind: 'mobility',
   summary: 'Leichtes Stretching mit Timer, intensives Flexibilitätstraining und aktive Flexibilität mit Compression. Ziel in Minuten pro Woche.',
-  detail: 'Dehn-Routinen zählen weder als Trainingsvolumen noch für die Erholung und blockieren kein Workout. Nach einem Training schlägt die App eine kurze Runde für die trainierten Muskeln vor. In den längeren Flexibility-Workouts zählen nur die Übungen als Sätze, bei denen Muskeln aktiv arbeiten.',
+  detail: 'Die längeren Workouts (aktive Flexibilität, Compression und intensives Flexibilitätstraining) sind richtiges Training: Übungen, bei denen Muskeln aktiv arbeiten, zählen als Sätze in dein Wochenvolumen, fordernde Übungen brauchen Erholung, und an Flexibility-Tagen deines Standardplans schlägt die App ein passendes Workout vor. Nur die kurzen Dehn-Routinen (leichtes Stretching) zählen weder als Volumen noch für die Erholung; nach einem Krafttraining schlägt die App eine kurze Runde für die trainierten Muskeln vor.',
   exercises: FLEX_EXERCISES,
   templates: FLEX_TEMPLATES,
 }

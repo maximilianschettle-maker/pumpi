@@ -34,6 +34,7 @@ function TimeCard({
   sports,
   onToggle,
   onChange,
+  onSecond,
   onDelete,
 }: {
   entry: Entry
@@ -41,6 +42,8 @@ function TimeCard({
   sports: SportModule[]
   onToggle: () => void
   onChange: (patch: Partial<Entry>) => void
+  /** legt einen zweiten Eintrag am selben Tag an */
+  onSecond: () => void
   onDelete: () => void
 }) {
   const module = entry.sport ? MODULE_BY_ID.get(entry.sport) : undefined
@@ -122,6 +125,9 @@ function TimeCard({
                 ))}
             </select>
           </label>
+          <button type="button" onClick={onSecond} className="taste w-full">
+            <Plus size={16} aria-hidden /> Zweites Training an diesem Tag
+          </button>
           <button type="button" onClick={onDelete} className="taste-gefahr w-full">
             <Trash2 size={16} aria-hidden /> Eintrag entfernen
           </button>
@@ -245,17 +251,17 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
   }
   const free = trainings.filter((e) => !e.templateId).length
   const short = targets.filter((t) => (volume.groups[t.id] ?? 0) < t.targetMin)
-  // dieselbe Art zweimal am selben Tag ließe sich später nicht auseinanderhalten
-  const clash = sorted.find((e, i) => sorted.some((o, j) => j < i && o.weekday === e.weekday && o.sport === e.sport))
+  // zwei Trainings an einem Tag gehen; nur dieselbe Art zur selben Uhrzeit ließe sich nicht auseinanderhalten
+  const clash = sorted.find((e, i) => sorted.some((o, j) => j < i && o.weekday === e.weekday && o.sport === e.sport && o.time === e.time))
 
   function patch(key: number, change: Partial<Entry>) {
     setEntries((list) => list.map((e) => (e.key === key ? { ...e, ...change } : e)))
     setDirty(true)
   }
 
-  function addOn(weekday: number) {
+  function addOn(weekday: number, time = '18:00') {
     const key = Math.max(-1, ...entries.map((e) => e.key)) + 1
-    setEntries([...entries, { key, sport: '', weekday, time: '18:00', location: 'gym', minutes: 40, templateId: '' }])
+    setEntries([...entries, { key, sport: '', weekday, time, location: 'gym', minutes: 40, templateId: '' }])
     setOpenKey(key)
     setDirty(true)
   }
@@ -327,11 +333,12 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
               >
                 {WEEKDAY_SHORT[d]}
                 {count === 0 && <Plus size={12} aria-hidden />}
+                {count > 1 && <span className="text-[10px] font-normal leading-none">{count}×</span>}
               </button>
             )
           })}
         </div>
-        <p className="text-xs text-gedimmt">Tippe einen Tag an, um ihn dazuzunehmen. Dann stellst du ein: Training im Gym oder zu Hause, eine andere Sportart, Uhrzeit und wie viel Zeit du hast.</p>
+        <p className="text-xs text-gedimmt">Tippe einen Tag an, um ihn dazuzunehmen. Dann stellst du ein: Training im Gym oder zu Hause, eine andere Sportart, Uhrzeit und wie viel Zeit du hast. Für zwei Trainings an einem Tag öffnest du den Eintrag und tippst auf „Zweites Training an diesem Tag".</p>
         <ul className="space-y-2">
           {sorted.map((e) => (
             <TimeCard
@@ -341,6 +348,7 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
               sports={sports}
               onToggle={() => setOpenKey(openKey === e.key ? null : e.key)}
               onChange={(change) => patch(e.key, change)}
+              onSecond={() => addOn(e.weekday, e.time < '12:00' ? '18:00' : '07:00')}
               onDelete={() => {
                 setEntries(entries.filter((x) => x.key !== e.key))
                 setDirty(true)
@@ -353,7 +361,7 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
         </button>
         {sports.length === 0 && (
           <p className="text-xs text-gedimmt">
-            Pole Dance, Tanzen oder Stretching einplanen? Wähle die Sportart zuerst im{' '}
+            Pole Dance, Tanzen oder Flexibility & Mobility einplanen? Wähle die Sportart zuerst im{' '}
             <Link to="/profil" className="underline">
               Profil
             </Link>
@@ -414,7 +422,7 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
       <section className="space-y-2">
         {clash && (
           <p className="text-sm text-gelb">
-            {WEEKDAYS[clash.weekday - 1]} hat zwei Einträge derselben Art. Die App erkennt pro Tag nur einen davon als erledigt. Lege einen auf einen anderen Tag.
+            {WEEKDAYS[clash.weekday - 1]} hat zwei Einträge derselben Art zur selben Uhrzeit. Gib dem zweiten eine andere Uhrzeit, zum Beispiel morgens und abends.
           </p>
         )}
         <button type="button" onClick={() => void save()} disabled={!dirty || saving || !!clash} className="taste-akzent min-h-14 w-full text-base">

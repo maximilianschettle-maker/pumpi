@@ -1,3 +1,4 @@
+import { dayRanks } from './planner.ts'
 import type { Exercise, Location, Session, SetLog, SkipEvent, SkipReason, Slot, SportId, VolumeTarget } from '../types.ts'
 import { sessionMinutes } from './sessionStats.ts'
 import { addDays, dayKey, startOfDay, weekStartOf } from './time.ts'
@@ -102,6 +103,8 @@ export function calendarEntries(sessions: Session[], slots: Slot[], skips: SkipE
 
   const today = startOfDay(now)
   const linked = new Set(sessions.map((s) => s.slotId).filter(Boolean))
+  // zwei Termine derselben Art an einem Tag: erst das zweite Training erledigt den zweiten
+  const ranks = dayRanks(slots)
   for (const slot of slots) {
     const start = new Date(slot.start)
     const title = slot.customName ?? names.slots?.get(slot.id) ?? (slot.sport ? names.sports.get(slot.sport) : names.templates.get(slot.assignedTemplateId ?? '')) ?? 'Training'
@@ -115,7 +118,7 @@ export function calendarEntries(sessions: Session[], slots: Slot[], skips: SkipE
     const done =
       slot.status === 'done' ||
       linked.has(slot.id) ||
-      (days.get(dayKey(start)) ?? []).some((e) => e.session && (slot.sport ? e.session.sport === slot.sport : !e.session.activity && !e.session.stretch))
+      (days.get(dayKey(start)) ?? []).filter((e) => e.session && (slot.sport ? e.session.sport === slot.sport : !e.session.activity && !e.session.stretch)).length > (ranks.get(slot.id) ?? 0)
     if (done) continue
     add({ ...base, kind: start < today ? 'missed' : 'planned' })
   }

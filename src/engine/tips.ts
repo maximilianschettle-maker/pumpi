@@ -1,7 +1,7 @@
 import type { AvailabilityTemplate, Exercise, Session, SetLog, Settings, SkipEvent, SkipReason, Slot, Tip, TipType, VolumeTarget, WorkoutTemplate } from '../types.ts'
 import { countsForBlock, deloadActive } from './block.ts'
 import { estimateMinutes } from './duration.ts'
-import { slotStatus } from './planner.ts'
+import { dayRanks, slotStatus } from './planner.ts'
 import { exerciseHistory, isPlateau } from './progression.ts'
 import { similarExercises } from './similar.ts'
 import { LEGS_FALLBACK_TEMPLATE_ID, blockProgress } from './suggest.ts'
@@ -126,6 +126,7 @@ function weakTip(input: TipInput): TipDraft[] {
 function skipTip(input: TipInput): TipDraft[] {
   const since = addDays(weekStartOf(input.now), -56).toISOString()
   const groups = new Map<string, { weekday: number; time: string; location: Slot['location']; total: number; failed: number; reasons: SkipReason[] }>()
+  const ranks = dayRanks(input.slots)
   for (const slot of input.slots) {
     const start = new Date(slot.start)
     // Kurse sind fest: kürzen ergibt dort keinen Sinn
@@ -135,7 +136,7 @@ function skipTip(input: TipInput): TipDraft[] {
     const g = groups.get(key) ?? { weekday: isoWeekday(start), time: timeOf(start), location: slot.location, total: 0, failed: 0, reasons: [] }
     groups.set(key, g)
     g.total++
-    const status = slotStatus({ id: slot.id, start }, input.sessions, input.skips, input.now)
+    const status = slotStatus({ id: slot.id, start, rank: ranks.get(slot.id) }, input.sessions, input.skips, input.now)
     if (status === 'skipped' || status === 'missed') {
       g.failed++
       const day = start.toDateString()

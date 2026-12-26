@@ -268,3 +268,45 @@ export function flexInsights(goals: FlexGoal[], measures: FlexMeasure[], logs: P
   }
   return out
 }
+
+/**
+ * Workouts, aus denen die App für Flexibility-Tage wählt: die der eigenen Ziele; ohne Ziele alle mitgelieferten und
+ * eigenen, deren Technik zur Erfahrung passt. Gesperrtes und fehlendes Zubehör regelt die Vorschau des Workouts.
+ */
+export function flexCandidates(templates: WorkoutTemplate[], goals: FlexGoal[], exerciseById: Map<string, Exercise>, maxLevel?: number): WorkoutTemplate[] {
+  const wanted = new Set(goals.flatMap((g) => g.workouts))
+  const focus = templates.filter((t) => wanted.has(t.id))
+  if (focus.length > 0) return focus
+  return templates.filter((t) => maxLevel === undefined || Math.max(0, ...t.exercises.map((te) => exerciseById.get(te.exerciseId)?.flex?.level ?? 0)) <= maxLevel)
+}
+
+/**
+ * Belegt die offenen Flexibility-Termine der Woche mit Workouts: reihum, was am längsten nicht dran war, und in einen
+ * Termin nur, was in seine Zeit passt (mit zehn Minuten Luft; passt nichts, das kürzeste). So kommt jedes Workout der
+ * Schwerpunkte dran, bevor sich eines wiederholt.
+ */
+export function planFlexWeek(
+  slots: { id: string; start: Date; maxMinutes: number }[],
+  candidates: WorkoutTemplate[],
+  sessions: Pick<Session, 'templateId' | 'startedAt' | 'status'>[],
+  exerciseById: Map<string, Exercise>,
+): Map<string, WorkoutTemplate> {
+  const out = new Map<string, WorkoutTemplate>()
+  if (candidates.length === 0) return out
+  const last = new Map<string, string>()
+  for (const s of sessions) {
+    if (!s.templateId || s.status === 'running') continue
+    if ((last.get(s.templateId) ?? '') < s.startedAt) last.set(s.templateId, s.startedAt)
+  }
+  const minutes = (t: WorkoutTemplate) => flexSeconds(t.exercises, exerciseById) / 60
+  // Reihenfolge: nie gemacht zuerst, dann das am längsten zurückliegende
+  const queue = [...candidates].sort((a, b) => (last.get(a.id) ?? '').localeCompare(last.get(b.id) ?? ''))
+  for (const slot of [...slots].sort((a, b) => a.start.getTime() - b.start.getTime())) {
+    const fits = queue.find((t) => minutes(t) <= slot.maxMinutes + 10) ?? [...queue].sort((a, b) => minutes(a) - minutes(b))[0]
+    out.set(slot.id, fits)
+    // ans Ende der Schlange: erst wieder dran, wenn alle anderen durch sind
+    queue.splice(queue.indexOf(fits), 1)
+    queue.push(fits)
+  }
+  return out
+}

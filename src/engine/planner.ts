@@ -443,8 +443,26 @@ function courseClashes(slot: PlanSlot, template: WorkoutTemplate, input: PlanInp
 export type SlotStatus = 'open' | 'done' | 'skipped' | 'missed'
 
 /** Stand eines Termins, abgeleitet aus Trainings und Absagen: nichts davon wird doppelt gespeichert. */
+/**
+ * Rang jedes Termins unter den Terminen derselben Art am selben Tag (0 = der erste). Damit lassen sich zwei Trainings
+ * an einem Tag auseinanderhalten: das erste Training des Tages erledigt den ersten Termin, das zweite den zweiten.
+ */
+export function dayRanks(slots: { id: string; start: Date | string; sport?: string }[]): Map<string, number> {
+  const sorted = slots.map((s) => ({ id: s.id, start: new Date(s.start), sport: s.sport ?? '' })).sort((a, b) => a.start.getTime() - b.start.getTime())
+  const seen = new Map<string, number>()
+  const ranks = new Map<string, number>()
+  for (const s of sorted) {
+    const key = `${dayKey(s.start)}|${s.sport}`
+    const rank = seen.get(key) ?? 0
+    ranks.set(s.id, rank)
+    seen.set(key, rank + 1)
+  }
+  return ranks
+}
+
 export function slotStatus(
-  slot: { id: string; start: Date; sport?: string },
+  /** `rank`: der wievielte Termin dieser Art am Tag (aus `dayRanks`); fehlt: der erste */
+  slot: { id: string; start: Date; sport?: string; rank?: number },
   sessions: Pick<Session, 'startedAt' | 'sport' | 'activity'>[],
   skips: Pick<SkipEvent, 'date' | 'slotId'>[],
   now: Date,
@@ -452,7 +470,7 @@ export function slotStatus(
   const day = dayKey(slot.start)
   // ein Kurs-Termin ist durch eine Einheit derselben Sportart erledigt, ein Trainingstermin durch ein Krafttraining
   const counts = (s: Pick<Session, 'sport' | 'activity'>) => (slot.sport ? s.sport === slot.sport : !s.activity)
-  if (sessions.some((s) => counts(s) && dayKey(new Date(s.startedAt)) === day)) return 'done'
+  if (sessions.filter((s) => counts(s) && dayKey(new Date(s.startedAt)) === day).length > (slot.rank ?? 0)) return 'done'
   if (skips.some((s) => s.slotId === slot.id || (!s.slotId && dayKey(new Date(s.date)) === day))) return 'skipped'
   if (slot.start < startOfDay(now)) return 'missed'
   return 'open'

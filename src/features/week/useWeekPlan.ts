@@ -5,15 +5,20 @@ import { db } from '../../db/schema.ts'
 import { ensureWeek } from '../../db/week.ts'
 import { activityBlocks, mainMuscles, sportBlocks, sportProfile } from '../../engine/sportLoad.ts'
 import { MODULE_BY_ID } from '../../sports/index.ts'
-import { planSlots, slotStatus, type Assignment, type Plan, type SlotStatus } from '../../engine/planner.ts'
+import { dayRanks, planSlots, slotStatus, type Assignment, type Plan, type SlotStatus } from '../../engine/planner.ts'
 import { addDays, dayKey, weekStartOf } from '../../engine/time.ts'
-import type { Session, SkipEvent, Slot } from '../../types.ts'
+import type { Session, SkipEvent, Slot, WorkoutTemplate } from '../../types.ts'
+import { EXPERIENCE_MAX_LEVEL } from '../../engine/flexGoals.ts'
+import { flexCandidates, planFlexWeek } from '../../engine/flexPlan.ts'
+import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
 
 export interface WeekSlot {
   slot: Slot
   start: Date
   status: SlotStatus
   assignment?: Assignment
+  /** Flexibility-Termin: das Workout, das die App dafür vorschlägt */
+  flex?: WorkoutTemplate
   /** das Training dieses Tages, wenn erledigt */
   session?: Session
   skip?: SkipEvent
@@ -44,14 +49,18 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
   }, [key])
 
   const slots = useLiveQuery(() => db.slots.where('weekStart').anyOf(key, nextKey).toArray(), [key, nextKey])
+  // Flexibility-Workouts laufen nicht über den Kraft-Planer; ihre Termine belegt eine eigene, einfache Rechnung
+  const flexTemplates = useLiveQuery(async () => (await db.templates.toArray()).filter((t) => t.sport === 'stretching'), [])
 
   return useMemo(() => {
-    if (!exercises || !templates || !targets || !settings || !history || !slots) return undefined
+    if (!exercises || !templates || !targets || !settings || !history || !slots || !flexTemplates) return undefined
     const sessions = history.running ? [...history.sessions, history.running] : history.sessions
+    // zwei Termine derselben Art an einem Tag: das n-te Training des Tages gehört zum n-ten Termin
+    const ranks = dayRanks(slots)
     const rows = slots
       .map((slot) => {
         const start = new Date(slot.start)
-        return { slot, start, status: slotStatus({ id: slot.id, start, sport: slot.sport }, sessions, history.skips, now) }
+        return { slot, start, status: slotStatus({ id: slot.id, start, sport: slot.sport, rank: ranks.get(slot.id) }, sessions, history.skips, now) }
       })
       .sort((a, b) => a.start.getTime() - b.start.getTime())
     // Kommende Kurse (Pole, Tanzen) zählen schon mit, damit der Planer ihre Belastung berücksichtigt
@@ -83,6 +92,13 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
       sessions: strength,
     })
     const byId = new Map(plan.assignments.map((a) => [a.slot.id, a]))
+    const experience = settings.flexLevel?.experience
+    const flexPlan = planFlexWeek(
+      rows.filter((r) => r.slot.sport === 'stretching' && r.status === 'open').map((r) => ({ id: r.slot.id, start: r.start, maxMinutes: r.slot.maxMinutes })),
+      flexCandidates(flexTemplates, (settings.flexGoals ?? []).flatMap((g) => FLEX_GOAL_BY_ID.get(g) ?? []), exercises, experience ? EXPERIENCE_MAX_LEVEL[experience] : undefined),
+      sessions,
+      exercises,
+    )
     return {
       plan,
       thisWeek: new Date(`${key}T00:00:00`),
@@ -92,10 +108,16 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
         return {
           ...r,
           assignment: byId.get(r.slot.id),
-          session: r.status === 'done' ? sessions.find((s) => (r.slot.sport ? s.sport === r.slot.sport : !s.activity) && dayKey(new Date(s.startedAt)) === day) : undefined,
+          flex: flexPlan.get(r.slot.id),
+          session:
+            r.status === 'done'
+              ? sessions
+                  .filter((s) => (r.slot.sport ? s.sport === r.slot.sport : !s.activity) && dayKey(new Date(s.startedAt)) === day)
+                  .sort((a, b) => a.startedAt.localeCompare(b.startedAt))[ranks.get(r.slot.id) ?? 0]
+              : undefined,
           skip: r.status === 'skipped' ? history.skips.find((s) => s.slotId === r.slot.id || (!s.slotId && dayKey(new Date(s.date)) === day)) : undefined,
         }
       }),
     }
-  }, [exercises, templates, targets, settings, history, slots, now, key, nextKey])
+  }, [exercises, templates, targets, settings, history, slots, flexTemplates, now, key, nextKey])
 }

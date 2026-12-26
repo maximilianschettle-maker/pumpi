@@ -1,3 +1,4 @@
+import { flexMinutes } from '../../engine/flex.ts'
 import { aiCall, useAiCall, useAiStatus } from '../../ai/client.ts'
 import { ExplainAnswer } from '../../ai/contract.ts'
 import { explainFacts } from '../../ai/facts.ts'
@@ -365,6 +366,7 @@ function SlotCard({
 }) {
   const { slot, status, assignment } = row
   const option = assignment?.option
+  const exercises = useExerciseMap()
   const module = slot.sport ? MODULE_BY_ID.get(slot.sport) : undefined
   const head = (
     <div className="flex items-baseline gap-2 text-xs text-gedimmt">
@@ -387,6 +389,14 @@ function SlotCard({
         )}
         {status === 'skipped' && <div className="mt-1 text-sm text-gedimmt">Abgesagt{row.skip ? ` (${SKIP_REASON_LABEL[row.skip.reason]})` : ''}</div>}
         {status === 'missed' && <div className="mt-1 text-sm text-gedimmt">Nicht trainiert</div>}
+        {status === 'open' && row.flex && (
+          <>
+            <div className="mt-1 font-semibold">{row.flex.name}</div>
+            <div className="mt-0.5 text-xs text-gedimmt">
+              {module?.name} · Vorschlag der App, ca. {exercises ? flexMinutes(row.flex, exercises) : row.slot.maxMinutes} Min. · die aktiv arbeitenden Muskeln zählen ins Wochenvolumen
+            </div>
+          </>
+        )}
         {status === 'open' && option && (
           <>
             <div className="mt-1 flex items-center gap-1.5 font-semibold">

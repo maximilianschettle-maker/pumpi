@@ -1,5 +1,5 @@
 import type { Daypart, Exercise, Location, MuscleId, Session, SetLog, SkipEvent, SkipReason, Slot, VolumeTarget } from '../types.ts'
-import { slotStatus } from './planner.ts'
+import { dayRanks, slotStatus } from './planner.ts'
 import { exerciseHistory } from './progression.ts'
 import { addDays, dayKey, daypartOf, isoWeekday, startOfDay, weekStartOf } from './time.ts'
 import { loggedVolume, type VolumeCount } from './volume.ts'
@@ -177,9 +177,10 @@ export function skipAnalysis(slots: Slot[], sessions: Pick<Session, 'startedAt' 
   const reasons: SkipReason[] = []
   const templates: string[] = []
   const usedSkips = new Set<string>()
+  const ranks = dayRanks(past)
   for (const slot of past) {
     const start = new Date(slot.start)
-    const status = slotStatus({ id: slot.id, start, sport: slot.sport }, sessions, skips, now)
+    const status = slotStatus({ id: slot.id, start, sport: slot.sport, rank: ranks.get(slot.id) }, sessions, skips, now)
     if (status !== 'skipped' && status !== 'missed') continue
     failedSlots.push(slot)
     const day = dayKey(start)

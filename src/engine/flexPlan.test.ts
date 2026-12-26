@@ -3,7 +3,7 @@ import { FLEX_EXERCISES, FLEX_EXERCISE_BY_ID, FLEX_TEMPLATES } from '../sports/f
 import { FLEX_GOAL_BY_ID } from '../sports/goals.ts'
 import { FLEX_PHASES, type FlexMeasure, type MuscleId } from '../types.ts'
 import { FLEX_GEAR, flexMinutes, flexNeeds, groupByPhase, usesGear } from './flex.ts'
-import { FLEX_PATTERNS, applyLocks, flexAlternative, flexInsights, generateFlex, lockReason, suggestFlexWorkout, tiredMuscles } from './flexPlan.ts'
+import { FLEX_PATTERNS, applyLocks, flexAlternative, flexCandidates, flexInsights, generateFlex, lockReason, planFlexWeek, suggestFlexWorkout, tiredMuscles } from './flexPlan.ts'
 
 const gen = (minutes: number, goalIds: string[], extra: Partial<Parameters<typeof generateFlex>[0]> = {}) =>
   generateFlex({ minutes, goals: goalIds.map((g) => FLEX_GOAL_BY_ID.get(g)!), templates: FLEX_TEMPLATES, exercises: FLEX_EXERCISE_BY_ID, ...extra })
@@ -126,5 +126,36 @@ describe('Zubehör', () => {
     const r = applyLocks(split.exercises, FLEX_EXERCISE_BY_ID, locks)
     expect(r.changes.some((c) => c.reason.startsWith('braucht: '))).toBe(true)
     for (const te of [...r.list, ...gen(40, ['press-to-handstand'], { locks }).exercises]) expect(lockReason(FLEX_EXERCISE_BY_ID.get(te.exerciseId)!, locks), te.exerciseId).toBeUndefined()
+  })
+})
+
+describe('Flexibility-Termine im Wochenplan', () => {
+  const day = (d: number) => new Date(2026, 11, d, 18, 0)
+  const slots = [21, 23, 25].map((d) => ({ id: `s${d}`, start: day(d), maxMinutes: 45 }))
+  const goals = ['pancake', 'laengsspagat-links'].map((g) => FLEX_GOAL_BY_ID.get(g)!)
+
+  it('gewählt wird aus den Workouts der Ziele; ohne Ziele aus allem, was zur Erfahrung passt', () => {
+    const focus = flexCandidates(FLEX_TEMPLATES, goals, FLEX_EXERCISE_BY_ID)
+    expect(new Set(focus.map((t) => t.id))).toEqual(new Set(goals.flatMap((g) => g.workouts)))
+    const easy = flexCandidates(FLEX_TEMPLATES, [], FLEX_EXERCISE_BY_ID, 2)
+    expect(easy.length).toBeGreaterThan(0)
+    expect(easy.length).toBeLessThan(FLEX_TEMPLATES.length)
+    expect(flexCandidates(FLEX_TEMPLATES, [], FLEX_EXERCISE_BY_ID)).toHaveLength(FLEX_TEMPLATES.length)
+  })
+
+  it('jeder Termin bekommt ein Workout, reihum und zuerst, was am längsten nicht dran war', () => {
+    const focus = flexCandidates(FLEX_TEMPLATES, goals, FLEX_EXERCISE_BY_ID)
+    const done = [{ templateId: focus[0].id, startedAt: '2026-12-19T10:00:00.000Z', status: 'completed' as const }]
+    const plan = planFlexWeek(slots, focus, done, FLEX_EXERCISE_BY_ID)
+    expect([...plan.keys()]).toEqual(['s21', 's23', 's25'])
+    const ids = [...plan.values()].map((t) => t.id)
+    expect(new Set(ids).size).toBe(Math.min(3, focus.length))
+    expect(ids[0]).not.toBe(focus[0].id)
+    expect(planFlexWeek(slots, [], [], FLEX_EXERCISE_BY_ID).size).toBe(0)
+  })
+
+  it('in einen kurzen Termin kommt nur, was in die Zeit passt', () => {
+    const plan = planFlexWeek([{ id: 'kurz', start: day(21), maxMinutes: 20 }], FLEX_TEMPLATES, [], FLEX_EXERCISE_BY_ID)
+    expect(flexMinutes(plan.get('kurz')!, FLEX_EXERCISE_BY_ID)).toBeLessThanOrEqual(30)
   })
 })
