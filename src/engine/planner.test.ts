@@ -137,10 +137,12 @@ describe('Wochenplaner', () => {
     expect(p.assignments[0].alternatives.length).toBeGreaterThan(0)
   })
 
-  it('zwei Termine am selben Tag: nur einer wird belegt', () => {
+  it('zwei Termine am selben Tag: beide werden belegt, mit verschiedenen Workouts', () => {
+    // seit 26.12.2026 (Wunsch des Nutzers): zwei Trainings an einem Tag sind erlaubt, damit die Wochenziele erreichbar sind
     const p = plan([slot(14, 7, 'gym', 40), slot(14, 19, 'home', 20)])
     expect(p.assignments[0].option).toBeDefined()
-    expect(p.assignments[1].option).toBeUndefined()
+    expect(p.assignments[1].option).toBeDefined()
+    expect(p.assignments[1].option!.template.id).not.toBe(p.assignments[0].option!.template.id)
   })
 
   it('Termin-Stand ergibt sich aus Trainings und Absagen', () => {

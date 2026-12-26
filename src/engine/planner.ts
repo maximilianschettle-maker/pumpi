@@ -173,13 +173,18 @@ function planOnce(input: PlanInput, goalWeeks: Set<string>): Plan {
   const gymWeeks = new Set(input.slots.filter((s) => s.location === 'gym').map((s) => weekKey(s.start)))
   const trainedDays = new Set(input.sessions.map((s) => dayKey(new Date(s.startedAt))))
   const forced = standardWeeks(input, trainedDays)
+  const count = (keys: string[]) => keys.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<string, number>())
+  const trainedPerDay = count(input.sessions.map((s) => dayKey(new Date(s.startedAt))))
+  const slotsPerDay = count(input.slots.map((s) => dayKey(s.start)))
   const allLogs = (node: Node) => (node.synthetic.length ? input.logs.concat(node.synthetic) : input.logs)
 
   function expand(node: Node, slot: PlanSlot, at: Date): Step[] {
     const state = stateFromHistory({ now: at, logs: allLogs(node), exercises, targets, settings, blocks: input.blocks })
     const base = { slot, at, state, ranked: [] as Scored[], pinned: false }
     const day = dayKey(slot.start)
-    if (trainedDays.has(day) || node.steps.some((s) => s.chosen && dayKey(s.slot.start) === day)) {
+    // Ein Training je Termin: Hat der Tag zwei Termine (bewusst so geplant), bekommt auch der zweite ein Workout.
+    const taken = (trainedPerDay.get(day) ?? 0) + node.steps.filter((s) => s.chosen && dayKey(s.slot.start) === day).length
+    if (taken >= Math.max(1, slotsPerDay.get(day) ?? 1)) {
       return [{ ...base, note: 'An diesem Tag ist schon ein Training geplant.' }]
     }
     const week = weekKey(slot.start)

@@ -756,6 +756,16 @@ Logik in `src/engine/flexPlan.ts`. Am Krafttraining, an der Empfehlung und am Wo
 - **Skizzen:** Flexibility-Übungen haben Strichfigur-Skizzen aus gemeinsamen Grundhaltungen (`src/exerciseInfo/flexFigures.ts`, Kontrollblatt unter `/figuren?flex=1`).
 - **Nicht gemacht:** Die alten Dehn-Positionen der kurzen Routinen bleiben eine eigene kleine Liste (22 Positionen mit eigenem Timer-Player). Eine Überführung in die Übungsdatenbank würde den Routinen-Player und gespeicherte eigene Routinen umbauen, ohne dass sich für Nutzer etwas ändert. Die übrigen Workouts aus dem ersten Fazit (Middle Split, Backbend, …) fehlen, weil die vollständige Liste nicht vorliegt.
 
+### 13f. Flexibility im Wochenplan, weitere intensive Workouts, zwei Trainings am Tag (26.12.2026, gebaut)
+
+**Rückmeldung der Freundin:** Die langen Flexibility-Workouts sind intensives Training; sie sollen ins Trainingsvolumen zählen und im Wochenplan vorgeschlagen werden. Der Text im Profil („Dehn-Routinen zählen weder als Trainingsvolumen noch für die Erholung") klang, als gälte das für alles.
+
+- **Text im Profil** unterscheidet jetzt: Die langen Workouts zählen (aktiv arbeitende Muskeln als Sätze, fordernde Übungen für die Erholung); nur die kurzen Dehn-Routinen zählen nicht.
+- **Flexibility-Termine im Wochenplan:** Steht Flexibility & Mobility im Standardplan, belegt die App jeden offenen Termin mit einem konkreten Workout (`planFlexWeek`): aus den Workouts der eigenen Ziele, ohne Ziele aus allem, was zur Erfahrung passt; reihum, zuerst was am längsten nicht dran war, und nur was in die Zeit des Termins passt. Die Woche zeigt das Workout am Termin, die Startseite am Tag selbst (fordert es heute nicht erholte Muskeln, nimmt sie stattdessen den Vorschlag ohne diese Muskeln).
+- **Volumen:** Die Sätze zählen, sobald sie geloggt sind, in Wochenvolumen und Erholung, auch für die Kraft-Empfehlung. In die Vorausrechnung des Kraft-Planers („Volumen am Ende der Woche") gehen geplante Flexibility-Workouts nicht ein; der Kraft-Planer selbst ist dafür nicht umgebaut.
+- **Weitere intensive Workouts** in `src/sports/flexIntensive.ts`: Middle Split, Pancake, Pike & Hamstring, Backbend & Bridge, Shoulder Flexibility, Hip Opening, Needle & Scorpion Preparation. Ungeprüft wie die übrigen Inhalte.
+- **Zwei Trainings an einem Tag (Wunsch des Nutzers):** Im Standardplan und in der Woche darf ein Tag zwei Trainings haben (Knopf „Zweites Training an diesem Tag"; gesperrt ist nur dieselbe Art zur selben Uhrzeit). Der Planer belegt beide Termine mit verschiedenen Workouts (bisher blieb der zweite leer). Erledigt wird der Reihe nach: das erste Training des Tages erledigt den ersten Termin, das zweite den zweiten (`dayRanks`). Für Tage mit einem Termin ändert sich nichts.
+
 ## 14. Einfache Ansicht ohne Verlust und Regler im Volumenplan (26.12.2026, gebaut)
 
 **Einfache Ansicht (Fazit der Freundin):** Sie darf weder Funktionen noch Informationen wegnehmen; der Unterschied liegt nur in der Aufbereitung. Die ausführliche Ansicht bleibt, wie sie war. In der einfachen Ansicht ist jetzt alles erreichbar, was vorher fehlte:
