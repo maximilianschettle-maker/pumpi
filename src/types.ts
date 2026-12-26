@@ -80,6 +80,24 @@ export type FlexPhase = (typeof FLEX_PHASES)[number]
  * sie tauchen in Kraft-Workouts, Empfehlung und Wochenplaner nie auf. Aktiv arbeitende Muskeln stehen wie
  * gewohnt in `primaryMuscles`/`secondaryMuscles` (und zählen als Sätze), nur gedehnte in `stretched` (zählen nicht).
  */
+/** Ein Messwert zu einem Ziel: Abstand, Winkel, Haltezeit oder Wiederholungen. */
+export interface FlexMeasure {
+  id: string
+  goalId: string
+  /** ISO-Zeitpunkt */
+  at: string
+  value: number
+  side?: 'links' | 'rechts'
+  /** aktiv (aus eigener Kraft) oder passiv (mit Hilfe von Schwerkraft, Händen oder Boden); fehlt: passiv */
+  mode?: 'aktiv' | 'passiv'
+  /** Beschwerden oder Bemerkung */
+  note?: string
+}
+
+export type FlexExperience = 'anfaenger' | 'mittel' | 'fortgeschritten'
+/** aktueller Trainingszustand, unabhängig von der Erfahrung */
+export type FlexCondition = 'pause' | 'normal' | 'topform'
+
 /** Arten von Flexibility-Workouts; das leichte Stretching sind die Dehn-Routinen mit Timer. */
 export type FlexKind = 'intensiv' | 'aktiv'
 
@@ -421,6 +439,14 @@ export interface Settings {
   skillStages?: Record<string, number>
   /** Skills, an denen gerade gearbeitet wird (aus der Bibliothek gewählt); fehlt: die Start-Auswahl der Sportart */
   mySkills?: string[]
+  /** Ziele für Beweglichkeit und Skills, an denen gerade gearbeitet wird (IDs aus `src/sports/goals.ts`); zugleich die Trainingsschwerpunkte */
+  flexGoals?: string[]
+  /** Messwerte zu den Zielen, älteste zuerst */
+  flexMeasures?: FlexMeasure[]
+  /** abgehakte Voraussetzungen je Ziel */
+  flexChecks?: Record<string, string[]>
+  /** Einstufung für Flexibility & Mobility: Erfahrung und aktueller Trainingszustand, getrennt */
+  flexLevel?: { experience?: FlexExperience; condition?: FlexCondition }
   /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */
   initializedWeeks?: string[]
 }
