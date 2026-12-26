@@ -7,6 +7,7 @@ import { useExerciseMap, useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { addSkill, removeSkill, setSkillStage } from '../../db/skills.ts'
 import { flexMinutes } from '../../engine/flex.ts'
+import { inSeedOrder } from '../../sports/flex.ts'
 import { lastPerformance } from '../../engine/progression.ts'
 import { SETS_FOR_NEXT_STAGE, type Skill, activeSkills, currentStage, mySkills, skillLibrary, stageReady } from '../../sports/skills.ts'
 import type { Exercise, WorkoutTemplate } from '../../types.ts'
@@ -28,7 +29,7 @@ export default function SkillsPage() {
   const hasLibrary = activeSkills(profile).length > 0
   // Workouts aus Flexibility & Mobility, die auch unter einer gewählten Sportart stehen (z. B. Compression & Press)
   const sports = new Set(profile.map((p) => p.sport))
-  const shared = data.templates.filter((t) => t.sport === 'stretching' && t.sports?.some((s) => sports.has(s)))
+  const shared = inSeedOrder(data.templates.filter((t) => t.sport === 'stretching' && t.sports?.some((s) => sports.has(s))))
   const categories = [...new Set(shared.map((t) => t.category ?? 'Workouts'))]
   return (
     <div className="space-y-6">

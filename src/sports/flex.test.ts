@@ -196,7 +196,9 @@ describe('Workouts für mehrere Sportarten', () => {
     expect(basics.sport).toBe('stretching')
     const shared = sharedFlexContent('calisthenics')
     expect(shared.templates.map((t) => t.id)).toContain(basics.id)
-    expect(new Set(shared.exercises.map((e) => e.id))).toEqual(new Set(basics.exercises.map((te) => te.exerciseId)))
+    expect(new Set(shared.exercises.map((e) => e.id))).toEqual(new Set(shared.templates.flatMap((t) => t.exercises.map((te) => te.exerciseId))))
+    for (const t of shared.templates) expect(t.sport, t.id).toBe('stretching')
+    expect(sharedFlexContent('tanzen').templates.length).toBe(BALLET_TEMPLATES.length)
     expect(sharedFlexContent('kraft').templates).toEqual([])
     // nie in Empfehlung oder Wochenplaner, auch nicht mit Calisthenics im Profil
     expect(activeTemplates(FLEX_TEMPLATES, [{ sport: 'kraft' }, { sport: 'calisthenics' }])).toEqual([])

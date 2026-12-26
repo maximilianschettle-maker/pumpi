@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useExerciseMap, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { runningSession, startSession } from '../../db/sessions.ts'
+import { deleteTemplate, saveFlexCopy } from '../../db/templates.ts'
 import { PHASE_LABEL, adjustFlex, flexDose, flexMinutes, flexSeconds, groupByPhase, type FlexLength } from '../../engine/flex.ts'
 import TermInfo from '../../ui/Term.tsx'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
@@ -29,6 +30,9 @@ export default function FlexWorkoutPage() {
   // Anpassung nur für diese Einheit: Länge und weggelassene Übungen; die Vorlage bleibt, wie sie ist
   const [length, setLength] = useState<FlexLength>('normal')
   const [omitted, setOmitted] = useState<ReadonlySet<string>>(new Set())
+  // Name für „als eigenes Workout speichern"; null = Eingabe zu
+  const [saveName, setSaveName] = useState<string | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   // alle Übungen mit den Sätzen der gewählten Länge (auch die weggelassenen, damit man sie zurückholen kann)
   const sized = useMemo(() => (template ? adjustFlex(template.exercises, length) : []), [template, length])
   const planned = useMemo(() => sized.filter((te) => !omitted.has(te.exerciseId)), [sized, omitted])
@@ -187,6 +191,56 @@ export default function FlexWorkoutPage() {
         )}
         Bei stechendem Schmerz, Taubheit oder Schwindel brichst du die Übung ab; kommen Beschwerden wieder, lass sie ärztlich abklären.
       </p>
+
+      {saveName === null ? (
+        <button type="button" className="taste w-full" disabled={planned.length === 0} onClick={() => setSaveName(`${template.name} (eigene Fassung)`)}>
+          So als eigenes Workout speichern
+        </button>
+      ) : (
+        <div className="karte space-y-3 p-4">
+          <label className="block text-sm">
+            <span className="text-gedimmt">Name des eigenen Workouts</span>
+            <input className="feld mt-1" value={saveName} maxLength={40} onChange={(e) => setSaveName(e.target.value)} />
+          </label>
+          <p className="text-xs text-gedimmt">Gespeichert wird die Fassung, die du oben eingestellt hast (Länge und weggelassene Übungen). Das Original bleibt.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              className="taste-akzent"
+              onClick={async () => {
+                const copy = await saveFlexCopy(db, template, saveName, planned)
+                setSaveName(null)
+                setLength('normal')
+                setOmitted(new Set())
+                navigate(`/dehnen/workout/${copy.id}`, { replace: true })
+              }}
+            >
+              Speichern
+            </button>
+            <button type="button" className="taste" onClick={() => setSaveName(null)}>
+              Abbrechen
+            </button>
+          </div>
+        </div>
+      )}
+
+      {template.source === 'user' &&
+        (confirmDelete ? (
+          <button
+            type="button"
+            className="taste-gefahr w-full"
+            onClick={async () => {
+              await deleteTemplate(db, template.id)
+              navigate('/dehnen', { replace: true })
+            }}
+          >
+            Eigenes Workout wirklich löschen
+          </button>
+        ) : (
+          <button type="button" className="min-h-10 w-full text-sm text-gedimmt" onClick={() => setConfirmDelete(true)}>
+            Eigenes Workout löschen
+          </button>
+        ))}
 
       {running ? (
         <Link to={`/training/${running.id}`} className="taste w-full">

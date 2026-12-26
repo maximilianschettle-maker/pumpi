@@ -27,6 +27,7 @@ import CustomRoutinePage from './features/stretch/CustomRoutinePage.tsx'
 import FreeStretchPage from './features/stretch/FreeStretchPage.tsx'
 import StretchPage from './features/stretch/StretchPage.tsx'
 import FlexWorkoutPage from './features/stretch/FlexWorkoutPage.tsx'
+import SportWorkoutsPage from './features/stretch/SportWorkoutsPage.tsx'
 import StretchPlayerPage from './features/stretch/StretchPlayerPage.tsx'
 import StatsPage from './features/stats/StatsPage.tsx'
 import WeekPage from './features/week/WeekPage.tsx'
@@ -148,6 +149,7 @@ export default function App() {
           <Route path="/dehnen/eigene" element={<CustomRoutinePage />} />
           <Route path="/dehnen/eigene/:id" element={<CustomRoutinePage />} />
           <Route path="/dehnen/workout/:id" element={<FlexWorkoutPage />} />
+          <Route path="/workouts/:sport" element={<SportWorkoutsPage />} />
           <Route path="/dehnen/:id" element={<StretchPlayerPage />} />
           <Route path="/skills" element={<SkillsPage />} />
           <Route path="/ziele" element={<GoalsPage />} />

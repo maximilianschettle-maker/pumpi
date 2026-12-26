@@ -216,6 +216,12 @@ function build(t: FlexTemplateSeed): WorkoutTemplate {
 
 export const FLEX_TEMPLATES: WorkoutTemplate[] = [...CORE_TEMPLATES, ...COMPRESSION_TEMPLATES.map(build), ...BALLET_TEMPLATES.map(build)]
 
+/** Sortiert Workouts in der mitgelieferten Reihenfolge (leicht nach schwer); eigene stehen davor. */
+export function inSeedOrder<T extends { id: string }>(list: T[]): T[] {
+  const pos = new Map(FLEX_TEMPLATES.map((t, i) => [t.id, i]))
+  return [...list].sort((a, b) => (pos.get(a.id) ?? -1) - (pos.get(b.id) ?? -1))
+}
+
 /** Art eines Flexibility-Workouts; ohne Angabe: intensiv. */
 export const flexKindOf = (t: Pick<WorkoutTemplate, 'flexKind'>): 'intensiv' | 'aktiv' => t.flexKind ?? 'intensiv'
 

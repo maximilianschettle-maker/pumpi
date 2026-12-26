@@ -6,7 +6,7 @@ import { db } from '../../db/schema.ts'
 import { REGION_LABEL, STRETCH_REGIONS, expandRoutine, minutesText, routineSeconds, stretchSummary } from '../../engine/stretch.ts'
 import { addDays } from '../../engine/time.ts'
 import { flexMinutes } from '../../engine/flex.ts'
-import { flexKindOf } from '../../sports/flex.ts'
+import { flexKindOf, inSeedOrder } from '../../sports/flex.ts'
 import type { TermId } from '../../ui/Term.tsx'
 import TermInfo from '../../ui/Term.tsx'
 import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID, STRETCH_REGION_BY_ID, STRETCH_ROUTINES } from '../../sports/stretching.ts'
@@ -16,6 +16,9 @@ const KINDS: { id: 'aktiv' | 'intensiv'; title: string; term: TermId; line: stri
   { id: 'aktiv', title: 'Aktive Flexibilität & Compression', term: 'flexAktiv', line: 'Mit Kraft in die Beweglichkeit. Die Sätze zählen ins Wochenvolumen, die Muskeln brauchen danach Erholung.' },
   { id: 'intensiv', title: 'Intensives Flexibilitätstraining', term: 'flexIntensiv', line: 'Längere Workouts mit Aufwärmen, Kraft am Bewegungsende und langen Dehnungen. Zwei bis drei pro Woche reichen.' },
 ]
+
+/** Zwischenüberschrift eines Workouts in der Liste: eigene Workouts, sonst das Thema. */
+const groupOf = (t: { source: string; category?: string }): string => (t.source === 'user' ? ' Eigene Workouts' : (t.category ?? ''))
 
 /** Übersicht von Flexibility & Mobility: Stand zum Wochenziel, Regionen, Workouts nach Art, Routinen. */
 export default function StretchPage() {
@@ -87,7 +90,8 @@ export default function StretchPage() {
       {exercises &&
         workouts &&
         KINDS.map((kind) => {
-          const list = workouts.filter((t) => flexKindOf(t) === kind.id)
+          // eigene Workouts zuerst, dann nach Thema; innerhalb des Themas in der mitgelieferten Reihenfolge
+          const list = inSeedOrder(workouts.filter((t) => flexKindOf(t) === kind.id)).sort((x, y) => groupOf(x).localeCompare(groupOf(y), 'de'))
           if (list.length === 0) return null
           return (
             <section key={kind.id} className="space-y-2">
@@ -97,14 +101,15 @@ export default function StretchPage() {
               </div>
               {!simple && <p className="text-xs text-gedimmt">{kind.line}</p>}
               <ul className="space-y-2">
-                {list.map((t) => (
+                {list.map((t, i) => (
                   <li key={t.id}>
+                    {groupOf(t) !== (i > 0 ? groupOf(list[i - 1]) : '') && groupOf(t) && <div className="px-1 pb-1 pt-2 text-xs font-semibold text-gedimmt">{groupOf(t)}</div>}
                     <Link to={`/dehnen/workout/${t.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
                       <Dumbbell size={20} className="shrink-0 text-akzent" aria-hidden />
                       <div className="min-w-0 flex-1">
                         <div className="font-medium">{t.name}</div>
                         <div className="mt-0.5 text-xs text-gedimmt">
-                          ca. {flexMinutes(t, exercises)} Min. · {t.exercises.length} Übungen{t.category ? ` · ${t.category}` : ''}
+                          ca. {flexMinutes(t, exercises)} Min. · {t.exercises.length} Übungen
                         </div>
                       </div>
                       <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />

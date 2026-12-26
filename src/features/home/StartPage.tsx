@@ -215,6 +215,8 @@ export default function StartPage() {
   const now = useNow()
   const exercises = useExerciseMap()
   const templates = useTemplates()
+  // Workouts aus Flexibility & Mobility, die auch unter einer anderen Sportart stehen (z. B. Ballet Conditioning unter Tanzen)
+  const sharedWorkouts = useLiveQuery(async () => (await db.templates.toArray()).filter((t) => t.sport === 'stretching' && (t.sports?.length ?? 0) > 0), [])
   const targets = useTargets()
   const settings = useSettings()
   const history = useHistory(now)
@@ -697,6 +699,21 @@ export default function StartPage() {
               </div>
             )
           })}
+          {activities
+            .filter((m) => (sharedWorkouts ?? []).some((t) => t.sports?.includes(m.id)))
+            .map((m) => {
+              const list = (sharedWorkouts ?? []).filter((t) => t.sports?.includes(m.id))
+              return (
+                <Link key={m.id} to={`/workouts/${m.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">{m.name}</div>
+                    <div className="mt-0.5 font-medium">{[...new Set(list.map((t) => t.category ?? 'Workouts'))].join(', ')}</div>
+                    <div className="mt-0.5 text-xs text-gedimmt">{list.length} Workouts für Kraft und Beweglichkeit</div>
+                  </div>
+                  <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                </Link>
+              )
+            })}
           {sport.count > 0 && (
             <p className="text-xs text-gedimmt tabular-nums">
               Letzte 7 Tage: {sport.minutes} Min.

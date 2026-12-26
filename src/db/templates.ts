@@ -84,6 +84,27 @@ export async function duplicateTemplate(db: PumpiDB, templateId: string): Promis
   return copy
 }
 
+/**
+ * Speichert ein Flexibility-Workout so, wie es gerade angepasst ist, als eigenes Workout. Es bleibt bei Flexibility & Mobility
+ * (nie in Empfehlung oder Wochenplaner) und lässt sich wieder löschen; das mitgelieferte Original bleibt unberührt.
+ */
+export async function saveFlexCopy(db: PumpiDB, original: WorkoutTemplate, name: string, exercises: TemplateExercise[]): Promise<WorkoutTemplate> {
+  const copy: WorkoutTemplate = {
+    id: crypto.randomUUID(),
+    name: name.trim() || `${original.name} (eigene Fassung)`,
+    location: original.location,
+    isStandard: false,
+    preference: 'neutral',
+    source: 'user',
+    sport: 'stretching',
+    flexKind: original.flexKind,
+    note: original.note,
+    exercises: exercises.map((te) => ({ ...te })),
+  }
+  await db.templates.add(copy)
+  return copy
+}
+
 export async function renameTemplate(db: PumpiDB, templateId: string, name: string): Promise<void> {
   if (name.trim()) await db.templates.update(templateId, { name: name.trim() })
 }
