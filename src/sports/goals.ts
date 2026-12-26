@@ -4,7 +4,7 @@ import type { FlexGoal } from '../engine/flexGoals.ts'
  * Ziele und Skills mit Messwerten (SPEC.md 13c, Papier 2 der Freundin). Die Calisthenics-Skills mit Stufen-Leitern
  * (Klimmzug, L-Sit, Handstand, Pistol Squat, Muscle-up, Front Lever) stehen in `calisthenics.ts` und bleiben, wie sie sind.
  * Meilensteine, Messweisen und Voraussetzungen sind selbst gewählt und nicht von einer Trainerin oder einem Trainer geprüft.
- * Akrobatik hat noch keine eigene Sportart und steht deshalb unter Flexibility & Mobility.
+ * Akrobatik ist eine eigene Sportart ohne eigene Workouts; ihre Ziele stehen auch unter Flexibility & Mobility.
  */
 export const FLEX_GOALS: FlexGoal[] = [
   {
@@ -186,7 +186,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     id: 'radschlag',
     name: 'Radschlag',
     group: 'akrobatik',
-    sports: ['stretching'],
+    sports: ['akrobatik', 'stretching'],
     about: 'Seitlich über beide Hände durch den Handstand, mit gestreckten Armen und Beinen auf einer Linie.',
     measure: { unit: 'wdh', label: 'Saubere Radschläge am Stück', better: 'mehr', how: 'Auf einer Linie am Boden turnen. Es zählen nur Radschläge mit gestreckten Armen, bei denen Hände und Füße auf der Linie landen.' },
     steps: [{ label: 'Der erste', value: 1 }, { label: 'Sicher', value: 3 }, { label: 'Beide Seiten', value: 5 }, { label: 'In Serie', value: 10 }],
@@ -198,7 +198,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     id: 'needle-scale',
     name: 'Needle Scale',
     group: 'akrobatik',
-    sports: ['stretching'],
+    sports: ['akrobatik', 'stretching'],
     about: 'Standwaage nach vorn gekippt, die Hände am Boden oder am Standbein, das freie Bein senkrecht nach oben.',
     measure: { unit: 'grad', label: 'Winkel zwischen beiden Beinen', better: 'mehr', sides: true, how: 'In der Needle 3 Sek. halten. Winkel zwischen Standbein und oberem Bein per Foto von der Seite messen (Spagat = 180°).' },
     steps: [{ label: 'Einstieg', value: 120 }, { label: 'Weit', value: 150 }, { label: 'Fast Spagat', value: 170 }, { label: 'Spagat', value: 180 }],
@@ -210,7 +210,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     id: 'scorpion',
     name: 'Scorpion',
     group: 'akrobatik',
-    sports: ['stretching'],
+    sports: ['akrobatik', 'stretching'],
     about: 'Im Stand das hintere Bein über den Kopf greifen und mit beiden Händen halten.',
     measure: { unit: 'cm', label: 'Abstand Fuß–Kopf', better: 'weniger', sides: true, how: 'Im Scorpion 3 Sek. halten und den Abstand vom gehaltenen Fuß zum Hinterkopf per Foto von der Seite schätzen.' },
     steps: [{ label: 'Fuß gegriffen', value: 40 }, { label: 'Näher', value: 25 }, { label: 'Fast am Kopf', value: 10 }, { label: 'Am Kopf', value: 0 }],
@@ -222,7 +222,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     id: 'bridge-kickover',
     name: 'Bridge Kickover',
     group: 'akrobatik',
-    sports: ['stretching'],
+    sports: ['akrobatik', 'stretching'],
     about: 'Aus der Brücke mit einem Bein abdrücken und über den Handstand in den Stand kommen.',
     measure: { unit: 'wdh', label: 'Saubere Wiederholungen am Stück', better: 'mehr', how: 'Es zählen nur Wiederholungen ohne Hilfestellung, mit gestreckten Armen und kontrollierter Landung.' },
     steps: [{ label: 'Der erste', value: 1 }, { label: 'Sicher', value: 3 }, { label: 'Beide Seiten', value: 5 }, { label: 'In Serie', value: 8 }],
@@ -234,7 +234,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     id: 'bogengang-vorwaerts',
     name: 'Bogengang vorwärts',
     group: 'akrobatik',
-    sports: ['stretching'],
+    sports: ['akrobatik', 'stretching'],
     about: 'Über den Handstand in die Brücke und weiter in den Stand, ein Bein nach dem anderen.',
     measure: { unit: 'wdh', label: 'Saubere Wiederholungen am Stück', better: 'mehr', how: 'Es zählen nur Wiederholungen ohne Hilfestellung, mit gestreckten Armen und kontrollierter Landung.' },
     steps: [{ label: 'Der erste', value: 1 }, { label: 'Sicher', value: 3 }, { label: 'Beide Seiten', value: 5 }, { label: 'In Serie', value: 8 }],
@@ -246,7 +246,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     id: 'bogengang-rueckwaerts',
     name: 'Bogengang rückwärts',
     group: 'akrobatik',
-    sports: ['stretching'],
+    sports: ['akrobatik', 'stretching'],
     about: 'Aus dem Stand rückwärts in die Brücke und mit einem Bein nach dem anderen über den Handstand zurück in den Stand.',
     measure: { unit: 'wdh', label: 'Saubere Wiederholungen am Stück', better: 'mehr', how: 'Es zählen nur Wiederholungen ohne Hilfestellung, mit gestreckten Armen und kontrollierter Landung.' },
     steps: [{ label: 'Der erste', value: 1 }, { label: 'Sicher', value: 3 }, { label: 'Beide Seiten', value: 5 }, { label: 'In Serie', value: 8 }],

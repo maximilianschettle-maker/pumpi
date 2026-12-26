@@ -164,7 +164,7 @@ function SportToday({ row, module, live, now, onStart, onStop }: { row: WeekSlot
     return (
       <div className="karte space-y-2.5 p-5">
         {head}
-        <p className="text-sm text-schrift/90">Steht heute in deinem Plan. Wähle eine Routine, der Timer führt dich durch.</p>
+        <p className="text-sm text-schrift/90">Steht heute in deinem Plan. Oben auf der Seite steht ein Vorschlag für heute; oder du stellst dir ein Workout für deine Zeit zusammen.</p>
         <Link to="/dehnen" className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
           <Play size={22} className="fill-grund" aria-hidden /> Starten
         </Link>
@@ -636,7 +636,7 @@ export default function StartPage() {
 
       <DayStrip monday={week.thisWeek} now={now} slots={week.slots} sessions={history.sessions} setCounts={setCounts} settings={settings} />
 
-      {(hasSkills || stretchGoal !== undefined || activities.length > 0) && <h2 className="ueberschrift -mb-3">Deine Sportarten</h2>}
+      {(hasSkills || stretchGoal !== undefined || activities.length > 0 || profile?.some((p) => p.sport === 'akrobatik')) && <h2 className="ueberschrift -mb-3">Deine Sportarten</h2>}
 
       {hasSkills && (
         <section className="space-y-3">
@@ -668,6 +668,19 @@ export default function StartPage() {
                   style={{ width: `${Math.min(100, (stretchMinutes / Math.max(1, stretchGoal)) * 100)}%` }}
                 />
               </div>
+            </div>
+            <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+          </Link>
+        </section>
+      )}
+
+      {profile?.some((p) => p.sport === 'akrobatik') && (
+        <section className="space-y-3">
+          <Link to="/beweglichkeit" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">Akrobatik</div>
+              <div className="mt-0.5 font-medium">Ziele &amp; Messwerte</div>
+              <div className="mt-0.5 text-xs text-gedimmt">Radschlag, Brücke, Bogengang, Needle, Scorpion</div>
             </div>
             <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
           </Link>

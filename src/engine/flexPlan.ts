@@ -1,6 +1,6 @@
 import type { Exercise, FlexLocks, FlexMeasure, FlexPhase, MuscleId, Session, SetLog, TemplateExercise, WorkoutTemplate } from '../types.ts'
 import { FLEX_PHASES } from '../types.ts'
-import { flexSeconds, flexSetSeconds } from './flex.ts'
+import { FLEX_GEAR, flexNeeds, flexSeconds, flexSetSeconds } from './flex.ts'
 import { goalState, weakerSide, type FlexGoal } from './flexGoals.ts'
 import { FLEX_RECOVERY_LOAD } from './recovery.ts'
 import { HOUR_MS } from './time.ts'
@@ -20,12 +20,15 @@ export const FLEX_PATTERNS: { id: string; label: string; hint: string; test: (ex
 
 export const NO_LOCKS: FlexLocks = { exercises: [], patterns: [] }
 
-/** Warum eine Übung gesperrt ist: 'einzeln', das Bewegungsmuster, oder `undefined`, wenn sie frei ist. */
+/** Warum eine Übung nicht geht: einzeln gesperrt, gesperrtes Bewegungsmuster oder fehlendes Zubehör. `undefined`, wenn sie frei ist. */
 export function lockReason(ex: Exercise, locks: FlexLocks | undefined): string | undefined {
   if (!locks) return undefined
   if (locks.exercises.includes(ex.id)) return 'einzeln gesperrt'
   const pattern = FLEX_PATTERNS.find((p) => locks.patterns.includes(p.id) && p.test(ex))
-  return pattern ? `gesperrt: ${pattern.label}` : undefined
+  if (pattern) return `gesperrt: ${pattern.label}`
+  // fehlt aus einer Gruppe alles, geht die Übung nicht
+  const missing = locks.noGear?.length ? flexNeeds(ex).find((group) => group.every((g) => locks.noGear!.includes(g))) : undefined
+  return missing ? `braucht: ${FLEX_GEAR.find((g) => g.id === missing[0])?.label ?? missing[0]}` : undefined
 }
 
 const passiveOnly = (ex: Exercise) => (ex.flex?.methods ?? []).every((m) => m === 'passiv' || m === 'statisch')
@@ -59,7 +62,7 @@ export interface LockChange {
 
 /** Nimmt gesperrte Übungen aus einem Workout: mit Ersatz, wo es einen gibt, sonst ersatzlos. */
 export function applyLocks<T extends TemplateExercise>(list: T[], exerciseById: Map<string, Exercise>, locks: FlexLocks | undefined): { list: T[]; changes: LockChange[] } {
-  if (!locks || (locks.exercises.length === 0 && locks.patterns.length === 0)) return { list, changes: [] }
+  if (!locks || (locks.exercises.length === 0 && locks.patterns.length === 0 && !locks.noGear?.length)) return { list, changes: [] }
   const pool = [...exerciseById.values()]
   const used = new Set(list.map((te) => te.exerciseId))
   const out: T[] = []
@@ -177,7 +180,7 @@ export function generateFlex(input: GenerateInput): Generated {
   }
 
   const notes: string[] = []
-  if (skipped.locked > 0) notes.push(`${skipped.locked === 1 ? '1 gesperrte Übung bleibt' : `${skipped.locked} gesperrte Übungen bleiben`} draußen.`)
+  if (skipped.locked > 0) notes.push(`${skipped.locked === 1 ? '1 Übung bleibt' : `${skipped.locked} Übungen bleiben`} wegen Sperren oder fehlendem Zubehör draußen.`)
   if (skipped.hard > 0) notes.push(`${skipped.hard === 1 ? '1 Übung liegt' : `${skipped.hard} Übungen liegen`} über deiner Einstufung und ${skipped.hard === 1 ? 'bleibt' : 'bleiben'} draußen.`)
   if (skipped.tired.size > 0) notes.push('Fordernde Übungen für noch nicht erholte Muskeln bleiben draußen.')
   return { exercises: list, notes }

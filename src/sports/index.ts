@@ -11,8 +11,8 @@ import { STRETCHING } from './stretching.ts'
 export interface SportModule {
   id: SportId
   name: string
-  /** 'activity': Einheiten mit Dauer und Anstrengung statt Sätzen. 'mobility': Dehnen nach Zeit. Fehlt: Krafttraining. */
-  kind?: 'activity' | 'mobility'
+  /** 'activity': Einheiten mit Dauer und Anstrengung statt Sätzen. 'mobility': Dehnen nach Zeit. 'skills': nur Ziele mit Messwerten und geteilte Workouts. Fehlt: Krafttraining. */
+  kind?: 'activity' | 'mobility' | 'skills'
   summary: string
   detail?: string
   /** nur Einheiten: übliche Dauer und das Sportprofil (MET, Muskel-Faktoren, Aspekte, Regeneration) */
@@ -35,7 +35,17 @@ const KRAFT: SportModule = {
   templates: [],
 }
 
-export const MODULES: SportModule[] = [KRAFT, CALISTHENICS, POLE, TANZEN, STRETCHING]
+const AKROBATIK: SportModule = {
+  id: 'akrobatik',
+  name: 'Akrobatik',
+  kind: 'skills',
+  summary: 'Radschlag, Brücke, Bogengang, Needle und Scorpion als Ziele mit Messwerten und Voraussetzungen.',
+  detail: 'Bringt keine eigenen Kraft-Workouts und kein Wochenziel mit. Du wählst Ziele, misst nach und hakst Voraussetzungen ab; dazu gibt es das Workout „Handstand Strength & Mobility". Mit Flexibility & Mobility zusammen stehen alle Workouts und der Generator bereit.',
+  exercises: [],
+  templates: [],
+}
+
+export const MODULES: SportModule[] = [KRAFT, CALISTHENICS, POLE, TANZEN, STRETCHING, AKROBATIK]
 export const MODULE_BY_ID = new Map(MODULES.map((m) => [m.id, m]))
 
 /** Vorgesehen, aber noch nicht gebaut (SPEC.md Abschnitt 12). */

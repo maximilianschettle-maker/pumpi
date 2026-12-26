@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useFlexExercises, useSettings } from '../../db/hooks.ts'
 import { toggleFlexLock } from '../../db/flexGoals.ts'
 import { db } from '../../db/schema.ts'
+import { FLEX_GEAR, usesGear } from '../../engine/flex.ts'
 import { FLEX_PATTERNS, NO_LOCKS } from '../../engine/flexPlan.ts'
 
 /** Übungen und Bewegungsmuster sperren, z. B. wegen Beschwerden. Gesperrtes steht in keinem Workout mehr. */
@@ -27,7 +28,7 @@ export default function FlexLocksPage() {
         <Link to="/dehnen" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
           <ArrowLeft size={18} aria-hidden /> Flexibility &amp; Mobility
         </Link>
-        <h1 className="text-2xl font-bold">Sperren</h1>
+        <h1 className="text-2xl font-bold">Sperren und Zubehör</h1>
         <p className="mt-1 text-sm text-gedimmt">
           Was du hier sperrst, steht in keinem Flexibility-Workout mehr: Die App nimmt einen passenden Ersatz oder lässt die Übung weg. Das ersetzt keine ärztliche Abklärung.
         </p>
@@ -53,6 +54,27 @@ export default function FlexLocksPage() {
             )
           })}
         </ul>
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Zubehör, das du hast</h2>
+        <ul className="karte divide-y divide-rand">
+          {FLEX_GEAR.map((g) => {
+            const have = !(locks.noGear ?? []).includes(g.id)
+            return (
+              <li key={g.id}>
+                <button type="button" aria-pressed={have} onClick={() => void toggleFlexLock(db, 'noGear', g.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left">
+                  {box(have)}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{g.label}</span>
+                    <span className="block text-xs text-gedimmt">{all.filter((e) => usesGear(e, g.id)).length} Übungen nutzen das</span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="text-xs text-gedimmt">Nimm den Haken weg, wenn dir etwas fehlt: Übungen, die es brauchen, werden ersetzt oder entfallen.</p>
       </section>
 
       <section className="space-y-2">

@@ -1,15 +1,28 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Check, ChevronRight, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, Camera, Check, ChevronRight, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useExerciseMap, useSettings } from '../../db/hooks.ts'
-import { addFlexMeasure, deleteFlexMeasure, toggleFlexCheck, toggleFlexGoal } from '../../db/flexGoals.ts'
+import { addFlexMeasure, addFlexPhoto, deleteFlexMeasure, deleteFlexPhoto, toggleFlexCheck, toggleFlexGoal } from '../../db/flexGoals.ts'
 import { db } from '../../db/schema.ts'
 import { flexMinutes } from '../../engine/flex.ts'
 import { GROUP_LABEL, UNIT_LABEL, goalState, latestMeasure, weakerSide } from '../../engine/flexGoals.ts'
 import { formatDayTime } from '../../engine/time.ts'
 import { inSeedOrder } from '../../sports/flex.ts'
 import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
+
+/** Verkleinert ein Bild auf höchstens 900 Pixel Kantenlänge und liefert es als JPEG-Daten-URL. */
+async function shrinkImage(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file)
+  const scale = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(bitmap.width * scale)
+  canvas.height = Math.round(bitmap.height * scale)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('kein Canvas')
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.8)
+}
 
 /** Ein Ziel: Stand, Meilensteine, Voraussetzungen zum Abhaken, passende Workouts, Messwert eintragen, Verlauf. */
 export default function FlexGoalPage() {
@@ -18,11 +31,13 @@ export default function FlexGoalPage() {
   const settings = useSettings()
   const exercises = useExerciseMap()
   const templates = useLiveQuery(() => db.templates.toArray(), [])
+  const photos = useLiveQuery(() => (id ? db.flexPhotos.where('goalId').equals(id).sortBy('at') : []), [id])
+  const [photoError, setPhotoError] = useState(false)
   const [value, setValue] = useState('')
   const [side, setSide] = useState<'links' | 'rechts'>('links')
   const [mode, setMode] = useState<'aktiv' | 'passiv'>('passiv')
   const [note, setNote] = useState('')
-  if (!settings || !exercises || !templates) return null
+  if (!settings || !exercises || !templates || !photos) return null
   if (!goal) {
     return (
       <div className="space-y-4">
@@ -43,6 +58,15 @@ export default function FlexGoalPage() {
   const checked = new Set(settings.flexChecks?.[goal.id] ?? [])
   const workouts = inSeedOrder(templates.filter((t) => goal.workouts.includes(t.id)))
   const active = goal.measure.modes ? latestMeasure(measures, goal.id, undefined, 'aktiv') : undefined
+  // Linien im Diagramm: je Seite bzw. je Art eine, älteste Werte links
+  const keys = goal.measure.sides ? (['links', 'rechts'] as const) : goal.measure.modes ? (['passiv', 'aktiv'] as const) : ([undefined] as const)
+  const series = keys.map((k) => ({
+    label: k ?? goal.measure.label,
+    points: own.filter((m) => (k === undefined ? true : goal.measure.sides ? m.side === k : (m.mode ?? 'passiv') === k)).map((m) => m.value),
+  }))
+  const allValues = own.map((m) => m.value)
+  const lo = Math.min(...allValues)
+  const hi = Math.max(...allValues)
   const number = Number(value.replace(',', '.'))
   const valid = value.trim() !== '' && Number.isFinite(number) && number >= 0 && number <= 400
 
@@ -196,9 +220,74 @@ export default function FlexGoalPage() {
         </ul>
       </section>
 
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Fotos</h2>
+        {photos.length > 0 && (
+          <ul className="grid grid-cols-3 gap-2">
+            {[...photos].reverse().map((ph) => (
+              <li key={ph.id} className="karte relative overflow-hidden">
+                <img src={ph.dataUrl} alt={`Foto vom ${formatDayTime(new Date(ph.at))}`} className="aspect-square w-full object-cover" />
+                <div className="flex items-center justify-between gap-1 pl-2 text-[11px] text-gedimmt">
+                  <span className="truncate">{new Date(ph.at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' })}</span>
+                  <button type="button" aria-label="Foto löschen" onClick={() => void deleteFlexPhoto(db, ph.id)} className="flex h-9 w-9 shrink-0 items-center justify-center active:opacity-70">
+                    <Trash2 size={14} aria-hidden />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <label className="taste w-full cursor-pointer">
+          <Camera size={16} aria-hidden /> Foto hinzufügen
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (!file) return
+              try {
+                setPhotoError(false)
+                await addFlexPhoto(db, goal.id, await shrinkImage(file))
+              } catch {
+                setPhotoError(true)
+              }
+            }}
+          />
+        </label>
+        {photoError && <p className="text-sm text-rot">Das Bild ließ sich nicht lesen.</p>}
+        <p className="text-xs text-gedimmt">Freiwillig, zum Vergleichen. Die Fotos bleiben verkleinert auf diesem Gerät und stehen in der Sicherung (Daten); sie machen die Sicherung größer.</p>
+      </section>
+
       {own.length > 0 && (
         <section className="space-y-2">
           <h2 className="ueberschrift">Verlauf</h2>
+          {series.some((s) => s.points.length >= 2) && (
+            <div className="karte p-3">
+              <svg viewBox="0 0 300 90" className="w-full" role="img" aria-label={`Verlauf ${goal.measure.label}`}>
+                {series.map((s, n) => {
+                  if (s.points.length < 2) return null
+                  const xs = (i: number) => 10 + (i / (s.points.length - 1)) * 280
+                  const ys = (v: number) => 80 - ((v - lo) / (hi - lo || 1)) * 70
+                  return (
+                    <g key={s.label} className={n === 0 ? 'text-akzent' : 'text-gedimmt'}>
+                      <polyline fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" points={s.points.map((v, i) => `${xs(i)},${ys(v)}`).join(' ')} />
+                      {s.points.map((v, i) => (
+                        <circle key={i} cx={xs(i)} cy={ys(v)} r="2.5" fill="currentColor" />
+                      ))}
+                    </g>
+                  )
+                })}
+              </svg>
+              <div className="flex flex-wrap justify-between gap-x-4 text-[11px] text-gedimmt">
+                <span>
+                  {lo} bis {hi} {unit} · {goal.measure.better === 'weniger' ? 'tiefer ist besser' : 'höher ist besser'}
+                </span>
+                {series.length > 1 && <span>{series.map((s, n) => `${n === 0 ? 'hell' : 'grau'}: ${s.label}`).join(' · ')}</span>}
+              </div>
+            </div>
+          )}
           <ul className="karte divide-y divide-rand">
             {[...own].reverse().slice(0, 20).map((m) => (
               <li key={m.id} className="flex items-center gap-2 py-2 pl-4 pr-1 text-sm">

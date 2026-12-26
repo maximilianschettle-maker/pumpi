@@ -136,16 +136,16 @@ export default function FlexWorkoutPage() {
 
       {unlocked.changes.length > 0 && (
         <div className="karte space-y-1 p-4 text-sm">
-          <div className="font-semibold">Wegen deiner Sperren angepasst</div>
+          <div className="font-semibold">Für dich angepasst (Sperren, Zubehör)</div>
           <ul className="space-y-0.5 text-gedimmt">
             {unlocked.changes.map((c) => (
               <li key={c.from}>
-                {exercises.get(c.from)?.name}: {c.to ? `stattdessen ${exercises.get(c.to)?.name}` : 'entfällt'}
+                {exercises.get(c.from)?.name} ({c.reason}): {c.to ? `stattdessen ${exercises.get(c.to)?.name}` : 'entfällt'}
               </li>
             ))}
           </ul>
           <Link to="/dehnen/sperren" className="inline-block pt-1 text-xs underline">
-            Sperren ansehen
+            Sperren und Zubehör ansehen
           </Link>
         </div>
       )}
@@ -262,6 +262,12 @@ export default function FlexWorkoutPage() {
             </button>
           </div>
         </div>
+      )}
+
+      {template.source === 'user' && (
+        <Link to={`/dehnen/editor/${template.id}`} className="taste w-full">
+          Übungen bearbeiten
+        </Link>
       )}
 
       {template.source === 'user' &&

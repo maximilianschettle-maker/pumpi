@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useNavigate } from 'react-router-dom'
+import { createFlexWorkout } from '../../db/flexGoals.ts'
 import { ArrowLeft, ChevronRight, Dumbbell, Pencil, Plus, ShieldAlert, Sparkles, Target, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useExerciseMap, useNow, useProfile, useSettings } from '../../db/hooks.ts'
@@ -26,6 +28,7 @@ const groupOf = (t: { source: string; category?: string }): string => (t.source 
 /** Übersicht von Flexibility & Mobility: Stand zum Wochenziel, Regionen, Workouts nach Art, Routinen. */
 export default function StretchPage() {
   const now = useNow()
+  const navigate = useNavigate()
   const profile = useProfile()
   const settings = useSettings()
   const sessions = useLiveQuery(async () => (await db.sessions.toArray()).filter((s) => s.stretch), [])
@@ -42,7 +45,7 @@ export default function StretchPage() {
   const focus = inSeedOrder((workouts ?? []).filter((t) => focusIds.has(t.id)))
   const today = exercises && blocked && allSessions ? suggestFlexWorkout(focus, allSessions, exercises, blocked) : undefined
   const locks = settings?.flexLocks ?? NO_LOCKS
-  const lockCount = locks.exercises.length + locks.patterns.length
+  const lockCount = locks.exercises.length + locks.patterns.length + (locks.noGear?.length ?? 0)
   const sessionGoal = profile.find((p) => p.sport === 'stretching')?.sessionsPerWeek ?? 0
 
   const goal = profile.find((p) => p.sport === 'stretching')?.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES
@@ -133,6 +136,22 @@ export default function StretchPage() {
         </div>
         <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
       </Link>
+
+      <button
+        type="button"
+        className="karte flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left active:opacity-70"
+        onClick={async () => {
+          const t = await createFlexWorkout(db)
+          navigate(`/dehnen/editor/${t.id}`)
+        }}
+      >
+        <Plus size={20} className="shrink-0 text-akzent" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <div className="font-medium">Eigenes Workout bauen</div>
+          <div className="mt-0.5 text-xs text-gedimmt">Frei aus allen Übungen, mit Phasen und Sätzen.</div>
+        </div>
+        <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+      </button>
 
       {exercises && focus.length > 0 && (
         <section className="space-y-2">
@@ -260,8 +279,8 @@ export default function StretchPage() {
       <Link to="/dehnen/sperren" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
         <ShieldAlert size={20} className="shrink-0 text-gedimmt" aria-hidden />
         <div className="min-w-0 flex-1">
-          <div className="font-medium">Sperren</div>
-          <div className="mt-0.5 text-xs text-gedimmt">{lockCount > 0 ? `${lockCount} aktiv` : 'Übungen oder Bewegungsmuster wegen Beschwerden herausnehmen.'}</div>
+          <div className="font-medium">Sperren und Zubehör</div>
+          <div className="mt-0.5 text-xs text-gedimmt">{lockCount > 0 ? `${lockCount} aktiv` : 'Übungen oder Bewegungsmuster herausnehmen, fehlendes Zubehör angeben.'}</div>
         </div>
         <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
       </Link>

@@ -565,7 +565,7 @@ export const COMPRESSION_TEMPLATES: FlexTemplateSeed[] = [
     minutes: 40,
     flexKind: 'aktiv',
     category: 'Compression & Press',
-    sports: ['calisthenics'],
+    sports: ['calisthenics', 'akrobatik'],
     note: 'Kraft und Beweglichkeit für eine gerade Handstandlinie: Schultern öffnen, Stützkraft aufbauen und Zeit kopfüber an der Wand sammeln. Du brauchst eine freie Wand, eine Box oder einen stabilen Stuhl, Parallettes oder Blöcke und eine Matte. Zwei bis drei Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],

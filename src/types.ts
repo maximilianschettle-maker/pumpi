@@ -28,7 +28,7 @@ export type Preference = 'gern' | 'neutral' | 'selten'
 export type Daypart = 'morning' | 'evening'
 
 /** Sportarten-Module. Weitere (Stretching, Pole Dance, Tanzen) sind in SPEC.md Abschnitt 12 beschrieben. */
-export type SportId = 'kraft' | 'calisthenics' | 'pole' | 'tanzen' | 'stretching'
+export type SportId = 'kraft' | 'calisthenics' | 'pole' | 'tanzen' | 'stretching' | 'akrobatik'
 
 /** Intensitätsstufen einer Einheit; je Stufe hat die Sportart einen MET-Wert. */
 export const INTENSITIES = ['leicht', 'mittel', 'intensiv', 'sehr_intensiv'] as const
@@ -94,9 +94,20 @@ export interface FlexMeasure {
   note?: string
 }
 
+/** Foto zu einem Ziel (verkleinert, als Daten-URL); liegt in einer eigenen Tabelle, damit die Einstellungen klein bleiben. */
+export interface FlexPhoto {
+  id: string
+  goalId: string
+  /** ISO-Zeitpunkt */
+  at: string
+  dataUrl: string
+}
+
 export interface FlexLocks {
   exercises: string[]
   patterns: string[]
+  /** Zubehör, das nicht da ist (IDs aus `FLEX_GEAR`); fehlt: alles ist da */
+  noGear?: string[]
 }
 
 export type FlexExperience = 'anfaenger' | 'mittel' | 'fortgeschritten'
@@ -126,6 +137,8 @@ export interface FlexMeta {
   cue: string
   /** Sicherheitshinweis */
   caution?: string
+  /** Zubehör, ohne das die Übung nicht geht (IDs aus `FLEX_GEAR`); wird aus dem Ablauf-Text abgeleitet, wenn es fehlt */
+  needs?: string[]
   /** leichtere Variante in einem Satz, z. B. „Mit gebeugten Knien." Im Player wählbar. */
   easier?: string
 }

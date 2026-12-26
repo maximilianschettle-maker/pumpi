@@ -1,17 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type {
-  AvailabilityTemplate,
-  BodyWeight,
-  Exercise,
-  Session,
-  SetLog,
-  Settings,
-  SkipEvent,
-  Slot,
-  Tip,
-  VolumeTarget,
-  WorkoutTemplate,
- BodyMeasure } from '../types.ts'
+import type { AvailabilityTemplate, BodyMeasure, BodyWeight, Exercise, FlexPhoto, Session, SetLog, Settings, SkipEvent, Slot, Tip, VolumeTarget, WorkoutTemplate } from '../types.ts'
 
 export class PumpiDB extends Dexie {
   exercises!: EntityTable<Exercise, 'id'>
@@ -25,6 +13,7 @@ export class PumpiDB extends Dexie {
   tips!: EntityTable<Tip, 'id'>
   bodyWeights!: EntityTable<BodyWeight, 'id'>
   bodyMeasures!: EntityTable<BodyMeasure, 'id'>
+  flexPhotos!: EntityTable<FlexPhoto, 'id'>
   settings!: EntityTable<Settings, 'id'>
 
   constructor(name = 'pumpi') {
@@ -44,6 +33,8 @@ export class PumpiDB extends Dexie {
     })
     // Körpermaße (Umfänge) kamen später dazu
     this.version(2).stores({ bodyMeasures: 'id, date, site' })
+    // Fotos zu Beweglichkeits-Zielen
+    this.version(3).stores({ flexPhotos: 'id, goalId, at' })
   }
 }
 
@@ -60,10 +51,11 @@ export const TABLE_NAMES = [
   'tips',
   'bodyWeights',
   'bodyMeasures',
+  'flexPhotos',
   'settings',
 ] as const
 export type TableName = (typeof TABLE_NAMES)[number]
 /** Tabellen, die in älteren Sicherungen fehlen dürfen. */
-export const LATER_TABLES: TableName[] = ['bodyMeasures']
+export const LATER_TABLES: TableName[] = ['bodyMeasures', 'flexPhotos']
 
 export const db = new PumpiDB()

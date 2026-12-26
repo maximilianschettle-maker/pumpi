@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { FLEX_EXERCISES, FLEX_EXERCISE_BY_ID, FLEX_TEMPLATES } from '../sports/flex.ts'
 import { FLEX_GOAL_BY_ID } from '../sports/goals.ts'
 import { FLEX_PHASES, type FlexMeasure, type MuscleId } from '../types.ts'
-import { flexMinutes, groupByPhase } from './flex.ts'
+import { FLEX_GEAR, flexMinutes, flexNeeds, groupByPhase, usesGear } from './flex.ts'
 import { FLEX_PATTERNS, applyLocks, flexAlternative, flexInsights, generateFlex, lockReason, suggestFlexWorkout, tiredMuscles } from './flexPlan.ts'
 
 const gen = (minutes: number, goalIds: string[], extra: Partial<Parameters<typeof generateFlex>[0]> = {}) =>
@@ -101,5 +101,30 @@ describe('Abstimmung und Hinweise', () => {
     const ids = flexInsights(goals, measures, logs, FLEX_EXERCISE_BY_ID, now).map((x) => x.id)
     expect(ids).toEqual(['start-pancake', 'alt-seitspagat', 'seite-arabesque', 'stillstand-pike', 'zu-stark'])
     expect(flexInsights([], [], [], FLEX_EXERCISE_BY_ID, now)).toEqual([])
+  })
+})
+
+describe('Zubehör', () => {
+  const needs = (id: string) => flexNeeds(FLEX_EXERCISE_BY_ID.get(id)!)
+
+  it('jedes Zubehör wird von mindestens einer Übung genutzt, die meisten Übungen brauchen keins', () => {
+    for (const g of FLEX_GEAR) expect(FLEX_EXERCISES.filter((e) => usesGear(e, g.id)).length, g.id).toBeGreaterThan(0)
+    expect(FLEX_EXERCISES.filter((e) => flexNeeds(e).length === 0).length).toBeGreaterThan(FLEX_EXERCISES.length / 2)
+  })
+
+  it('„Wand oder Stuhllehne" ist eine Auswahl: die Übung entfällt erst, wenn beides fehlt', () => {
+    expect(needs('flex-beinpendel')).toEqual([['wand', 'stuhl']])
+    const ex = FLEX_EXERCISE_BY_ID.get('flex-beinpendel')!
+    expect(lockReason(ex, { exercises: [], patterns: [], noGear: ['wand'] })).toBeUndefined()
+    expect(lockReason(ex, { exercises: [], patterns: [], noGear: ['wand', 'stuhl'] })).toMatch(/^braucht: /)
+    expect(needs('flex-couch-stretch')).toEqual([['wand']])
+  })
+
+  it('fehlt Zubehör, bleiben die Übungen dafür aus Vorschau und Generator draußen', () => {
+    const locks = { exercises: [], patterns: [], noGear: ['wand', 'stuhl', 'bloecke'] }
+    const split = FLEX_TEMPLATES.find((t) => t.id === 'flex-laengsspagat-intensiv')!
+    const r = applyLocks(split.exercises, FLEX_EXERCISE_BY_ID, locks)
+    expect(r.changes.some((c) => c.reason.startsWith('braucht: '))).toBe(true)
+    for (const te of [...r.list, ...gen(40, ['press-to-handstand'], { locks }).exercises]) expect(lockReason(FLEX_EXERCISE_BY_ID.get(te.exerciseId)!, locks), te.exerciseId).toBeUndefined()
   })
 })

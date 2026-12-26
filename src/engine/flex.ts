@@ -122,3 +122,53 @@ export function adjustFlex<T extends Pick<TemplateExercise, 'exerciseId' | 'sets
       return te
     })
 }
+
+/** Zubehör für Flexibility-Übungen. Erkannt wird es am Ablauf-Text der Übung (`flexNeeds`), solange `flex.needs` fehlt. */
+export const FLEX_GEAR: { id: string; label: string; test: RegExp }[] = [
+  { id: 'wand', label: 'Freie Wand', test: /\bWand\b/ },
+  { id: 'stuhl', label: 'Stuhllehne oder Stange', test: /Stuhllehne|Stange\b|Lehne/ },
+  { id: 'bloecke', label: 'Blöcke oder zwei Stühle', test: /Bl[öo]ck/ },
+  { id: 'band', label: 'Theraband', test: /Theraband|\bBand\b/ },
+  { id: 'erhoehung', label: 'Box, Stufe oder Erhöhung', test: /\bBox\b|Stufe|Erhöhung|erhöht/ },
+  { id: 'griffe', label: 'Griffe oder Parallettes', test: /Parallettes/ },
+  { id: 'glatt', label: 'Glatter Boden mit Tuch oder Socken', test: /Tuch|Socke/ },
+]
+
+/**
+ * Zubehör, das die Übung braucht, als Gruppen: aus jeder Gruppe muss eines da sein. Nennt ein Satz des Ablaufs
+ * mehrere Dinge mit „oder" („an einer Wand oder Stuhllehne"), bilden sie eine Gruppe; sonst steht jedes für sich.
+ */
+export function flexNeeds(ex: Pick<Exercise, 'name' | 'flex'>): string[][] {
+  if (!ex.flex) return []
+  if (ex.flex.needs) return ex.flex.needs.map((g) => [g])
+  const groups = new Map<string, string[]>()
+  for (const sentence of [ex.name, ...ex.flex.how.flatMap((step) => step.split(/(?<=[.:;])\s+/))]) {
+    const found = FLEX_GEAR.filter((g) => g.test.test(sentence)).map((g) => g.id)
+    for (const group of found.length > 1 && /\boder\b/.test(sentence) ? [found] : found.map((g) => [g])) groups.set(group.join('|'), group)
+  }
+  // eine Gruppe mit Auswahl macht die Einzelnennung desselben Zubehörs nicht strenger
+  const all = [...groups.values()]
+  return all.filter((g) => g.length > 1 || !all.some((o) => o.length > 1 && o.includes(g[0])))
+}
+
+/** Braucht die Übung dieses Zubehör (allein oder als eine von mehreren Möglichkeiten)? */
+export const usesGear = (ex: Pick<Exercise, 'name' | 'flex'>, gear: string): boolean => flexNeeds(ex).some((g) => g.includes(gear))
+
+/** Bringt Übungen in die feste Reihenfolge der Phasen; innerhalb einer Phase bleibt die Reihenfolge. Übungen ohne Phase stehen am Ende. */
+export function sortByPhase<T extends { phase?: FlexPhase }>(list: T[]): T[] {
+  const pos = (te: T) => (te.phase ? FLEX_PHASE_ORDER.indexOf(te.phase) : FLEX_PHASE_ORDER.length)
+  return list.map((te, i) => ({ te, i })).sort((a, b) => pos(a.te) - pos(b.te) || a.i - b.i).map((x) => x.te)
+}
+
+const FLEX_PHASE_ORDER: FlexPhase[] = ['warmup', 'mobilisation', 'aktivierung', 'aktiv', 'kraft', 'passiv', 'skill', 'cooldown']
+
+/** Phase, in die eine Übung üblicherweise gehört: passives Dehnen ans Ende, Dynamisches an den Anfang, Forderndes in die Kraft. */
+export function defaultPhase(ex: Pick<Exercise, 'flex' | 'primaryMuscles'>): FlexPhase {
+  const m = ex.flex?.methods ?? []
+  if (m.every((x) => x === 'passiv' || x === 'statisch')) return 'passiv'
+  if (m.includes('pnf')) return 'passiv'
+  if ((ex.flex?.load ?? 1) >= 3) return 'kraft'
+  if (m.includes('dynamisch') && ex.primaryMuscles.length === 0) return 'warmup'
+  if (m.includes('gelenk')) return 'mobilisation'
+  return m.includes('aktiv') || m.includes('endrange') ? 'aktiv' : 'aktivierung'
+}
