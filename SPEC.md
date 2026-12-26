@@ -818,3 +818,4 @@ Logik in `src/engine/flexPlan.ts`. Am Krafttraining, an der Empfehlung und am Wo
 - Calisthenics-Termine stehen auf „Home" (dort liegen die Workouts), der Ort-Schalter entfällt.
 - Mit nur einer der beiden Sportarten im Profil bleibt alles wie bisher.
 - Neues Calisthenics-Workout „Handstand Einstieg" (ca. 14 Min.): Hollow Body Hold, Wall Walks, Handstand an der Wand.
+- Nachtrag: Mit Kraft und Calisthenics im Profil stehen alle Calisthenics-Workouts unter Start → Calisthenics (Abschnitt „Calisthenics-Workouts"), nicht mehr in der Bibliothek der Plan-Seite; dort und unter „Etwas anderes machen" auf der Startseite führt ein Link hin. Mit nur Calisthenics im Profil bleiben sie zusätzlich in der Bibliothek.

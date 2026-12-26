@@ -653,6 +653,11 @@ export default function StartPage() {
               <button type="button" className="taste" onClick={() => void startFree()}>
                 Freies Workout
               </button>
+              {profile?.some((p) => p.sport === 'calisthenics') && (
+                <Link to="/skills" className="taste col-span-2">
+                  Calisthenics-Workouts
+                </Link>
+              )}
             </div>
           )}
         </section>

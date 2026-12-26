@@ -3,7 +3,8 @@ import { ArrowLeft, Check, ChevronRight, Plus, Target, X } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { useExerciseMap, useProfile, useSettings } from '../../db/hooks.ts'
+import { useExerciseMap, useProfile, useSettings, useTemplates } from '../../db/hooks.ts'
+import { estimateMinutes } from '../../engine/duration.ts'
 import { db } from '../../db/schema.ts'
 import { addSkill, removeSkill, setSkillStage } from '../../db/skills.ts'
 import { flexMinutes } from '../../engine/flex.ts'
@@ -24,7 +25,10 @@ export default function SkillsPage() {
     return { templates, logs: await db.setLogs.toArray() }
   }, [])
   const [library, setLibrary] = useState(false)
-  if (!profile || !settings || !exercises || !data) return null
+  const active = useTemplates()
+  if (!profile || !settings || !exercises || !data || !active) return null
+  // alle Calisthenics-Workouts stehen hier, nicht zwischen den Kraft-Workouts
+  const caliWorkouts = active.filter((t) => t.sport === 'calisthenics').sort((a, b) => a.name.localeCompare(b.name, 'de'))
 
   const skills = mySkills(profile, settings.mySkills)
   const groups = skillLibrary(profile, settings.mySkills)
@@ -113,6 +117,27 @@ export default function SkillsPage() {
             {groups.length === 0 ? 'Du übst schon alle Skills aus der Bibliothek.' : 'Aus der Bibliothek, sortiert von Anfänger bis Fortgeschritten.'}
           </p>
         </div>
+      )}
+
+      {caliWorkouts.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="ueberschrift">Calisthenics-Workouts</h2>
+          <ul className="space-y-2">
+            {caliWorkouts.map((t) => (
+              <li key={t.id}>
+                <Link to={`/vorlage/${t.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium">{t.name}</div>
+                    <div className="mt-0.5 text-xs text-gedimmt">
+                      ca. {estimateMinutes(t, exercises, settings.durationFactor ?? 1)} Min. · {t.exercises.length} Übungen
+                    </div>
+                  </div>
+                  <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {categories.map((category) => (

@@ -2,7 +2,7 @@ import { ChevronDown, ChevronRight, Heart, Pencil, Plus, SlidersHorizontal } fro
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useExerciseMap, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
+import { useExerciseMap, useProfile, useSettings, useTargets, useTemplates } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { MODULE_BY_ID } from '../../sports/index.ts'
 import { toEntries } from './standardEntries.ts'
@@ -52,6 +52,9 @@ export default function PlanPage() {
   const templates = useTemplates()
   const targets = useTargets()
   const settings = useSettings()
+  const profile = useProfile()
+  // mit Kraft und Calisthenics im Profil stehen die Calisthenics-Workouts unter Start → Calisthenics, nicht hier
+  const caliApart = !!profile?.some((p) => p.sport === 'kraft') && !!profile?.some((p) => p.sport === 'calisthenics')
   // die Bibliothek zeigt immer nur einen Ort: halb so lang und passend zu dem, was man gerade sucht
   const [place, setPlace] = useState<Location>('gym')
   // Volumenplan mit Reglern statt Balken: formt die Workouts des Standardplans
@@ -65,9 +68,9 @@ export default function PlanPage() {
   const library = useMemo(
     () =>
       (templates ?? [])
-        .filter((t) => !t.isStandard)
+        .filter((t) => !t.isStandard && !(caliApart && t.sport === 'calisthenics'))
         .sort((a, b) => Number(b.preference === 'gern') - Number(a.preference === 'gern') || a.name.localeCompare(b.name, 'de')),
-    [templates],
+    [templates, caliApart],
   )
   const week = useMemo(
     () => (exercises && targets ? templateVolume(standard, exercises, targets) : undefined),
@@ -219,6 +222,11 @@ export default function PlanPage() {
               <TemplateRow key={t.id} template={t} exercises={exercises} factor={factor} />
             ))}
         </div>
+        {caliApart && (
+          <Link to="/skills" className="taste w-full">
+            Calisthenics-Workouts <ChevronRight size={16} aria-hidden />
+          </Link>
+        )}
       </section>
     </div>
   )
