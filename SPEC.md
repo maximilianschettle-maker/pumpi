@@ -745,6 +745,17 @@ Logik in `src/engine/flexPlan.ts`. Am Krafttraining, an der Empfehlung und am Wo
 - **Hinweise (Phase 5)** auf „Ziele & Messwerte": Startwert fehlt, letzter Messwert älter als 28 Tage, eine Seite deutlich schwächer, seit drei Messungen keine Verbesserung, beim passiven Dehnen oft „stark" eingetragen.
 - **Offen:** Equipment je Übung, Flexibility-Workouts fest im Wochenplan, Diagramm des Messverlaufs, Fotos, Skizzen, freier Editor, Akrobatik als eigene Sportart. Die Zuordnung der Bewegungsmuster und alle Schwellen sind selbst gewählt und ungeprüft.
 
+### 13e. Nachträge zu den offenen Punkten (26.12.2026, gebaut)
+
+- **Zubehör:** Sieben Arten (Wand, Stuhllehne oder Stange, Blöcke, Theraband, Erhöhung, Griffe, glatter Boden mit Tuch), erkannt am Ablauf-Text jeder Übung (`flexNeeds`, überschreibbar mit `flex.needs`). „Wand oder Stuhllehne" gilt als Auswahl. Unter „Sperren und Zubehör" hakt man ab, was fehlt (`flexLocks.noGear`); solche Übungen werden wie gesperrte ersetzt oder entfallen, in Vorschau und Generator.
+- **Freier Editor** (`/dehnen/editor/:id`): „Eigenes Workout bauen" legt ein leeres eigenes Workout an. Übungen suchen und hinzufügen (mit vorgeschlagener Phase), Phase und Sätze ändern, innerhalb der Phase verschieben, entfernen, Name und Art ändern. Die App hält die Phasen-Reihenfolge ein und warnt, wenn das Warm-up fehlt. Mitgelieferte Workouts bleiben unveränderlich; gespeicherte eigene Fassungen und Generator-Ergebnisse lassen sich genauso bearbeiten.
+- **Messverlauf als Diagramm** auf der Zielseite, je Seite bzw. je Art (aktiv, passiv) eine Linie.
+- **Fotos** je Ziel: verkleinert auf 900 Pixel, in der neuen Tabelle `flexPhotos` (Datenbank-Version 3, in der Sicherung enthalten, in älteren Sicherungen darf sie fehlen).
+- **Akrobatik als eigene Sportart** (`akrobatik`, Art „skills"): bringt nur Ziele mit Messwerten und das geteilte Workout „Handstand Strength & Mobility" mit, kein Wochenziel und keine Kraft-Workouts. Karte auf der Startseite. Die Akrobatik-Ziele stehen weiterhin auch unter Flexibility & Mobility.
+- **Flexibility-Tag im Plan:** Steht Flexibility & Mobility heute im Plan, zeigt die Startseite den Vorschlag für heute (aus den Workouts der eigenen Ziele) mit direktem Weg zum Workout und zum Generator. Der Kraft-Wochenplaner ist nicht geändert.
+- **Skizzen:** Flexibility-Übungen haben Strichfigur-Skizzen aus gemeinsamen Grundhaltungen (`src/exerciseInfo/flexFigures.ts`, Kontrollblatt unter `/figuren?flex=1`).
+- **Nicht gemacht:** Die alten Dehn-Positionen der kurzen Routinen bleiben eine eigene kleine Liste (22 Positionen mit eigenem Timer-Player). Eine Überführung in die Übungsdatenbank würde den Routinen-Player und gespeicherte eigene Routinen umbauen, ohne dass sich für Nutzer etwas ändert. Die übrigen Workouts aus dem ersten Fazit (Middle Split, Backbend, …) fehlen, weil die vollständige Liste nicht vorliegt.
+
 ## 14. Einfache Ansicht ohne Verlust und Regler im Volumenplan (26.12.2026, gebaut)
 
 **Einfache Ansicht (Fazit der Freundin):** Sie darf weder Funktionen noch Informationen wegnehmen; der Unterschied liegt nur in der Aufbereitung. Die ausführliche Ansicht bleibt, wie sie war. In der einfachen Ansicht ist jetzt alles erreichbar, was vorher fehlte:

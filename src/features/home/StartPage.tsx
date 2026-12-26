@@ -1,3 +1,6 @@
+import { suggestFlexWorkout } from '../../engine/flexPlan.ts'
+import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
+import { useBlockedMuscles } from '../stretch/useBlocked.ts'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, ChevronRight, Lightbulb, Play, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -148,7 +151,7 @@ function storedLive(today: string): LiveUnit | undefined {
  * Was heute laut Plan außer Krafttraining ansteht: eine Einheit wie Tanzen oder Pole Dance, oder Stretching.
  * „Starten" lässt die Zeit mitlaufen, „Beenden" trägt die Einheit mit der gemessenen Dauer ein.
  */
-function SportToday({ row, module, live, now, onStart, onStop }: { row: WeekSlot; module: SportModule; live?: LiveUnit; now: Date; onStart: () => void; onStop: () => void }) {
+function SportToday({ row, module, suggest, live, now, onStart, onStop }: { row: WeekSlot; module: SportModule; suggest?: { id: string; name: string }; live?: LiveUnit; now: Date; onStart: () => void; onStop: () => void }) {
   // 'stop' = nach dem Beenden, 'late' = ohne Timer nachtragen
   const [form, setForm] = useState<'stop' | 'late' | null>(null)
   const elapsed = live ? Math.max(1, Math.round((now.getTime() - new Date(live.startedAt).getTime()) / 60_000)) : 0
@@ -164,10 +167,26 @@ function SportToday({ row, module, live, now, onStart, onStop }: { row: WeekSlot
     return (
       <div className="karte space-y-2.5 p-5">
         {head}
-        <p className="text-sm text-schrift/90">Steht heute in deinem Plan. Oben auf der Seite steht ein Vorschlag für heute; oder du stellst dir ein Workout für deine Zeit zusammen.</p>
-        <Link to="/dehnen" className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
-          <Play size={22} className="fill-grund" aria-hidden /> Starten
-        </Link>
+        {suggest ? (
+          <>
+            <p className="text-sm text-schrift/90">
+              Vorschlag für heute: <span className="font-semibold">{suggest.name}</span>. Passt zu deinen Zielen und fordert keine Muskeln, die noch nicht erholt sind.
+            </p>
+            <Link to={`/dehnen/workout/${suggest.id}`} className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
+              <Play size={22} className="fill-grund" aria-hidden /> Ansehen
+            </Link>
+            <Link to={`/dehnen/generator`} className="taste w-full">
+              Für {row.slot.maxMinutes} Min. selbst zusammenstellen
+            </Link>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-schrift/90">Steht heute in deinem Plan. Wähle eine Routine oder ein Workout, oder stell dir eines für deine Zeit zusammen.</p>
+            <Link to="/dehnen" className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
+              <Play size={22} className="fill-grund" aria-hidden /> Starten
+            </Link>
+          </>
+        )}
       </div>
     )
   }
@@ -216,6 +235,9 @@ export default function StartPage() {
   const exercises = useExerciseMap()
   const templates = useTemplates()
   // Workouts aus Flexibility & Mobility, die auch unter einer anderen Sportart stehen (z. B. Ballet Conditioning unter Tanzen)
+  // alle Flexibility-Workouts: für den Vorschlag an einem Flexibility-Tag
+  const flexWorkouts = useLiveQuery(async () => (await db.templates.toArray()).filter((t) => t.sport === 'stretching'), [])
+  const blockedNow = useBlockedMuscles()
   const sharedWorkouts = useLiveQuery(async () => (await db.templates.toArray()).filter((t) => t.sport === 'stretching' && (t.sports?.length ?? 0) > 0), [])
   const targets = useTargets()
   const settings = useSettings()
@@ -240,6 +262,9 @@ export default function StartPage() {
   // weitere Vorschläge, Auslassen, andere Vorlage, freies Workout: erst auf Wunsch
   const [moreOpen, setMoreOpen] = useState(false)
   const profile = useProfile()
+  // Flexibility-Tag: aus den Workouts der eigenen Ziele das, was am längsten nicht dran war und keine müden Muskeln fordert
+  const focusIds = new Set((settings?.flexGoals ?? []).flatMap((g) => FLEX_GOAL_BY_ID.get(g)?.workouts ?? []))
+  const flexToday = exercises && blockedNow && history && flexWorkouts ? suggestFlexWorkout(flexWorkouts.filter((t) => focusIds.has(t.id)), history.sessions, exercises, blockedNow) : undefined
   const activities = (profile ?? []).map((p) => MODULE_BY_ID.get(p.sport)).filter((m): m is SportModule => !!m?.activity)
   // Einheit, die gerade eingetragen wird
   const [unit, setUnit] = useState<SportModule | null>(null)
@@ -402,6 +427,7 @@ export default function StartPage() {
             key={row.slot.id}
             row={row}
             module={module}
+            suggest={module.id === 'stretching' ? flexToday : undefined}
             now={now}
             live={live?.slotId === row.slot.id ? live : undefined}
             onStart={() => startUnit(row.slot.id)}
