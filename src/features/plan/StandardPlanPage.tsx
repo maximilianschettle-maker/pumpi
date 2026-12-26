@@ -38,10 +38,15 @@ function TimeCard({
   onSecond,
   onDelete,
   flexWorkouts,
+  trainingName,
+  trainingOption,
 }: {
   entry: Entry
   open: boolean
   sports: SportModule[]
+  /** wie ein Termin mit Übungen heißt: „Training", ohne Kraftsport im Profil „Calisthenics" */
+  trainingName: string
+  trainingOption: string
   /** Flexibility-Workouts, die sich an einem Flexibility-Termin fest eintragen lassen */
   flexWorkouts: WorkoutTemplate[]
   onToggle: () => void
@@ -56,7 +61,7 @@ function TimeCard({
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left active:opacity-70">
         <DayBadge entry={entry} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{module ? module.name : `Training ${LOCATION_LABEL[entry.location]}`}</span>
+          <span className="block truncate font-semibold">{module ? module.name : `${trainingName} ${LOCATION_LABEL[entry.location]}`}</span>
           <span className="block text-xs text-gedimmt">
             {module ? '' : 'bis '}
             {entry.minutes} Min.
@@ -78,7 +83,7 @@ function TimeCard({
                 onChange({ sport, templateId: '', minutes })
               }}
             >
-              <option value="">Training (Workout mit Übungen)</option>
+              <option value="">{trainingOption}</option>
               {sports.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -175,6 +180,8 @@ function WorkoutCard({
   const template = templates.find((t) => t.id === entry.templateId)
   const need = template ? minutesOf(template) : 0
   const here = templates.filter((t) => t.location === entry.location)
+  const other = entry.location === 'gym' ? 'home' : 'gym'
+  const elsewhere = here.length === 0 && templates.some((t) => t.location === other)
   return (
     <li className="karte space-y-3 p-4">
       <div className="flex items-center gap-3">
@@ -200,6 +207,11 @@ function WorkoutCard({
       {template && need > entry.minutes && (
         <p className="text-xs text-gelb">
           Braucht etwa {need} Min., du hast {entry.minutes}. Die App kürzt es an dem Tag.
+        </p>
+      )}
+      {elsewhere && (
+        <p className="text-xs text-gelb">
+          Für „{LOCATION_LABEL[entry.location]}" gibt es in deinem Profil keine Workouts. Stelle den Termin oben auf „{LOCATION_LABEL[other]}", dann stehen sie hier zur Auswahl.
         </p>
       )}
       <select aria-label={`Workout am ${WEEKDAYS[entry.weekday - 1]}`} className="feld" value={entry.templateId} onChange={(e) => onPick(e.target.value)}>
@@ -249,6 +261,13 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
   const [proposed, setProposed] = useState(false)
 
   const sports = useMemo(() => fixedSports(profile), [profile])
+  // Calisthenics ist ein Training mit Übungen und steht deshalb nicht als eigene Sportart in der Liste „Was"
+  const cali = !!profile?.some((p) => p.sport === 'calisthenics')
+  const kraft = !profile || profile.some((p) => p.sport === 'kraft')
+  const trainingName = cali && !kraft ? 'Calisthenics' : 'Training'
+  const trainingOption = cali ? (kraft ? 'Training: Kraft oder Calisthenics (Workout mit Übungen)' : 'Calisthenics (Workout mit Übungen)') : 'Training (Workout mit Übungen)'
+  // ohne Gym-Workouts im Profil (nur Calisthenics) fängt ein neuer Eintrag zu Hause an
+  const startLocation = templates.some((t) => t.location === 'gym') ? 'gym' : 'home'
   const flexWorkouts = useLiveQuery(async () => inSeedOrder((await db.templates.toArray()).filter((t) => t.sport === 'stretching')), [])
   const sorted = useMemo(() => sortStandard(entries), [entries])
   const trainings = sorted.filter((e) => !e.sport)
@@ -279,7 +298,7 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
 
   function addOn(weekday: number, time = '18:00') {
     const key = Math.max(-1, ...entries.map((e) => e.key)) + 1
-    setEntries([...entries, { key, sport: '', weekday, time, location: 'gym', minutes: 40, templateId: '' }])
+    setEntries([...entries, { key, sport: '', weekday, time, location: startLocation, minutes: 40, templateId: '' }])
     setOpenKey(key)
     setDirty(true)
   }
@@ -364,6 +383,8 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
               entry={e}
               open={openKey === e.key}
               sports={sports}
+              trainingName={trainingName}
+              trainingOption={trainingOption}
               flexWorkouts={flexWorkouts ?? []}
               onToggle={() => setOpenKey(openKey === e.key ? null : e.key)}
               onChange={(change) => patch(e.key, change)}
@@ -399,7 +420,7 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
               <Sparkles size={18} aria-hidden /> {proposed ? 'Neu vorschlagen' : 'Workouts vorschlagen lassen'}
             </button>
             <p className="text-xs text-gedimmt">
-              Die App verteilt Workouts so auf deine Termine, dass die Wochenziele je Muskelgruppe möglichst erreicht werden, die Zeit je Termin reicht und zwischen den Einheiten genug Erholung bleibt, auch nach deinen anderen Sportarten. Jeden Vorschlag kannst du ändern.
+              Die App verteilt Workouts so auf deine Termine, dass die Wochenziele je Muskelgruppe möglichst erreicht werden, die Zeit je Termin reicht und zwischen den Einheiten genug Erholung bleibt, auch nach deinen anderen Sportarten. Jeden Vorschlag kannst du ändern.{cali && kraft ? ' Calisthenics-Workouts stehen bei Terminen zur Auswahl, die oben auf „Home" gestellt sind.' : ''}
             </p>
             <ul className="space-y-2">
               {trainings.map((e) => (
