@@ -1,6 +1,6 @@
 import AdaptedNote from '../../ui/AdaptedNote.tsx'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowLeft, ArrowUp, Flame, Link2, Pencil, Play, Plus, RefreshCw, Star } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Flame, Link2, Pencil, Play, Plus, RefreshCw, SlidersHorizontal, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useActiveExercises, useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
@@ -20,6 +20,7 @@ import { LOCATION_LABEL } from '../../ui/labels.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
+import PlanSliders from '../plan/PlanSliders.tsx'
 import ReplaceSheet from './ReplaceSheet.tsx'
 
 /** Was die Vorschau braucht. Wird beim Navigieren als Router-State mitgegeben. */
@@ -69,6 +70,11 @@ function Preview({ initial }: { initial: PreviewState }) {
     if (slotId) void adjustSlot(db, slotId, template, original, next)
   }
   const [editing, setEditing] = useState(false)
+  // Regler je Muskelgruppe, nur für dieses Training bzw. diesen Termin
+  const [sliders, setSliders] = useState(false)
+  const slot = useLiveQuery(() => (slotId ? db.slots.get(slotId) : undefined), [slotId])
+  const draftTemplate = useMemo(() => ({ ...template, exercises: list }), [template, list])
+  const sliderSlots = useMemo(() => new Map<string, number>(slot ? [[template.id, slot.maxMinutes]] : []), [slot, template.id])
   // Übung, die ersetzt wird; 'neu' = eine hinzufügen
   const [picking, setPicking] = useState<string | null>(null)
   // Warm-up: ohne eigene Wahl auf dieser Seite gilt, was beim letzten Mal eingestellt war
@@ -330,6 +336,36 @@ function Preview({ initial }: { initial: PreviewState }) {
             <VolumeBars targets={targets} groups={current?.groups ?? {}} added={added.groups} hideEmpty />
             <p className="mt-4 text-xs text-gedimmt">Stand der letzten 7 Tage, in Blau das, was dieses Workout dazubringt.</p>
           </div>
+          {settings && list.length > 0 && (sliders || editing) ? (
+            <div className="karte space-y-3 p-4">
+              <div className="text-sm font-semibold">Sätze in diesem Workout je Muskelgruppe</div>
+              <PlanSliders
+                standardIds={[template.id]}
+                slotMinutes={sliderSlots}
+                draft={{
+                  template: draftTemplate,
+                  onApply: setList,
+                  note: slotId
+                    ? 'Gilt nur für diesen Termin und zählt im Wochenplan mit. Die Vorlage und deine Wochenziele bleiben, wie sie sind.'
+                    : 'Gilt nur für dieses Training. Die Vorlage und deine Wochenziele bleiben, wie sie sind.',
+                }}
+                targets={targets}
+                exercises={exercises}
+                settings={settings}
+                onClose={() => {
+                  setSliders(false)
+                  setEditing(false)
+                }}
+              />
+            </div>
+          ) : (
+            settings &&
+            list.length > 0 && (
+              <button type="button" className="taste w-full" onClick={() => setSliders(true)}>
+                <SlidersHorizontal size={16} aria-hidden /> Mit Reglern anpassen
+              </button>
+            )
+          )}
         </section>
       )}
     </div>

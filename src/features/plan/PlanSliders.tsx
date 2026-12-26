@@ -5,7 +5,7 @@ import { db } from '../../db/schema.ts'
 import { applyShape, undoShape, type ShapeUndo } from '../../db/shape.ts'
 import { shapePlan, targetFor, type ShapeItem } from '../../engine/shape.ts'
 import { ampel } from '../../engine/volume.ts'
-import type { Exercise, Settings, VolumeTarget } from '../../types.ts'
+import type { Exercise, Settings, TemplateExercise, VolumeTarget, WorkoutTemplate } from '../../types.ts'
 import { formatSets } from '../../ui/labels.ts'
 
 interface Props {
@@ -15,6 +15,11 @@ interface Props {
   slotMinutes: Map<string, number>
   /** 'workout': Regler zählen die Sätze dieses einen Workouts, die Wochenziele bleiben, wie sie sind */
   scope?: 'plan' | 'workout'
+  /**
+   * Entwurf statt gespeicherter Vorlage (Vorschau vor dem Training): Die Regler formen diese Übungsliste, und
+   * „Aktualisieren" gibt die neue Liste zurück, statt etwas an der Vorlage zu speichern.
+   */
+  draft?: { template: WorkoutTemplate; onApply: (list: TemplateExercise[]) => void; note: string }
   targets: VolumeTarget[]
   exercises: Map<string, Exercise>
   settings: Settings
@@ -28,11 +33,15 @@ const TEXT = { gruen: 'text-gruen', gelb: 'text-gelb', rot: 'text-rot' } as cons
  * zeigt sofort, was sie dafür ändern würde; gespeichert wird erst mit „Aktualisieren". Wird ein Workout länger als
  * sein Termin, warnt die Vorschau, aktualisieren geht trotzdem.
  */
-export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', targets, exercises, settings, onClose }: Props) {
-  const single = scope === 'workout'
+export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', draft, targets, exercises, settings, onClose }: Props) {
+  const single = scope === 'workout' || !!draft
+  // Entwurf: der Stand vor dem letzten „Aktualisieren", zum Zurücknehmen
+  const [draftUndo, setDraftUndo] = useState<TemplateExercise[] | null>(null)
   // die gespeicherten Workouts, nicht die fürs Equipment angepasste Ansicht: geändert wird, was in der Datenbank steht
   const key = standardIds.join('|')
-  const stored = useLiveQuery(async () => (await db.templates.bulkGet(standardIds)).flatMap((t) => t ?? []), [key])
+  const saved = useLiveQuery(async () => (draft ? [] : (await db.templates.bulkGet(standardIds)).flatMap((t) => t ?? [])), [key, !!draft])
+  const draftTemplate = draft?.template
+  const stored = useMemo(() => (draftTemplate ? [draftTemplate] : saved), [draftTemplate, saved])
   const [desired, setDesired] = useState<Record<string, number>>({})
   const [undo, setUndo] = useState<ShapeUndo | null>(null)
 
@@ -54,6 +63,7 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
 
   function move(target: VolumeTarget, value: number) {
     setUndo(null)
+    setDraftUndo(null)
     setDesired((d) => {
       const next = { ...d }
       // zurück auf den jetzigen Stand heißt: Gruppe nicht anfassen
@@ -64,6 +74,14 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
   }
 
   async function apply() {
+    if (draft) {
+      const next = result.lists.get(draft.template.id)
+      if (!next) return
+      setDraftUndo(draft.template.exercises)
+      draft.onApply(next)
+      setDesired({})
+      return
+    }
     // im einzelnen Workout bleiben die Wochenziele stehen: der Regler meint nur dieses Workout
     const newTargets = single ? [] : targets.filter((t) => desired[t.id] !== undefined).map((t) => targetFor(t, desired[t.id]))
     setUndo(await applyShape(db, result.lists, newTargets))
@@ -158,7 +176,7 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
             </div>
           )}
           <p className="text-xs text-gedimmt">
-            {single ? 'Deine Wochenziele bleiben, wie sie sind.' : 'Das Ziel der bewegten Gruppen wird auf deinen Wunsch gesetzt.'} Vergangene Trainings bleiben, wie sie sind.
+            {draft ? draft.note : single ? 'Deine Wochenziele bleiben, wie sie sind. Vergangene Trainings bleiben, wie sie sind.' : 'Das Ziel der bewegten Gruppen wird auf deinen Wunsch gesetzt. Vergangene Trainings bleiben, wie sie sind.'}
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className="taste-akzent" disabled={result.changes.length === 0} onClick={() => void apply()}>
@@ -182,6 +200,22 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
                 setUndo(null)
               })
             }
+          >
+            <RotateCcw size={16} aria-hidden /> Rückgängig
+          </button>
+        </div>
+      )}
+
+      {draft && draftUndo && (
+        <div className="flex items-center gap-3 rounded-2xl bg-hoch p-3 text-sm">
+          <span className="flex-1">Workout aktualisiert.</span>
+          <button
+            type="button"
+            className="taste"
+            onClick={() => {
+              draft.onApply(draftUndo)
+              setDraftUndo(null)
+            }}
           >
             <RotateCcw size={16} aria-hidden /> Rückgängig
           </button>
