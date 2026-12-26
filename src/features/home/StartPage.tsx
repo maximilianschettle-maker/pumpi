@@ -287,6 +287,8 @@ export default function StartPage() {
   const running = history.running
   const hasSkills = activeSkills(profile ?? []).length > 0
   const skills = mySkills(profile ?? [], settings.mySkills)
+  // zu welcher Sportart die Skills gehören (bisher nur Calisthenics): steht als Zeile über der Karte
+  const skillSports = [...new Set(activeSkills(profile ?? []).map((k) => MODULE_BY_ID.get(k.sport)?.name ?? k.sport))].join(' · ')
   const skillReady = skills.find((s) => stageReady(s, currentStage(s, settings.skillStages, templates), history.logs))
   const stretchEntry = profile?.find((p) => p.sport === 'stretching')
   const stretchGoal = stretchEntry ? (stretchEntry.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES) : undefined
@@ -638,7 +640,8 @@ export default function StartPage() {
         <section className="space-y-3">
           <Link to="/skills" className={`karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70 ${skillReady ? 'border-gruen' : ''}`}>
             <div className="min-w-0 flex-1">
-              <div className="font-medium">{skillReady ? `${skillReady.name}: bereit für die nächste Stufe` : skills.length > 0 ? `Skills: ${skills.length} mit Stufen` : 'Skills'}</div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">{skillSports}</div>
+              <div className="mt-0.5 font-medium">{skillReady ? `${skillReady.name}: bereit für die nächste Stufe` : skills.length > 0 ? `Skills: ${skills.length} mit Stufen` : 'Skills'}</div>
               <div className="mt-0.5 truncate text-xs text-gedimmt">{skills.length > 0 ? skills.map((s) => s.name).join(', ') : 'Such dir einen Skill aus der Bibliothek aus.'}</div>
             </div>
             <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
@@ -650,8 +653,12 @@ export default function StartPage() {
         <section className="space-y-3">
           <Link to="/dehnen" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
             <div className="min-w-0 flex-1">
-              <div className="font-medium tabular-nums">
-                Stretching: {stretchMinutes} / {stretchGoal} Min. in den letzten 7 Tagen
+              <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">Strength &amp; Flexibility</div>
+              <div className="mt-0.5 flex items-baseline justify-between gap-3">
+                <span className="font-medium">Stretching</span>
+                <span className="text-xs tabular-nums text-gedimmt">
+                  {stretchMinutes} / {stretchGoal} Min. in 7 Tagen
+                </span>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-hoch">
                 <div
@@ -667,25 +674,29 @@ export default function StartPage() {
 
       {activities.length > 0 && (
         <section className="space-y-3">
-          <div className="karte space-y-3 p-4">
-            {activities.map((m) => {
-              const goal = profile?.find((p) => p.sport === m.id)?.sessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK
-              const done = activityCount(history.sessions, m.id, addDays(now, -7), now)
-              return (
-                <div key={m.id}>
-                  <div className="flex justify-between gap-3 text-sm">
-                    <span className="font-medium">{m.name}</span>
-                    <span className="tabular-nums text-gedimmt">
-                      {done} / {goal} in den letzten 7 Tagen
+          {activities.map((m) => {
+            const goal = profile?.find((p) => p.sport === m.id)?.sessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK
+            const done = activityCount(history.sessions, m.id, addDays(now, -7), now)
+            return (
+              <div key={m.id} className="karte flex min-h-14 items-center gap-3 py-3 pl-4 pr-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">{m.name}</div>
+                  <div className="mt-0.5 flex items-baseline justify-between gap-3">
+                    <span className="font-medium">Einheiten</span>
+                    <span className="text-xs tabular-nums text-gedimmt">
+                      {done} / {goal} in 7 Tagen
                     </span>
                   </div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-hoch">
                     <div className={`h-full rounded-full ${done >= goal ? 'bg-gruen' : 'bg-akzent'}`} style={{ width: `${Math.min(100, (done / goal) * 100)}%` }} />
                   </div>
                 </div>
-              )
-            })}
-          </div>
+                <button type="button" aria-label={`${m.name} eintragen`} onClick={() => setUnit(m)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-hoch text-akzent active:opacity-70">
+                  <Plus size={20} aria-hidden />
+                </button>
+              </div>
+            )
+          })}
           {sport.count > 0 && (
             <p className="text-xs text-gedimmt tabular-nums">
               Letzte 7 Tage: {sport.minutes} Min.
@@ -713,15 +724,7 @@ export default function StartPage() {
                 }}
               />
             </div>
-          ) : (
-            <div className={activities.length === 1 ? 'grid gap-2' : 'grid grid-cols-2 gap-2'}>
-              {activities.map((m) => (
-                <button key={m.id} type="button" className="taste whitespace-nowrap px-3" aria-label={`${m.name} eintragen`} onClick={() => setUnit(m)}>
-                  <Plus size={16} aria-hidden /> {m.name}
-                </button>
-              ))}
-            </div>
-          )}
+          ) : null}
         </section>
       )}
 

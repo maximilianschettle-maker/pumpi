@@ -2,8 +2,11 @@ import type { Exercise, FlexMeta, FlexPhase, MuscleId, TemplateExercise, Workout
 
 /**
  * Flexibility & Conditioning (SPEC.md Abschnitt 13). Erster Inhalt: der Längsspagat.
- * Auswahl, Reihenfolge, Zeiten und Einstufungen sind selbst gewählt und nicht von einer Trainerin
- * oder einem Trainer geprüft. Die Werte `level` und `load` sind grobe Einschätzungen, keine Messwerte.
+ * Auswahl und Einstufungen sind selbst gewählt und nicht von einer Trainerin oder einem Trainer geprüft.
+ * Reihenfolge und Zeiten sind am 26.12.2026 gegen veröffentlichte Übersichtsarbeiten geprüft (SPEC.md 13, „Fachliche Prüfung"):
+ * dynamisch und aktiv vor Kraft, lange passive Halte danach; passiv 30–60 Sek. je Halt, je Muskel etwa 4 Min. je Einheit;
+ * PNF mit 3–6 Sek. Anspannung und 10–30 Sek. Dehnung; Dehnen mit leichtem bis mittlerem Zug statt maximal.
+ * Die Werte `level` und `load` sind grobe Einschätzungen, keine Messwerte.
  */
 type Seed = {
   id: string
@@ -17,7 +20,7 @@ type Seed = {
   flex: FlexMeta
 }
 
-const SPLIT_CAUTION = 'Nur aufgewärmt. Ein deutliches Ziehen ist in Ordnung, ein stechender Schmerz nicht: dann sofort heraus.'
+const SPLIT_CAUTION = 'Nur aufgewärmt. Geh bis zu einem leichten bis mittleren Ziehen, nicht bis an die Schmerzgrenze: mehr Zug bringt nicht mehr Beweglichkeit. Bei stechendem Schmerz sofort heraus.'
 
 const SEEDS: Seed[] = [
   // Warm-up
@@ -25,8 +28,8 @@ const SEEDS: Seed[] = [
     id: 'flex-marschieren',
     name: 'Marschieren mit Armkreisen',
     unit: 'seconds',
-    range: [90, 120],
-    flex: { nameEn: 'March with Arm Circles', methods: ['dynamisch'], stretched: [], region: 'beine', level: 1, load: 1, rest: 0, how: ['Auf der Stelle marschieren, die Knie bis Hüfthöhe heben.', 'Die Arme dabei groß kreisen, nach der Hälfte die Richtung wechseln.'], cue: 'Locker bleiben. Du sollst warm werden, nicht außer Atem kommen.' },
+    range: [120, 180],
+    flex: { nameEn: 'March with Arm Circles', methods: ['dynamisch'], stretched: [], region: 'beine', level: 1, load: 1, rest: 0, how: ['Auf der Stelle marschieren, die Knie bis Hüfthöhe heben.', 'Die Arme dabei groß kreisen, nach der Hälfte die Richtung wechseln.'], cue: 'Du sollst spürbar warm werden und etwas schneller atmen, aber dich noch unterhalten können.' },
   },
   {
     id: 'flex-beinpendel',
@@ -49,7 +52,7 @@ const SEEDS: Seed[] = [
     secondary: ['hamstrings'],
     unit: 'reps',
     range: [12, 15],
-    flex: { nameEn: 'Glute Bridge', methods: ['isometrisch', 'stabilitaet'], stretched: ['hueftbeuger'], region: 'huefte', level: 1, load: 2, rest: 20, how: ['Auf den Rücken legen, Füße hüftbreit aufstellen.', 'Die Hüfte heben, bis Knie, Hüfte und Schultern eine Linie bilden, oben kurz halten.', 'Langsam ablegen.'], cue: 'Der Po arbeitet, nicht der untere Rücken: Rippen unten lassen.' },
+    flex: { nameEn: 'Glute Bridge', methods: ['isometrisch', 'stabilitaet'], stretched: ['hueftbeuger'], region: 'huefte', level: 1, load: 2, rest: 15, how: ['Auf den Rücken legen, Füße hüftbreit aufstellen.', 'Die Hüfte heben, bis Knie, Hüfte und Schultern eine Linie bilden, oben kurz halten.', 'Langsam ablegen.'], cue: 'Der Po arbeitet, nicht der untere Rücken: Rippen unten lassen.' },
   },
   // Aktive Beweglichkeit
   {
@@ -68,7 +71,7 @@ const SEEDS: Seed[] = [
     secondary: ['quads', 'core', 'glutes'],
     unit: 'seconds',
     range: [10, 15],
-    flex: { nameEn: 'Standing Leg Lift Hold', methods: ['aktiv', 'endrange', 'isometrisch', 'balance'], stretched: ['hamstrings'], region: 'beine', sides: true, level: 3, load: 3, rest: 20, how: ['Aufrecht stehen, bei Bedarf mit einer Hand festhalten.', 'Ein Bein gestreckt nach vorn so hoch heben wie möglich.', 'Oben halten, ohne mit dem Oberkörper nach hinten auszuweichen.'], cue: 'Lieber etwas tiefer und sauber als hoch und mit rundem Rücken.' },
+    flex: { nameEn: 'Standing Leg Lift Hold', methods: ['aktiv', 'endrange', 'isometrisch', 'balance'], stretched: ['hamstrings'], region: 'beine', sides: true, level: 3, load: 3, rest: 15, how: ['Aufrecht stehen, bei Bedarf mit einer Hand festhalten.', 'Ein Bein gestreckt nach vorn so hoch heben wie möglich.', 'Oben halten, ohne mit dem Oberkörper nach hinten auszuweichen.'], cue: 'Lieber etwas tiefer und sauber als hoch und mit rundem Rücken.' },
   },
   {
     id: 'flex-arabesque-heben',
@@ -77,7 +80,7 @@ const SEEDS: Seed[] = [
     secondary: ['hamstrings', 'unterer_ruecken'],
     unit: 'reps',
     range: [8, 10],
-    flex: { nameEn: 'Arabesque Lifts', methods: ['aktiv', 'endrange', 'stabilitaet'], stretched: ['hueftbeuger'], region: 'huefte', sides: true, level: 2, load: 3, rest: 20, repSeconds: 4, how: ['Mit den Händen an einer Stuhllehne oder Wand abstützen, Oberkörper leicht vorgeneigt.', 'Ein Bein gestreckt nach hinten heben, so hoch es ohne Ausweichen geht.', 'Oben kurz halten, langsam senken.'], cue: 'Beide Hüftknochen zeigen nach vorn. Die Höhe kommt aus der Hüfte, nicht aus dem Hohlkreuz.' },
+    flex: { nameEn: 'Arabesque Lifts', methods: ['aktiv', 'endrange', 'stabilitaet'], stretched: ['hueftbeuger'], region: 'huefte', sides: true, level: 2, load: 3, rest: 15, repSeconds: 4, how: ['Mit den Händen an einer Stuhllehne oder Wand abstützen, Oberkörper leicht vorgeneigt.', 'Ein Bein gestreckt nach hinten heben, so hoch es ohne Ausweichen geht.', 'Oben kurz halten, langsam senken.'], cue: 'Beide Hüftknochen zeigen nach vorn. Die Höhe kommt aus der Hüfte, nicht aus dem Hohlkreuz.' },
   },
   // Kraft im großen Bewegungsradius
   {
@@ -104,7 +107,7 @@ const SEEDS: Seed[] = [
     name: 'Tiefer Ausfallschritt',
     unit: 'seconds',
     range: [45, 60],
-    flex: { nameEn: 'Low Lunge', methods: ['passiv', 'statisch'], stretched: ['hueftbeuger', 'quads'], region: 'huefte', sides: true, level: 1, load: 1, rest: 0, how: ['Hinteres Knie am Boden, vorderer Fuß weit vorn.', 'Das Becken nach vorn und unten sinken lassen, Oberkörper aufrecht.'], cue: 'Den Po des hinteren Beins leicht anspannen, dann kommt die Dehnung vorn in der Hüfte an.' },
+    flex: { nameEn: 'Low Lunge', methods: ['passiv', 'statisch'], stretched: ['hueftbeuger', 'quads'], region: 'huefte', sides: true, level: 1, load: 1, rest: 0, how: ['Hinteres Knie am Boden, vorderer Fuß weit vorn.', 'Das Becken nach vorn und unten sinken lassen, Oberkörper aufrecht.'], cue: 'Den Po des hinteren Beins leicht anspannen, dann kommt die Dehnung vorn in der Hüfte an. Leichter bis mittlerer Zug reicht.' },
   },
   {
     id: 'flex-couch-stretch',
@@ -126,7 +129,7 @@ const SEEDS: Seed[] = [
     secondary: ['hamstrings'],
     unit: 'reps',
     range: [3, 3],
-    flex: { nameEn: 'PNF Hamstring Stretch', methods: ['pnf', 'isometrisch', 'passiv'], stretched: ['hamstrings'], region: 'beine', sides: true, level: 2, load: 3, rest: 15, repSeconds: 20, how: ['Auf dem Rücken ein gestrecktes Bein mit einem Band oder den Händen zu dir ziehen, bis es deutlich zieht.', 'Das Bein etwa sechs Sekunden gegen den Widerstand nach unten drücken.', 'Loslassen, ausatmen und das Bein etwa zwölf Sekunden etwas weiter heranziehen. Das ist eine Wiederholung.'], cue: 'Mit etwa halber Kraft drücken, nicht mit aller Gewalt.' },
+    flex: { nameEn: 'PNF Hamstring Stretch', methods: ['pnf', 'isometrisch', 'passiv'], stretched: ['hamstrings'], region: 'beine', sides: true, level: 2, load: 3, rest: 15, repSeconds: 20, how: ['Auf dem Rücken ein gestrecktes Bein mit einem Band oder den Händen zu dir ziehen, bis es deutlich zieht.', 'Das Bein etwa sechs Sekunden gegen den Widerstand nach unten drücken.', 'Loslassen, ausatmen und das Bein etwa zwölf Sekunden etwas weiter heranziehen. Das ist eine Wiederholung.'], cue: 'Mit etwa halber Kraft drücken, nicht mit aller Gewalt: mehr Kraft bringt hier nicht mehr.' },
   },
   // Skill
   {
@@ -190,7 +193,7 @@ export const FLEX_TEMPLATES: WorkoutTemplate[] = [
     preference: 'neutral',
     source: 'seed',
     sport: 'stretching',
-    note: 'Längsspagat mit Aufwärmen, aktiver Beweglichkeit, Kraft am Bewegungsende und gezieltem Dehnen. Du brauchst eine glatte Fläche, ein Tuch oder Socken und zwei Blöcke oder Stühle.',
+    note: 'Längsspagat mit Aufwärmen, aktiver Beweglichkeit, Kraft am Bewegungsende und gezieltem Dehnen. Zwei bis drei Einheiten pro Woche reichen; mehr Dehnzeit je Einheit bringt kaum mehr. Du brauchst eine glatte Fläche, ein Tuch oder Socken und zwei Blöcke oder Stühle.',
     exercises: [
       x('warmup', 'flex-marschieren', 1),
       x('warmup', 'flex-beinpendel', 1),

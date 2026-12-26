@@ -496,7 +496,9 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                         let next = 1
                         while (next <= rows && logById.has(setLogId(session.id, p.exerciseId, next))) next++
                         const key = `${p.exerciseId}:${setNumber}`
-                        const values = drafts[key] ?? prefill(p, session.isDeload ? last.map((l) => ({ ...l, weightKg: deloadWeight(l.weightKg, deloadMode, weightStep(ex)) })) : last, today, setNumber)
+                        const filled = prefill(p, session.isDeload ? last.map((l) => ({ ...l, weightKg: deloadWeight(l.weightKg, deloadMode, weightStep(ex)) })) : last, today, setNumber)
+                        // Flexibility: ein früh gestoppter Satz drückt die Vorgabe der nächsten nicht unter das Minimum der Übung
+                        const values = drafts[key] ?? (ex.flex ? { ...filled, reps: Math.max(p.repMin, filled.reps) } : filled)
                         const change = (patch: Partial<SetValues>) => setDrafts((d) => ({ ...d, [key]: { ...values, ...patch } }))
                         return (
                           <div key={setNumber}>
@@ -658,6 +660,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
           startAt={clock.startAt}
           target={clock.target}
           mode={clock.kind === 'set' && !clock.countdown ? 'hold' : 'countdown'}
+          stacked={clock.kind === 'set' && clock.countdown}
           onDone={clockDone}
           onCancel={closeClock}
         />

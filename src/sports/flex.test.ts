@@ -63,8 +63,8 @@ describe('Flexibility-Inhalte', () => {
     // 45 Sek. je Seite, zweimal umsetzen, keine Pause
     expect(flexSetSeconds({ repMin: 45 }, half)).toBe(2 * 45 + 2 * 5)
     const bridge = FLEX_EXERCISE_BY_ID.get('flex-glute-bridge')!
-    // 12 Wiederholungen zu 3 Sek., einmal hinlegen, 20 Sek. Pause
-    expect(flexSetSeconds({ repMin: 12 }, bridge)).toBe(12 * 3 + 5 + 20)
+    // 12 Wiederholungen zu 3 Sek., einmal hinlegen, 15 Sek. Pause
+    expect(flexSetSeconds({ repMin: 12 }, bridge)).toBe(12 * 3 + 5 + 15)
     expect(flexDose({ sets: 2, repMin: 45, repMax: 60 }, half)).toBe('2×45–60 Sek. je Seite')
   })
 })
@@ -86,6 +86,19 @@ describe('Flexibility bleibt aus dem Krafttraining heraus', () => {
     await setProfile(db, profile)
     expect(await db.exercises.filter((e) => !!e.flex).count()).toBe(FLEX_EXERCISES.length)
     expect(await db.templates.count()).toBe(before + FLEX_TEMPLATES.length)
+  })
+
+  it('ein Update der mitgelieferten Flexibility-Inhalte kommt in vorhandenen Datenbanken an, Kraftübungen bleiben unangetastet', async () => {
+    const db = await freshDb()
+    await setProfile(db, profile)
+    await db.exercises.update('flex-marschieren', { repMin: 1, repMax: 2 })
+    await db.templates.update(split.id, { exercises: split.exercises.slice(0, 2) })
+    const kraft = (await db.exercises.toArray()).find((e) => !e.flex)!
+    await db.exercises.update(kraft.id, { repMin: 99 })
+    await setProfile(db, profile)
+    expect((await db.exercises.get('flex-marschieren'))?.repMin).toBe(FLEX_EXERCISE_BY_ID.get('flex-marschieren')!.repMin)
+    expect((await db.templates.get(split.id))?.exercises).toHaveLength(split.exercises.length)
+    expect((await db.exercises.get(kraft.id))?.repMin).toBe(99)
   })
 
   it('passives Dehnen zählt nicht als Satz, aktive Übungen zählen für ihre Muskeln', () => {

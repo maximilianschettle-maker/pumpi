@@ -684,3 +684,20 @@ Wunsch (Fazit der Freundin, 19 Punkte): Das Stretching-Modul soll zu einem Syste
 - **Ziel folgt dem Regler:** Das Ziel der bewegten Gruppe wird auf den Wunsch gesetzt („Eigene Werte", die Spanne bleibt), damit Wochenplaner und Balken dazu passen.
 - **Geht ein Wunsch nicht auf,** sagt die Vorschau, wie weit sie kommt und warum (Zeit der Termine, Nebenwirkung auf andere Gruppen).
 - **Grenzen:** Die Regler ändern Sätze und Übungen in den vorhandenen Workouts. Sie legen kein neues Workout an, verschieben keine Übungen zwischen Workouts und ändern keine Termine. Geändert werden die gespeicherten Workouts des Standardplans, auch die mitgelieferten.
+
+## 15. Rückmeldung vom Handy-Test und fachliche Prüfung (26.12.2026, gebaut)
+
+- **Stoppuhr lesbar:** Bei Flexibility-Übungen ist die Leiste zweizeilig: oben die Seite als Feld („Links"/„Rechts") und der volle Name, unten die Zeit groß, darunter „von 45 Sek.", rechts die Tasten (`Stopwatch`, `stacked`). Im Krafttraining bleibt die Leiste, wie sie war.
+- **Haltezeit schrumpft nicht mehr:** Ein früh gestoppter Satz drückte die Vorgabe der nächsten Sätze (12 statt 45 Sek.). Bei Flexibility-Übungen fällt die Vorgabe jetzt nie unter das Minimum der Übung.
+- **Startseite, „Deine Sportarten":** Jede Sportart hat eine Karte im selben Aufbau: oben die Sportart (Calisthenics, Strength & Flexibility, Pole Dance, Tanzen), darunter Inhalt und Stand. Skills stehen damit sichtbar unter Calisthenics, Stretching unter Strength & Flexibility. Eine Einheit trägt man über das Plus an der Karte ein.
+- **Inhalte folgen Updates:** Mitgelieferte Flexibility-Übungen und -Workouts werden beim Start auf den aktuellen Stand gebracht (sie lassen sich in der App noch nicht bearbeiten). Kraftübungen und eigene Inhalte bleiben unangetastet.
+
+**Fachliche Prüfung gegen veröffentlichte Arbeiten** (nur Recherche, keine Prüfung durch eine Trainerin oder einen Trainer):
+
+- **Reihenfolge stimmt:** erst allgemein aufwärmen, dann dynamisch (Behm & Chaouachi 2011); lange statische Halte ab etwa 60 Sek. senken kurzzeitig die Maximalkraft (Kay & Blazevich 2012), deshalb stehen aktive Beweglichkeit und Kraft vor dem passiven Dehnen.
+- **Kraft am Bewegungsende ist belegt:** Exzentrisches Training verbessert die Beweglichkeit der Beine (O'Sullivan 2012); Krafttraining über den vollen Radius wirkt im Mittel wie Dehnen (Afonso 2021); bei Tänzerinnen brachten Kraft am Bewegungsende und Dehnen mit niedriger Intensität mehr aktive Beweglichkeit als intensives Dehnen (Wyon 2013).
+- **Haltezeiten und Menge:** 30–60 Sek. je Halt passen. Entscheidend ist die Dehnzeit je Muskel pro Woche (Richtwert mindestens 5 Min., Thomas 2018); über etwa 4 Min. je Einheit bzw. 10 Min. je Woche zeigte eine Auswertung von 2025 keinen Zusatznutzen. Das Workout liegt für hintere Oberschenkel und Hüftbeuger bei rund 4 Min. je Seite: mehr Halte wären ohne Nutzen, zwei bis drei Einheiten pro Woche reichen.
+- **PNF:** 3–6 Sek. Anspannung mit 20–75 % der Kraft, dann 10–30 Sek. dehnen (ACSM 2011); die Übung liegt mit 6 und 12 Sek. darin. PNF ist dem statischen Dehnen nicht klar überlegen und steht als Abwechslung drin.
+- **Geändert:** allgemeines Aufwärmen 2–3 statt 1,5–2 Min.; Hinweise auf leichten bis mittleren Zug statt „deutliches Ziehen"; Hinweis „zwei bis drei Einheiten pro Woche" am Workout; drei Pausen 15 statt 20 Sek., damit es bei rund 40 Min. bleibt.
+- **Alte Dehn-Routinen:** Haltezeiten (30–60 Sek.) passen. Sie sind mit 5–8 Min. kurz: Ein Muskel kommt je Runde auf 1–2 Min., das Wochenziel von 5 Min. je Muskel braucht also drei bis vier Runden.
+- **Nicht durch Studien entscheidbar:** die genaue Auswahl der Übungen, Satzzahlen der aktiven Übungen, die Einstufungen Technik und Belastung und ob die Schwierigkeit zu einer bestimmten Person passt.

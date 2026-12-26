@@ -18,8 +18,17 @@ async function install(db: PumpiDB, profile: ProfileEntry[]): Promise<void> {
   for (const entry of profile) {
     const module = MODULE_BY_ID.get(entry.sport)
     if (!module) continue
-    for (const ex of module.exercises) if (!(await db.exercises.get(ex.id))) await db.exercises.add(ex)
-    for (const t of module.templates) if (!(await db.templates.get(t.id))) await db.templates.add(t)
+    for (const ex of module.exercises) {
+      const have = await db.exercises.get(ex.id)
+      // Flexibility-Übungen lassen sich in der App nicht bearbeiten: sie folgen dem mitgelieferten Stand (Zeiten, Hinweise)
+      if (!have) await db.exercises.add(ex)
+      else if (ex.flex && have.source === 'seed') await db.exercises.put(ex)
+    }
+    for (const t of module.templates) {
+      const have = await db.templates.get(t.id)
+      if (!have) await db.templates.add(t)
+      else if (t.sport === 'stretching' && have.source === 'seed') await db.templates.put(t)
+    }
   }
 }
 

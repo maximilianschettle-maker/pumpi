@@ -13,6 +13,8 @@ interface Props {
    * 'countdown': läuft von der Vorgabe herunter und ist dann von selbst fertig (Warm-up).
    */
   mode: 'hold' | 'countdown'
+  /** Zweizeilig: oben der volle Name (mit Seite), unten Zeit und Tasten. Für lange Namen der Flexibility-Übungen. */
+  stacked?: boolean
   onDone: (seconds: number) => void
   onCancel: () => void
 }
@@ -23,7 +25,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
  * Stoppuhr-Leiste am unteren Rand, am selben Platz wie die Pause. Rechnet mit Zeitstempeln,
  * läuft also auch nach einem App-Wechsel richtig. Die Töne plant, wer die Uhr startet.
  */
-export default function Stopwatch({ label, startAt, target, mode, onDone, onCancel }: Props) {
+export default function Stopwatch({ label, startAt, target, mode, stacked, onDone, onCancel }: Props) {
   const [now, setNow] = useState(() => Date.now())
   const fired = useRef(false)
 
@@ -46,6 +48,39 @@ export default function Stopwatch({ label, startAt, target, mode, onDone, onCanc
 
   const slot = document.getElementById('leiste-unten')
   if (!slot) return null
+  if (stacked) {
+    // „Links · Name" bzw. „Rechts · Name": die Seite steht als eigenes Feld vorn, der Name darf zwei Zeilen brauchen
+    const [side, ...rest] = /^(Links|Rechts) · /.test(label) ? label.split(' · ') : ['', label]
+    const name = rest.join(' · ')
+    const dim = reached ? 'text-grund/80' : 'text-gedimmt'
+    return createPortal(
+      <div role="timer" aria-label={`Stoppuhr ${label}`} className={`mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-2 rounded-3xl ${reached ? 'border-2 border-gruen bg-gruen text-grund' : 'rahmen'}`}>
+        <div className="space-y-2 px-4 py-3">
+          <div className="flex items-start gap-2">
+            {side && <span className={`shrink-0 rounded-lg px-2 py-0.5 text-sm font-bold ${reached ? 'bg-grund/20' : 'bg-akzent text-grund'}`}>{side}</span>}
+            <span className="line-clamp-2 min-w-0 flex-1 text-sm font-medium leading-snug">{waiting ? `Mach dich bereit: ${name}` : name}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1 leading-none">
+              <span className="text-4xl font-bold tabular-nums">{waiting ? lead : clock(mode === 'hold' ? elapsed : Math.max(0, target - elapsed))}</span>
+              <div className={`mt-1 whitespace-nowrap text-xs ${dim}`}>
+                {waiting ? 'gleich geht es los' : reached ? 'Ziel erreicht' : `${mode === 'hold' ? 'Ziel' : 'von'} ${target < 60 ? `${target} Sek.` : clock(target)}`}
+              </div>
+            </div>
+            <button type="button" onClick={onCancel} className={`shrink-0 ${reached ? 'taste bg-grund/20 text-grund' : 'taste'}`}>
+              Abbrechen
+            </button>
+            {!waiting && (
+              <button type="button" onClick={() => onDone(elapsed)} className={`shrink-0 ${reached ? 'taste bg-grund/20 text-grund' : 'taste-akzent'}`}>
+                {mode === 'hold' ? 'Stopp' : 'Fertig'}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>,
+      slot,
+    )
+  }
   return createPortal(
     <div role="timer" aria-label={`Stoppuhr ${label}`} className={`mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-2 rounded-3xl ${reached ? 'border-2 border-gruen bg-gruen text-grund' : 'rahmen'}`}>
       <div className="flex items-center gap-3 px-4 py-3">
