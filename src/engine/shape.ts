@@ -1,6 +1,6 @@
 import type { Exercise, Settings, TemplateExercise, VolumeTarget, WorkoutTemplate } from '../types.ts'
 import { estimateMinutes } from './duration.ts'
-import { tuneWeek } from './tune.ts'
+import { MAX_SETS, tuneWeek } from './tune.ts'
 import { groupWeight, templateVolume } from './volume.ts'
 
 /** Ein Workout mit der Zeit, die sein Termin hergibt (falls es einen hat). */
@@ -51,9 +51,11 @@ export interface ShapeResult {
 const SIDE_ROOM = 1
 /** Luft für die Feinabstimmung: die Zeit begrenzt die Regler nicht, sie wird nur gemeldet. */
 const NO_LIMIT = 1000
-/** Ein Wunsch gilt als erreicht, wenn weniger als ein halber Satz fehlt oder zu viel ist. */
+/** Mit ganzen Sätzen bei Hauptmuskel-Übungen kommt der Plan bis auf einen halben Satz heran; den Rest gleicht Schritt 3 aus. */
 const CLOSE = 0.5
 const MAX_STEPS = 80
+/** Regler gehen in halben Sätzen: ein Nebenmuskel zählt einen halben Satz. */
+const HALF = 0.5
 
 const plural = (sets: number) => (sets === 1 ? '1 Satz' : `${sets} Sätze`)
 
@@ -80,6 +82,7 @@ export function describeChange(before: TemplateExercise[], after: TemplateExerci
  *   mindestens zwei Übungen). Nichts wird gestrichen, was eine andere bewegte Gruppe unter ihren Wunsch drückt.
  * - mehr: wie die Feinabstimmung der Woche (`tuneWeek`): erst ein Satz mehr bei einer Übung, die schon drin
  *   steht (höchstens 4 je Übung), sonst eine neue Übung in einem Workout desselben Körperbereichs.
+ * - halbe Sätze: bleibt genau ein halber Satz offen, legt eine Übung einen Satz zu oder ab, bei der die Gruppe Nebenmuskel ist.
  * Die Zeit des Termins ist keine Grenze: der Regler gilt. Wie lang jedes Workout wird, steht in `minutes`.
  * Gruppen, deren Regler nicht bewegt wurde, werden geschont, können sich aber mitbewegen, wenn es nicht anders geht.
  * Es wird nichts gespeichert: das Ergebnis ist ein Vorschlag.
@@ -167,6 +170,43 @@ export function shapePlan(input: ShapeInput): ShapeResult {
     for (const [id, template] of tuned) lists.set(id, template.exercises)
   }
 
+  // 3. Halbe Sätze: Fehlt genau ein halber Satz oder ist einer zu viel, hilft nur eine Übung, bei der die Gruppe
+  // Nebenmuskel ist (zählt 0,5). Genommen wird die mit der kleinsten Nebenwirkung; ihr Hauptmuskel bewegt sich um einen Satz mit.
+  const halfStuck = new Set<string>()
+  for (let step = 0; step < MAX_STEPS; step++) {
+    const groups = volume()
+    const gap = (t: VolumeTarget) => input.desired[t.id] - groups[t.id]
+    const target = targets.find((t) => touched(t) && !halfStuck.has(t.id) && Math.abs(gap(t)) > HALF - 0.01 && Math.abs(gap(t)) < 1 - 0.01)
+    if (!target) break
+    const dir = gap(target) > 0 ? 1 : -1
+    let best: { id: string; list: TemplateExercise[]; cost: number } | undefined
+    for (const item of input.items) {
+      const list = lists.get(item.template.id)!
+      list.forEach((te, index) => {
+        const ex = exercises.get(te.exerciseId)
+        const w = ex ? groupWeight(ex, target.muscles) : 0
+        if (!ex || w <= 0 || w >= 1) return
+        if (dir > 0 ? te.sets >= MAX_SETS : te.sets <= 1) return
+        let cost = 0
+        for (const t of targets) {
+          const other = t.id === target.id ? 0 : groupWeight(ex, t.muscles)
+          if (other <= 0) continue
+          const next = groups[t.id] + dir * other
+          // eine andere bewegte Gruppe darf sich ihrem Wunsch nur nähern
+          if (touched(t) && Math.abs(input.desired[t.id] - next) > Math.abs(input.desired[t.id] - groups[t.id]) + 0.001) return
+          cost += other * 20
+          if (!touched(t) && (dir > 0 ? next > Math.max(t.targetMax, before[t.id]) : next < floor(t) - 0.001)) cost += 50
+        }
+        if (!best || cost < best.cost) best = { id: item.template.id, list: list.map((e, i) => (i === index ? { ...e, sets: e.sets + dir } : e)), cost }
+      })
+    }
+    if (!best) {
+      halfStuck.add(target.id)
+      continue
+    }
+    lists.set(best.id, best.list)
+  }
+
   const after = volume()
   const changes: ShapeChange[] = []
   const changed = new Map<string, TemplateExercise[]>()
@@ -179,7 +219,7 @@ export function shapePlan(input: ShapeInput): ShapeResult {
     changes.push({ templateId: item.template.id, name: item.template.name, lines })
   }
   const unmet = targets
-    .filter((t) => touched(t) && Math.abs(after[t.id] - input.desired[t.id]) > CLOSE)
+    .filter((t) => touched(t) && Math.abs(after[t.id] - input.desired[t.id]) > HALF - 0.01)
     .map((target) => ({ target, wanted: input.desired[target.id], got: after[target.id] }))
   const minutes = input.items.map((i) => ({
     templateId: i.template.id,

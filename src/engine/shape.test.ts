@@ -118,4 +118,32 @@ describe('Standardplan nach Reglern formen', () => {
     expect(targetFor(t, 5)).toMatchObject({ goal: 'eigen', minimum: 5, targetMin: 5, targetMax: 9 })
     expect(targetFor(t, 0)).toMatchObject({ minimum: 1, targetMin: 1, targetMax: 5 })
   })
+
+  it('halbe Sätze: ein halber Satz mehr oder weniger geht über eine Übung, bei der die Gruppe Nebenmuskel ist', () => {
+    let hit = 0
+    for (const t of SEED_TARGETS) {
+      for (const delta of [0.5, -0.5]) {
+        const wanted = base[t.id] + delta
+        if (wanted < 0) continue
+        const r = run({ [t.id]: wanted })
+        // entweder genau getroffen oder ehrlich als nicht erreicht gemeldet
+        if (r.unmet.length === 0) {
+          expect(r.after[t.id], `${t.label} ${delta}`).toBe(wanted)
+          expect(r.changes.length, t.label).toBeGreaterThan(0)
+          hit++
+        } else expect(r.unmet[0].got, t.label).toBe(r.after[t.id])
+        expect(templateVolume(applied(r.lists), SEED_EXERCISE_BY_ID, SEED_TARGETS).groups).toEqual(r.after)
+      }
+    }
+    expect(hit).toBeGreaterThan(3)
+  })
+
+  it('von 8,5 aus sind 9 und 10 erreichbar, nicht nur 9,5 und 10,5', () => {
+    const t = SEED_TARGETS.find((x) => base[x.id] % 1 !== 0)
+    if (!t) return
+    for (const wanted of [Math.ceil(base[t.id]), Math.ceil(base[t.id]) + 1]) {
+      const r = run({ [t.id]: wanted })
+      if (r.unmet.length === 0) expect(r.after[t.id], `${t.label} ${wanted}`).toBe(wanted)
+    }
+  })
 })

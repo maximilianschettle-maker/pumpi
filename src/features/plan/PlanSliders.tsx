@@ -26,6 +26,9 @@ interface Props {
   onClose: () => void
 }
 
+/** auf halbe Sätze gerundet: so viel zählt ein Nebenmuskel */
+const half = (n: number) => Math.round(n * 2) / 2
+
 const TEXT = { gruen: 'text-gruen', gelb: 'text-gelb', rot: 'text-rot' } as const
 
 /**
@@ -43,6 +46,8 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
   const draftTemplate = draft?.template
   const stored = useMemo(() => (draftTemplate ? [draftTemplate] : saved), [draftTemplate, saved])
   const [desired, setDesired] = useState<Record<string, number>>({})
+  // Regler sind gesperrt, bis man die Gruppe antippt: so verstellt man beim Scrollen nichts aus Versehen
+  const [active, setActive] = useState<string | null>(null)
   const [undo, setUndo] = useState<ShapeUndo | null>(null)
 
   const items = useMemo<ShapeItem[]>(
@@ -67,13 +72,14 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
     setDesired((d) => {
       const next = { ...d }
       // zurück auf den jetzigen Stand heißt: Gruppe nicht anfassen
-      if (value === Math.round(result.before[target.id] ?? 0)) delete next[target.id]
+      if (value === half(result.before[target.id] ?? 0)) delete next[target.id]
       else next[target.id] = value
       return next
     })
   }
 
   async function apply() {
+    setActive(null)
     if (draft) {
       const next = result.lists.get(draft.template.id)
       if (!next) return
@@ -92,38 +98,57 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
     <div className="space-y-4">
       <p className="text-sm text-gedimmt">
         {single
-          ? 'Schieb einen Regler auf die Sätze, die dieses Workout für die Gruppe bringen soll, und tippe auf „Aktualisieren". Die App passt das Workout daran an: erst mehr oder weniger Sätze bei Übungen, die schon drin sind, dann neue Übungen.'
-          : 'Schieb einen Regler auf die Sätze, die du für die Gruppe pro Woche willst, und tippe auf „Aktualisieren". Die App passt die Workouts deines Standardplans daran an: erst mehr oder weniger Sätze bei Übungen, die schon drin sind, dann neue Übungen, wo sie zum Workout passen.'}
+          ? 'Tippe eine Muskelgruppe an, um ihren Regler freizugeben. Schieb ihn dann auf die Sätze, die dieses Workout für die Gruppe bringen soll, und tippe auf „Aktualisieren". Die App passt das Workout daran an: erst mehr oder weniger Sätze bei Übungen, die schon drin sind, dann neue Übungen.'
+          : 'Tippe eine Muskelgruppe an, um ihren Regler freizugeben. Schieb ihn dann auf die Sätze, die du für die Gruppe pro Woche willst, und tippe auf „Aktualisieren". Die App passt die Workouts deines Standardplans daran an: erst mehr oder weniger Sätze bei Übungen, die schon drin sind, dann neue Übungen, wo sie zum Workout passen.'}
       </p>
       <ul className="space-y-3">
         {targets.map((t) => {
           const now = result.before[t.id] ?? 0
-          const value = desired[t.id] ?? Math.round(now)
+          const value = desired[t.id] ?? half(now)
           const after = result.after[t.id] ?? 0
           const changed = Math.abs(after - now) > 0.01
           return (
-            <li key={t.id}>
-              <div className="flex items-baseline justify-between gap-3 text-sm">
-                <label htmlFor={`regler-${t.id}`}>{t.label}</label>
+            <li key={t.id} className={`rounded-xl ${active === t.id ? 'bg-hoch px-2 py-1.5' : ''}`}>
+              <button
+                type="button"
+                aria-pressed={active === t.id}
+                aria-label={`${t.label}: Regler ${active === t.id ? 'sperren' : 'zum Verstellen freigeben'}`}
+                onClick={() => setActive(active === t.id ? null : t.id)}
+                className="flex min-h-9 w-full items-baseline justify-between gap-3 text-left text-sm"
+              >
+                <span className={active === t.id ? 'font-semibold text-akzent' : ''}>{t.label}</span>
                 <span className="tabular-nums text-gedimmt">
                   <span className={`font-semibold ${changed ? 'text-gedimmt line-through' : TEXT[ampel(now, t)]}`}>{formatSets(now)}</span>
                   {changed && <span className="font-semibold text-akzent"> → {formatSets(after)}</span>} Sätze
                 </span>
-              </div>
+              </button>
+              <div className="flex items-center gap-2">
+                {active === t.id && (
+                  <button type="button" aria-label={`${t.label}: einen halben Satz weniger`} disabled={value <= 0} onClick={() => move(t, Math.max(0, value - 0.5))} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-grund text-lg font-bold disabled:opacity-30">
+                    −
+                  </button>
+                )}
               <input
-                id={`regler-${t.id}`}
-                type="range"
-                min={0}
-                max={top}
-                step={1}
-                value={value}
-                onChange={(e) => move(t, Number(e.target.value))}
-                aria-valuetext={single ? `${value} Sätze in diesem Workout` : `${value} Sätze pro Woche`}
-                className="mt-1 h-9 w-full accent-akzent"
-              />
+                  id={`regler-${t.id}`}
+                  type="range"
+                  min={0}
+                  max={top}
+                  step={0.5}
+                  value={value}
+                  disabled={active !== t.id}
+                  onChange={(e) => move(t, Number(e.target.value))}
+                  aria-valuetext={single ? `${formatSets(value)} Sätze in diesem Workout` : `${formatSets(value)} Sätze pro Woche`}
+                  className={`mt-1 h-9 w-full accent-akzent ${active === t.id ? '' : 'pointer-events-none opacity-40'}`}
+                />
+                {active === t.id && (
+                  <button type="button" aria-label={`${t.label}: einen halben Satz mehr`} disabled={value >= top} onClick={() => move(t, Math.min(top, value + 0.5))} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-grund text-lg font-bold disabled:opacity-30">
+                    +
+                  </button>
+                )}
+              </div>
               <div className="-mt-1 flex justify-between text-[11px] tabular-nums text-gedimmt">
                 <span>{single ? 'in diesem Workout' : `Ziel bisher ${t.targetMin === t.targetMax ? t.targetMin : `${t.targetMin}–${t.targetMax}`}`}</span>
-                {desired[t.id] !== undefined && <span className="font-semibold text-akzent">Wunsch {desired[t.id]}</span>}
+                {desired[t.id] !== undefined ? <span className="font-semibold text-akzent">Wunsch {formatSets(desired[t.id])}</span> : active === t.id ? <span>jetzt verschieben</span> : null}
               </div>
             </li>
           )
@@ -156,7 +181,7 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
           ))}
           {result.unmet.map((u) => (
             <p key={u.target.id} className="text-sm text-gelb">
-              {u.target.label}: {formatSets(u.got)} statt {u.wanted} Sätze.{' '}
+              {u.target.label}: {formatSets(u.got)} statt {formatSets(u.wanted)} Sätze.{' '}
               {u.got < u.wanted
                 ? 'Mehr geht hier nicht: Die passenden Übungen stehen schon mit 4 Sätzen drin, oder es würde eine Gruppe wieder hochziehen, die du gesenkt hast.'
                 : 'Weniger geht nicht, ohne dass ein Workout unter zwei Übungen fällt oder eine andere Gruppe unter deinen Wunsch rutscht.'}
@@ -182,7 +207,14 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
             <button type="button" className="taste-akzent" disabled={result.changes.length === 0} onClick={() => void apply()}>
               Aktualisieren
             </button>
-            <button type="button" className="taste" onClick={() => setDesired({})}>
+            <button
+              type="button"
+              className="taste"
+              onClick={() => {
+                setDesired({})
+                setActive(null)
+              }}
+            >
               Verwerfen
             </button>
           </div>
