@@ -90,6 +90,9 @@ const TEMPLATES: WorkoutTemplate[] = [
   template('cali-skills', 'Calisthenics Skills', [x('cali-handstand-wand', 3), x('cali-front-lever-tuck', 3), x('cali-l-sit-tuck', 3), x('cali-hollow-hold')], {
     note: 'Halteübungen: Qualität vor Dauer, vor dem Kraftteil oder an einem eigenen Tag.',
   }),
+  template('cali-handstand-einstieg', 'Handstand Einstieg', [x('cali-hollow-hold'), x('cali-wall-walks'), x('cali-handstand-wand', 3)], {
+    note: 'Kurz, 10 bis 15 Minuten, auch direkt vor dem Oberkörper-Training. Vorher die Handgelenke aufwärmen: kreisen, auf allen Vieren vor und zurück lehnen. Wall Walks nur so hoch, wie du sicher wieder herunterkommst. Hör frisch auf, nicht bis zur Erschöpfung.',
+  }),
 ]
 
 // In der Reihenfolge der Bibliothek: je Schwierigkeit vom Leichteren zum Schwereren.

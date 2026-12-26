@@ -39,7 +39,7 @@ export function proposeStandardWeek(input: {
     entries.forEach((e, i) => {
       const start = slotDate(monday, e.weekday, e.time)
       if (!e.sport) {
-        slots.push({ id: `${week}:${i}`, start, location: e.location, maxMinutes: e.maxMinutes, open: true })
+        slots.push({ id: `${week}:${i}`, start, location: e.location, maxMinutes: e.maxMinutes, open: true, kind: e.kind })
         return
       }
       const profile = sportProfile(e.sport, settings)

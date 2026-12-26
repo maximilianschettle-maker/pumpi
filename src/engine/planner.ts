@@ -1,6 +1,7 @@
 import { MUSCLE_SHORT } from '../seed/exercises.ts'
 import type { MuscleBlock } from './recovery.ts'
-import type { Exercise, Location, MuscleId, Session, SetLog, Settings, SkipEvent, VolumeTarget, WorkoutTemplate } from '../types.ts'
+import { templateOfKind } from '../sports/profile.ts'
+import type { Exercise, Location, MuscleId, Session, SetLog, Settings, SkipEvent, TrainingKind, VolumeTarget, WorkoutTemplate } from '../types.ts'
 import { fitToMinutes } from './duration.ts'
 import { scoreCandidate, type PlanState, type Scored } from './score.ts'
 import { LEGS_FALLBACK_TEMPLATE_ID, legsHomeAllowed, rankCandidates, reasonFor, stateFromHistory, type Option } from './suggest.ts'
@@ -37,6 +38,8 @@ export interface PlanSlot {
   custom?: WorkoutTemplate
   /** false: erledigt, abgesagt oder verpasst. Zählt nur noch für die Wochen-Hinweise. */
   open: boolean
+  /** nur Kraft- oder nur Calisthenics-Workouts; fehlt: beides möglich */
+  kind?: TrainingKind
 }
 
 /** Fester Termin einer Einheiten-Sportart (Kurs) mit den Hauptmuskeln der Sportart. */
@@ -199,7 +202,11 @@ function planOnce(input: PlanInput, goalWeeks: Set<string>): Plan {
       slotMatch: 'weekday' as const,
       goalsOnly: goalWeeks.has(week),
     }
-    const ranked = rankCandidates(state, templates, ctx)
+    // Termin nur für Kraft oder nur für Calisthenics: die App wählt dann nur aus diesen Workouts.
+    // Gibt es davon an diesem Ort keines, gilt die Einschränkung nicht, damit der Termin nicht leer bleibt.
+    const ofKind = slot.kind ? templates.filter((t) => t.location === slot.location && t.source !== 'generated' && templateOfKind(t, slot.kind)) : []
+    const all = rankCandidates(state, ofKind.length > 0 ? templates.filter((t) => templateOfKind(t, slot.kind)) : templates, ctx)
+    const ranked = ofKind.length > 0 ? all.filter((r) => r.template.source !== 'generated') : all
 
     if (slot.custom) {
       const chosen = scoreCandidate({ template: slot.custom, trimmed: [] }, state, { ...ctx, location: slot.custom.location })
@@ -208,7 +215,7 @@ function planOnce(input: PlanInput, goalWeeks: Set<string>): Plan {
     }
 
     const forcedTemplate = slot.pinnedTemplateId || ctx.goalsOnly ? undefined : forced.get(slot.id)
-    if (forcedTemplate) {
+    if (forcedTemplate && (ofKind.length === 0 || templateOfKind(forcedTemplate, slot.kind))) {
       return [{ ...base, chosen: scoreCandidate({ template: forcedTemplate, trimmed: [] }, state, ctx), ranked }]
     }
 

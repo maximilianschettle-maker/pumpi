@@ -1,4 +1,4 @@
-import type { Exercise, ProfileEntry, Settings, SportId, WorkoutTemplate } from '../types.ts'
+import type { Exercise, ProfileEntry, Settings, SportId, TrainingKind, WorkoutTemplate } from '../types.ts'
 
 /** Ohne gespeichertes Profil gilt: nur Kraftsport, so wie die App angefangen hat. */
 export const DEFAULT_PROFILE: ProfileEntry[] = [{ sport: 'kraft' }]
@@ -23,6 +23,12 @@ export function exerciseActive(ex: Pick<Exercise, 'sports' | 'source' | 'equipme
   if (ex.hidden || ex.flex) return false
   const sports = exerciseSports(ex)
   return sports === 'alle' || profile.some((p) => sports.includes(p.sport))
+}
+
+/** Passt das Workout zu einem Termin, der nur Kraft oder nur Calisthenics will? Eigene Workouts ohne Sportart passen immer. */
+export function templateOfKind(t: Pick<WorkoutTemplate, 'sport' | 'source'>, kind: TrainingKind | undefined): boolean {
+  if (!kind || (t.source !== 'seed' && !t.sport)) return true
+  return (t.sport ?? 'kraft') === kind
 }
 
 /**

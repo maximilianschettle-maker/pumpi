@@ -318,7 +318,11 @@ export interface AvailabilitySlot {
   maxMinutes: number
   /** festes Workout an diesem Wochentermin; fehlt: die App wählt */
   templateId?: string
+  /** Trainingstermin nur für Kraft- oder nur für Calisthenics-Workouts; fehlt: beides möglich */
+  kind?: TrainingKind
 }
+
+export type TrainingKind = 'kraft' | 'calisthenics'
 
 export interface AvailabilityTemplate {
   id: string
@@ -345,6 +349,8 @@ export interface Slot {
   custom?: { template: WorkoutTemplate; original: TemplateExercise[] }
   /** fester Termin einer Einheiten-Sportart (Kurs); der Planer belegt ihn nicht */
   sport?: SportId
+  /** Trainingstermin nur für Kraft- oder nur für Calisthenics-Workouts; fehlt: beides möglich */
+  kind?: TrainingKind
   status: 'planned' | 'done' | 'skipped'
 }
 

@@ -25,6 +25,7 @@ async function createFromDefault(db: PumpiDB, weekStart: Date, notBefore?: Date)
     maxMinutes: s.maxMinutes,
     status: 'planned',
     ...(s.sport ? { sport: s.sport } : {}),
+    ...(!s.sport && s.kind ? { kind: s.kind } : {}),
     // ein festes Workout gibt es für Trainingstermine und für Flexibility-Termine
     ...((!s.sport || s.sport === 'stretching') && s.templateId && known.has(s.templateId) ? { assignedTemplateId: s.templateId } : {}),
   }))
@@ -136,6 +137,7 @@ export async function saveWeekAsDefault(db: PumpiDB, weekStart: Date): Promise<v
         location: s.location,
         maxMinutes: s.maxMinutes,
         ...(s.sport ? { sport: s.sport } : {}),
+        ...(!s.sport && s.kind ? { kind: s.kind } : {}),
         // selbst gewählte Workouts gehören nur dann zur Standardwoche, wenn der Plan selbst zusammengestellt ist
         ...(custom && !s.sport && s.assignedTemplateId ? { templateId: s.assignedTemplateId } : {}),
       }
@@ -200,6 +202,7 @@ export async function saveStandardPlan(db: PumpiDB, slots: AvailabilitySlot[], n
     location: s.sport ? 'home' : s.location,
     maxMinutes: s.maxMinutes,
     ...(s.sport ? { sport: s.sport } : {}),
+    ...(!s.sport && s.kind ? { kind: s.kind } : {}),
     ...((!s.sport || s.sport === 'stretching') && s.templateId ? { templateId: s.templateId } : {}),
   }))
   await db.transaction('rw', [db.slots, db.skipEvents, db.availabilityTemplates, db.templates, db.settings], async () => {

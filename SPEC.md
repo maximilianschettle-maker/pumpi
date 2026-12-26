@@ -811,3 +811,10 @@ Logik in `src/engine/flexPlan.ts`. Am Krafttraining, an der Empfehlung und am Wo
 - **Geändert:** allgemeines Aufwärmen 2–3 statt 1,5–2 Min.; Hinweise auf leichten bis mittleren Zug statt „deutliches Ziehen"; Hinweis „zwei bis drei Einheiten pro Woche" am Workout; drei Pausen 15 statt 20 Sek., damit es bei rund 40 Min. bleibt.
 - **Alte Dehn-Routinen:** Haltezeiten (30–60 Sek.) passen. Sie sind mit 5–8 Min. kurz: Ein Muskel kommt je Runde auf 1–2 Min., das Wochenziel von 5 Min. je Muskel braucht also drei bis vier Runden.
 - **Nicht durch Studien entscheidbar:** die genaue Auswahl der Übungen, Satzzahlen der aktiven Übungen, die Einstufungen Technik und Belastung und ob die Schwierigkeit zu einer bestimmten Person passt.
+
+## 13g. Kraft und Calisthenics getrennt wählbar, Handstand Einstieg (26.12.2026, gebaut)
+
+- Standardplan, Liste „Was": Mit Kraft und Calisthenics im Profil gibt es drei Einträge: „Krafttraining", „Calisthenics" und „Kraft oder Calisthenics (die App wählt)". Gespeichert als `kind` am Termin (`AvailabilitySlot`, `Slot`). Schritt 2, der Vorschlag und der Wochenplaner wählen dann nur aus Workouts dieser Art; eigene Workouts ohne Sportart passen immer. Gibt es an dem Ort keines der Art, entfällt die Einschränkung, damit der Termin nicht leer bleibt.
+- Calisthenics-Termine stehen auf „Home" (dort liegen die Workouts), der Ort-Schalter entfällt.
+- Mit nur einer der beiden Sportarten im Profil bleibt alles wie bisher.
+- Neues Calisthenics-Workout „Handstand Einstieg" (ca. 14 Min.): Hollow Body Hold, Wall Walks, Handstand an der Wand.

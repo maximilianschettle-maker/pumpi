@@ -31,6 +31,24 @@ describe('Vorschlag für den Standardplan', () => {
     for (const target of EXAMPLE_TARGETS.filter((t) => ['Rücken', 'Brust', 'Quads'].includes(t.label))) expect(volume.groups[target.id] ?? 0).toBeGreaterThanOrEqual(target.minimum)
   })
 
+  it('Termine nur für Kraft oder nur für Calisthenics bekommen nur solche Workouts', () => {
+    const cali = MODULES.find((m) => m.id === 'calisthenics')!.templates
+    const templates = [...SEED_TEMPLATES, ...cali]
+    const entries: AvailabilitySlot[] = [
+      { weekday: 1, time: '18:00', location: 'home', maxMinutes: 40, kind: 'calisthenics' },
+      { weekday: 3, time: '18:00', location: 'home', maxMinutes: 40, kind: 'kraft' },
+      { weekday: 5, time: '18:00', location: 'home', maxMinutes: 40, kind: 'calisthenics' },
+      { weekday: 6, time: '10:00', location: 'gym', maxMinutes: 45, kind: 'kraft' },
+    ]
+    const out = proposeStandardWeek({ ...base, templates, entries })
+    const sportOf = (i: number) => templates.find((t) => t.id === out[i]?.templateId)?.sport ?? 'kraft'
+    expect(out.map((p) => !!p?.templateId)).toEqual([true, true, true, true])
+    expect([0, 1, 2, 3].map(sportOf)).toEqual(['calisthenics', 'kraft', 'calisthenics', 'kraft'])
+    // Calisthenics im Gym gibt es nicht: die Einschränkung entfällt, der Termin bleibt nicht leer
+    const gym = proposeStandardWeek({ ...base, templates, entries: [{ weekday: 1, time: '18:00', location: 'gym', maxMinutes: 45, kind: 'calisthenics' }] })
+    expect(gym[0]?.templateId).toBeTruthy()
+  })
+
   it('ohne Trainingstermine gibt es nichts vorzuschlagen', () => {
     expect(proposeStandardWeek({ ...base, entries: [{ weekday: 2, time: '19:00', location: 'home', maxMinutes: 60, sport: 'tanzen' }] })).toEqual([undefined])
   })

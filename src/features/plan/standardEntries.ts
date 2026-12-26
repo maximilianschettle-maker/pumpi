@@ -1,5 +1,5 @@
 import { sortStandard } from '../../db/week.ts'
-import type { AvailabilitySlot, Location, SportId, WorkoutTemplate } from '../../types.ts'
+import type { AvailabilitySlot, Location, SportId, TrainingKind, WorkoutTemplate } from '../../types.ts'
 
 export interface Entry {
   key: number
@@ -11,6 +11,8 @@ export interface Entry {
   minutes: number
   /** '' = die App wählt das Workout */
   templateId: string
+  /** nur bei Trainingsterminen: nur Kraft oder nur Calisthenics; '' = beides möglich */
+  kind: TrainingKind | ''
 }
 
 /**
@@ -29,6 +31,6 @@ export function toEntries(slots: AvailabilitySlot[], templates: WorkoutTemplate[
         templateId = match.id
       }
     }
-    return { key, sport: s.sport ?? '', weekday: s.weekday, time: s.time, location: s.location, minutes: s.maxMinutes, templateId }
+    return { key, sport: s.sport ?? '', weekday: s.weekday, time: s.time, location: s.location, minutes: s.maxMinutes, templateId, kind: s.sport ? '' : (s.kind ?? '') }
   })
 }
