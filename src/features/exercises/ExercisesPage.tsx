@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { defaultMinutesPerSet, deleteExercise, saveExercise, type ExerciseInput } from '../../db/exercises.ts'
 import { useActiveExercises } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
-import { bestSet, exerciseHistory, formatKg } from '../../engine/progression.ts'
+import { ASSIST_LABEL, bestSet, exerciseHistory, formatKg } from '../../engine/progression.ts'
 import { MUSCLE_LABELS, MUSCLE_SHORT } from '../../seed/exercises.ts'
 import { MUSCLE_IDS, type Equipment, type Exercise, type Location, type MuscleId, type SetLog } from '../../types.ts'
 import { EQUIPMENT_LABEL, LOCATION_LABEL } from '../../ui/labels.ts'
@@ -22,7 +22,8 @@ function matches(ex: Exercise, text: string, location: LocationFilter, muscle: M
 
 function setText(l: SetLog, seconds: boolean): string {
   const reps = `${l.reps}${seconds ? ' Sek.' : ''}`
-  return l.weightKg > 0 ? `${formatKg(l.weightKg)} kg × ${reps}` : `${reps}${seconds ? '' : ' Wdh'}`
+  const base = l.weightKg > 0 ? `${formatKg(l.weightKg)} kg × ${reps}` : `${reps}${seconds ? '' : ' Wdh'}`
+  return l.assist ? `${base}, ${ASSIST_LABEL[l.assist]}` : base
 }
 
 /** Eigene Historie und Bestleistung einer Übung. */

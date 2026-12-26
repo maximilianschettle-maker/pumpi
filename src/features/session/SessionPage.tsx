@@ -15,6 +15,7 @@ import {
   setLogId,
   setFeel,
   setFlexEasier,
+  setAssist,
   setRir,
   setWarmup,
   skipExercise,
@@ -24,11 +25,11 @@ import {
 import { toggleFlexLock } from '../../db/flexGoals.ts'
 import { deloadWeight } from '../../engine/block.ts'
 import { FEEL_LABEL, FLEX_SWITCH_SECONDS, METHOD_LABEL, PHASE_LABEL, flexRest, isFlexSession } from '../../engine/flex.ts'
-import { PLATEAU_TEXT, deloadHint, exerciseHistory, formatKg, hint, isPlateau, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
+import { ASSISTABLE, ASSIST_CHOICES, ASSIST_LABEL, PLATEAU_TEXT, assistDefault, deloadHint, exerciseHistory, formatKg, hint, isPlateau, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
 import { REST_GUIDE, REST_SOURCE, clampRest, formatRest } from '../../engine/rest.ts'
 import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
 import { DEFAULT_WARMUP_MINUTES, rampWeights, suggestWarmup, warmupMinutes } from '../../engine/warmup.ts'
-import type { Exercise, PlannedExercise, Session, SetLog, WarmupItem } from '../../types.ts'
+import type { Assist, Exercise, PlannedExercise, Session, SetLog, WarmupItem } from '../../types.ts'
 import { cancelBeep, scheduleBeep, scheduleBeeps } from '../../ui/beep.ts'
 import { setsLabel } from '../../ui/labels.ts'
 import { askNotifyPermission, clearRestNotification, notifySupported } from '../../ui/notify.ts'
@@ -134,6 +135,8 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
   const [notes, setNotes] = useState(session.notes ?? '')
   // Satz, dessen RIR gerade nachgetragen wird (der zuletzt geloggte zeigt die Auswahl von selbst)
   const [rirFor, setRirFor] = useState<string | null>(null)
+  // Band-Hilfe je Übung, solange noch kein Satz geloggt ist (0 = bewusst ohne); danach gilt, was an den Sätzen steht
+  const [assistPick, setAssistPick] = useState<Record<string, Assist | 0>>({})
   const [restOpen, setRestOpen] = useState(false)
   // Warm-up auf- oder zugeklappt; ohne eigene Wahl klappt es zu, sobald alles abgehakt ist
   const [warmOpen, setWarmOpen] = useState<boolean | null>(null)
@@ -425,6 +428,12 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
               if (!ex) return null
               const today = todayFor(p.exerciseId)
               const last = lastFor(p.exerciseId)
+              const canAssist = ASSISTABLE.has(p.exerciseId)
+              const assist = !canAssist ? undefined : today.length === 0 && p.exerciseId in assistPick ? assistPick[p.exerciseId] || undefined : assistDefault(last, today)
+              const pickAssist = (next: Assist | undefined) => {
+                setAssistPick((m) => ({ ...m, [p.exerciseId]: next ?? 0 }))
+                if (today.length > 0) void setAssist(db, session.id, p.exerciseId, next)
+              }
               const isSkipped = skipped.has(p.exerciseId)
               const rows = Math.max(p.sets, ...today.map((l) => l.setNumber))
               const original = p.substitutedFrom ? exercises.get(p.substitutedFrom) : undefined
@@ -512,6 +521,20 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                     </div>
                   )}
 
+                  {!isSkipped && canAssist && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Hilfe bei ${ex.name}`}>
+                      <span className="text-xs text-gedimmt">Hilfe</span>
+                      <button type="button" aria-pressed={!assist} onClick={() => pickAssist(undefined)} className={`h-9 rounded-lg px-2.5 text-xs font-semibold ${!assist ? 'bg-akzent text-grund' : 'bg-hoch text-gedimmt'}`}>
+                        Ohne
+                      </button>
+                      {ASSIST_CHOICES.map((a) => (
+                        <button key={a} type="button" aria-pressed={assist === a} onClick={() => pickAssist(a)} className={`h-9 rounded-lg px-2.5 text-xs font-semibold ${assist === a ? 'bg-akzent text-grund' : 'bg-hoch text-gedimmt'}`}>
+                          {ASSIST_LABEL[a]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   {!isSkipped && (
                     <div className="mt-3 space-y-2">
                       <div className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-gedimmt">
@@ -548,6 +571,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                                     {logged.reps}
                                     {ex.unit === 'seconds' ? ' Sek.' : logged.weightKg > 0 ? '' : ' Wdh'}
                                   </span>
+                                  {logged.assist && <span className="text-xs font-normal">{ASSIST_LABEL[logged.assist]}</span>}
                                   {!ex.flex && <span className="text-xs font-normal">RIR {logged.rir === undefined ? '?' : logged.rir === 3 ? '3+' : logged.rir}</span>}
                                   {ex.flex && logged.feel && <span className="text-xs font-normal">{FEEL_LABEL[logged.feel]}</span>}
                                 </button>
@@ -566,7 +590,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                                 type="button"
                                 aria-label={`${ex.name} Satz ${setNumber} ${logged ? 'zurücknehmen' : 'fertig'}`}
                                 aria-pressed={Boolean(logged)}
-                                onClick={() => void toggleSet(block, p, setNumber, values)}
+                                onClick={() => void toggleSet(block, p, setNumber, canAssist ? { ...values, assist } : values)}
                                 className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${logged ? 'bg-gruen text-grund' : setNumber === next ? 'bg-akzent text-grund' : 'border border-rand bg-hoch text-gedimmt'} active:opacity-70`}
                               >
                                 <Check size={22} strokeWidth={3} aria-hidden />

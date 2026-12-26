@@ -1,4 +1,4 @@
-import type { Exercise, SetLog, TemplateExercise } from '../types.ts'
+import type { Assist, Exercise, SetLog, TemplateExercise } from '../types.ts'
 
 /** Schrittweite der +/- Tasten beim Gewicht. */
 export function weightStep(ex: Pick<Exercise, 'equipment'>): number {
@@ -57,12 +57,26 @@ export function exerciseHistory(logs: SetLog[], exerciseId: string): HistoryEntr
     .sort((a, b) => (a.date < b.date ? 1 : -1))
 }
 
-/** Bestleistung: schwerster Satz, bei gleichem Gewicht der mit den meisten Wiederholungen. Deload zählt nicht. */
+/** Übungen, bei denen ein Band helfen kann: Die Hilfe wird je Satz mitgeschrieben, damit der Fortschritt sichtbar bleibt. */
+export const ASSISTABLE: ReadonlySet<string> = new Set(['klimmzuege-obergriff', 'klimmzuege-weste', 'chin-ups-untergriff', 'dips-barren', 'cali-dips-barren', 'cali-archer-klimmzuege', 'cali-klimmzuege-hoch', 'cali-muscle-up'])
+
+export const ASSIST_CHOICES: readonly Assist[] = [3, 2, 1]
+export const ASSIST_LABEL: Record<Assist, string> = { 1: 'Leichtes Band', 2: 'Mittleres Band', 3: 'Starkes Band' }
+
+/**
+ * Wie schwer ein Satz war, nur zum Vergleichen: Zusatzgewicht zählt nach oben, Hilfe durch ein Band nach unten.
+ * Reihenfolge: starkes Band < mittleres < leichtes < ohne Hilfe < mit Zusatzgewicht.
+ */
+export function effectiveLoad(l: Pick<SetLog, 'weightKg' | 'assist'>): number {
+  return l.weightKg - (l.assist ?? 0) * 1000
+}
+
+/** Bestleistung: schwerster Satz (weniger Band-Hilfe zählt als schwerer), bei gleicher Last der mit den meisten Wiederholungen. Deload zählt nicht. */
 export function bestSet(logs: SetLog[], exerciseId: string): SetLog | undefined {
   let best: SetLog | undefined
   for (const l of logs) {
     if (l.exerciseId !== exerciseId || l.isDeload) continue
-    if (!best || l.weightKg > best.weightKg || (l.weightKg === best.weightKg && l.reps > best.reps)) best = l
+    if (!best || effectiveLoad(l) > effectiveLoad(best) || (effectiveLoad(l) === effectiveLoad(best) && l.reps > best.reps)) best = l
   }
   return best
 }
@@ -70,6 +84,14 @@ export function bestSet(logs: SetLog[], exerciseId: string): SetLog | undefined 
 export interface SetValues {
   weightKg: number
   reps: number
+  /** Band-Hilfe, nur bei Übungen aus `ASSISTABLE` */
+  assist?: Assist
+}
+
+/** Band-Hilfe für den nächsten Satz: wie beim vorherigen Satz heute, sonst wie beim letzten Mal. */
+export function assistDefault(last: SetLog[], today: SetLog[]): Assist | undefined {
+  if (today.length > 0) return [...today].sort((a, b) => b.setNumber - a.setNumber)[0].assist
+  return last[last.length - 1]?.assist
 }
 
 /**
@@ -90,9 +112,9 @@ export function prefill(
   }
 }
 
-/** Mehr Gewicht als beim Mal davor, oder bei gleichem Gewicht mehr Wiederholungen insgesamt. */
+/** Mehr Gewicht oder weniger Band-Hilfe als beim Mal davor, oder bei gleicher Last mehr Wiederholungen insgesamt. */
 export function improved(current: SetLog[], previous: SetLog[]): boolean {
-  const top = (sets: SetLog[]) => Math.max(...sets.map((l) => l.weightKg))
+  const top = (sets: SetLog[]) => Math.max(...sets.map(effectiveLoad))
   const total = (sets: SetLog[]) => sets.reduce((sum, l) => sum + l.reps, 0)
   if (top(current) !== top(previous)) return top(current) > top(previous)
   return total(current) > total(previous)
@@ -147,9 +169,11 @@ export function hint(
   const reps = last.map((l) => l.reps)
   const weight = Math.max(...last.map((l) => l.weightKg))
   const sameWeight = last.every((l) => l.weightKg === weight)
-  const lastText = sameWeight
-    ? `${weight > 0 ? `${formatKg(weight)} kg × ` : ''}${reps.join('/')}`
-    : last.map((l) => `${formatKg(l.weightKg)}×${l.reps}`).join(', ')
+  // Band-Hilfe vom letzten Mal: die schwächste Hilfe, die dabei war
+  const band = last.every((l) => l.assist) ? (Math.min(...last.map((l) => l.assist!)) as Assist) : undefined
+  const lastText =
+    (sameWeight ? `${weight > 0 ? `${formatKg(weight)} kg × ` : ''}${reps.join('/')}` : last.map((l) => `${formatKg(l.weightKg)}×${l.reps}`).join(', ')) +
+    (band ? ` (${ASSIST_LABEL[band]})` : '')
 
   if (te.amrap) {
     const sum = reps.reduce((a, b) => a + b, 0)
@@ -157,6 +181,10 @@ export function hint(
   }
 
   // Double Progression: alle geplanten Sätze am oberen Ende → Gewicht steigern
+  if (band && last.length >= te.sets && reps.every((r) => r >= te.repMax)) {
+    const next = { 3: 'mit mittlerem Band', 2: 'mit leichtem Band', 1: 'ohne Band' }[band]
+    return { kind: 'increase', text: `Letztes Mal ${lastText} → heute ${next} versuchen, Ziel ${te.repMin}+ ${unit}` }
+  }
   if (last.length >= te.sets && reps.every((r) => r >= te.repMax)) {
     const next = weight + weightIncrement(ex)
     return {

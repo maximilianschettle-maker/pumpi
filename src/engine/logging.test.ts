@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SEED_EXERCISES, SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import type { SetLog } from '../types.ts'
-import { bestSet, exerciseHistory, hint, lastPerformance, prefill, weightIncrement, weightStep } from './progression.ts'
+import { ASSISTABLE, assistDefault, bestSet, exerciseHistory, hint, improved, lastPerformance, prefill, weightIncrement, weightStep } from './progression.ts'
 import { backupDue, sessionMinutes } from './sessionStats.ts'
 import { similarExercises } from './similar.ts'
 import { groupBySuperset, roundComplete } from './superset.ts'
@@ -160,5 +160,38 @@ describe('Einheiten', () => {
     expect(backupDue(ten)).toBe(true)
     expect(backupDue(ten.slice(1))).toBe(false)
     expect(backupDue(ten, '2026-12-05T00:00:00Z')).toBe(false)
+  })
+})
+
+describe('Band-Hilfe bei Klimmzügen', () => {
+  const kz = 'klimmzuege-obergriff'
+  const day = (d: number) => `2026-12-${d}T18:00:00.000Z`
+
+  it('kennt nur vorhandene Übungen', () => {
+    const all = new Set([...SEED_EXERCISES.map((e) => e.id), 'cali-dips-barren', 'cali-archer-klimmzuege', 'cali-klimmzuege-hoch', 'cali-muscle-up'])
+    for (const id of ASSISTABLE) expect(all.has(id), id).toBe(true)
+  })
+
+  it('weniger Hilfe ist eine Steigerung, auch bei weniger Wiederholungen', () => {
+    const strong = [log('a', kz, 1, 0, 8, day(1), { assist: 3 }), log('a', kz, 2, 0, 8, day(1), { assist: 3 })]
+    const light = [log('b', kz, 1, 0, 5, day(3), { assist: 1 }), log('b', kz, 2, 0, 4, day(3), { assist: 1 })]
+    const none = [log('c', kz, 1, 0, 3, day(5))]
+    expect(improved(light, strong)).toBe(true)
+    expect(improved(none, light)).toBe(true)
+    expect(improved(strong, light)).toBe(false)
+    // gleiche Hilfe: mehr Wiederholungen zählen
+    expect(improved([log('d', kz, 1, 0, 9, day(7), { assist: 3 }), log('d', kz, 2, 0, 8, day(7), { assist: 3 })], strong)).toBe(true)
+    expect(bestSet([...strong, ...light, ...none], kz)?.sessionId).toBe('c')
+  })
+
+  it('übernimmt das Band vom letzten Mal und nennt es im Hinweis', () => {
+    const strong = [log('a', kz, 1, 0, 10, day(1), { assist: 3 }), log('a', kz, 2, 0, 10, day(1), { assist: 3 })]
+    expect(assistDefault(strong, [])).toBe(3)
+    expect(assistDefault(strong, [log('b', kz, 1, 0, 6, day(3), { assist: 2 })])).toBe(2)
+    expect(assistDefault(strong, [log('b', kz, 1, 0, 6, day(3))])).toBeUndefined()
+    const h = hint({ sets: 2, repMin: 5, repMax: 10 }, ex(kz), strong)
+    expect(h.kind).toBe('increase')
+    expect(h.text).toContain('Starkes Band')
+    expect(h.text).toContain('mit mittlerem Band')
   })
 })

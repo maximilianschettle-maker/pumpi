@@ -8,7 +8,7 @@ import SportLoad from '../../ui/SportLoad.tsx'
 import { STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
 import { db } from '../../db/schema.ts'
 import { deleteSession } from '../../db/sessions.ts'
-import { formatKg } from '../../engine/progression.ts'
+import { ASSIST_LABEL, formatKg } from '../../engine/progression.ts'
 import { reviewHeadline, reviewSession, tonnage, type Trend } from '../../engine/review.ts'
 import { formatDayTime, windowStart } from '../../engine/time.ts'
 import { loggedVolume } from '../../engine/volume.ts'
@@ -31,7 +31,8 @@ const kgText = (kg: number) => kg.toLocaleString('de-DE')
 
 function setText(l: SetLog, seconds: boolean): string {
   const reps = `${l.reps}${seconds ? ' Sek.' : ''}`
-  const base = l.weightKg > 0 ? `${formatKg(l.weightKg)} kg × ${reps}` : `${reps}${seconds ? '' : ' Wdh'}`
+  const plain = l.weightKg > 0 ? `${formatKg(l.weightKg)} kg × ${reps}` : `${reps}${seconds ? '' : ' Wdh'}`
+  const base = l.assist ? `${plain}, ${ASSIST_LABEL[l.assist]}` : plain
   return l.rir === undefined ? base : `${base} (RIR ${l.rir === 3 ? '3+' : l.rir})`
 }
 

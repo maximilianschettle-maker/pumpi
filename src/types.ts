@@ -289,6 +289,9 @@ export interface Session {
   warmup?: { items: WarmupItem[]; done: string[] }
 }
 
+/** Stärke des Bands, das bei Klimmzügen oder Dips hilft: je stärker, desto leichter die Übung */
+export type Assist = 1 | 2 | 3
+
 export interface SetLog {
   id: string
   sessionId: string
@@ -301,6 +304,8 @@ export interface SetLog {
   rir?: number
   /** Flexibility-Übungen statt RIR: gefühlte Intensität des Satzes, 1 leicht, 2 mittel, 3 stark */
   feel?: 1 | 2 | 3
+  /** Hilfe durch ein Widerstandsband (Klimmzüge, Dips): 1 leichtes, 2 mittleres, 3 starkes Band; fehlt: ohne Hilfe */
+  assist?: Assist
   substitutedFrom?: string
   loggedAt: string
   isDeload?: boolean

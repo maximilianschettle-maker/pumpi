@@ -5,7 +5,7 @@ import { flexHeld, isFlexSession } from '../engine/flex.ts'
 import { sessionMinutes } from '../engine/sessionStats.ts'
 import { blockProgress } from '../engine/suggest.ts'
 import { warmupSeconds } from '../engine/warmup.ts'
-import type { Exercise, Location, PlannedExercise, Session, SetLog, SkipReason, WarmupItem, WorkoutTemplate } from '../types.ts'
+import type { Assist, Exercise, Location, PlannedExercise, Session, SetLog, SkipReason, WarmupItem, WorkoutTemplate } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
 
 export async function runningSession(db: PumpiDB): Promise<Session | undefined> {
@@ -176,7 +176,7 @@ export async function logSet(
   session: Session,
   exerciseId: string,
   setNumber: number,
-  values: { weightKg: number; reps: number },
+  values: { weightKg: number; reps: number; assist?: Assist },
   now = new Date(),
 ): Promise<SetLog> {
   const planned = session.plannedExercises.find((p) => p.exerciseId === exerciseId)
@@ -189,6 +189,7 @@ export async function logSet(
     reps: values.reps,
     loggedAt: now.toISOString(),
   }
+  if (values.assist) entry.assist = values.assist
   if (planned?.substitutedFrom) entry.substitutedFrom = planned.substitutedFrom
   if (session.isDeload) entry.isDeload = true
   await db.setLogs.put(entry)
@@ -197,6 +198,14 @@ export async function logSet(
 
 export async function unlogSet(db: PumpiDB, id: string): Promise<void> {
   await db.setLogs.delete(id)
+}
+
+/** Band-Hilfe für alle heutigen Sätze einer Übung; `undefined` heißt ohne Hilfe. */
+export async function setAssist(db: PumpiDB, sessionId: string, exerciseId: string, assist: Assist | undefined): Promise<void> {
+  await db.setLogs.where('sessionId').equals(sessionId).filter((l) => l.exerciseId === exerciseId).modify((l) => {
+    if (assist) l.assist = assist
+    else delete l.assist
+  })
 }
 
 export async function setRir(db: PumpiDB, id: string, rir: number | undefined): Promise<void> {
