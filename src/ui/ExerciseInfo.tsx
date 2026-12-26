@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { METHOD_LABEL } from '../engine/flex.ts'
 import { EXERCISE_INFO } from '../exerciseInfo/info.ts'
+import { FLEX_FIGURES, FLEX_FIGURE_OF } from '../exerciseInfo/flexFigures.ts'
 import { FIGURES } from '../exerciseInfo/poses.ts'
 import { MUSCLE_SHORT } from '../seed/exercises.ts'
 import type { Exercise } from '../types.ts'
@@ -11,11 +12,11 @@ import { EQUIPMENT_LABEL } from './labels.ts'
 
 /** Anleitung zu einer Übung: Skizzen, Ablauf und Hinweis. Für eigene Übungen gibt es nur die Muskeln. */
 export function ExerciseInfoSheet({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) {
-  // Flexibility-Übungen bringen ihre Anleitung selbst mit, noch ohne Skizze
+  // Flexibility-Übungen bringen ihre Anleitung selbst mit; die Skizze kommt aus den gemeinsamen Grundhaltungen
   const flex = exercise.flex
   const drawn = EXERCISE_INFO[exercise.id]
   const info: { how: string[]; cue: string } | undefined = drawn ?? (flex ? { how: flex.how, cue: flex.cue } : undefined)
-  const frames = drawn ? FIGURES[drawn.fig] : []
+  const frames = drawn ? FIGURES[drawn.fig] : (FLEX_FIGURES[FLEX_FIGURE_OF[exercise.id] ?? ''] ?? [])
   // Bilder ohne eigene Unterschrift heißen der Reihe nach Start, Mitte, Ende
   const plain = frames.map((f, n) => (f.label ? -1 : n)).filter((n) => n >= 0)
   const caption = (n: number) => (plain.length === 1 ? (frames.length === 1 ? 'Halten' : 'Ablauf') : n === plain[0] ? 'Start' : n === plain[plain.length - 1] ? 'Ende' : 'Mitte')

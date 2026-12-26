@@ -1,3 +1,4 @@
+import { FLEX_FIGURES } from '../../exerciseInfo/flexFigures.ts'
 import { FIGURES } from '../../exerciseInfo/poses.ts'
 import ExerciseFigure from '../../ui/ExerciseFigure.tsx'
 
@@ -5,7 +6,8 @@ import ExerciseFigure from '../../ui/ExerciseFigure.tsx'
 export default function FiguresPage() {
   const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '')
   const from = Number(params.get('ab') ?? 0)
-  const entries = Object.entries(FIGURES).slice(from, from + Number(params.get('n') ?? 999))
+  // ?flex=1 zeigt nur die Skizzen der Flexibility-Übungen
+  const entries = Object.entries(params.get('flex') ? FLEX_FIGURES : FIGURES).slice(from, from + Number(params.get('n') ?? 999))
   return (
     <div className="grid grid-cols-2 gap-2">
       {entries.map(([id, frames]) => (
