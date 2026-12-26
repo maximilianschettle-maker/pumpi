@@ -11,6 +11,8 @@ import { loggedVolume } from '../engine/volume.ts'
 import { SEED_TARGETS } from '../seed/defaults.ts'
 import { FLEX_METHODS, FLEX_PHASES, MUSCLE_IDS, type Exercise } from '../types.ts'
 import { FLEX_EXERCISES, FLEX_EXERCISE_BY_ID, FLEX_TEMPLATES, flexKindOf, sharedFlexContent } from './flex.ts'
+import { BALLET_SEEDS, BALLET_TEMPLATES } from './flexBallet.ts'
+import { COMPRESSION_SEEDS, COMPRESSION_TEMPLATES } from './flexCompression.ts'
 import { activeTemplates, exerciseActive } from './profile.ts'
 import { STRETCH_REGION_BY_ID } from './stretching.ts'
 
@@ -209,6 +211,30 @@ describe('Workouts für mehrere Sportarten', () => {
     await setProfile(db, [{ sport: 'kraft' }, { sport: 'calisthenics' }, { sport: 'stretching' }])
     expect(await db.templates.where('id').equals(basics.id).count()).toBe(1)
     expect(await db.templates.get('flex-laengsspagat-intensiv')).toBeDefined()
+  })
+})
+
+describe('Inhalte je Thema', () => {
+  const seeds = [...COMPRESSION_TEMPLATES, ...BALLET_TEMPLATES]
+
+  it('jedes Workout trifft seine Zielzeit auf 3 Minuten, hat eindeutige Übungen und beginnt mit dem Warm-up', () => {
+    expect(new Set(seeds.map((t) => t.id)).size).toBe(seeds.length)
+    for (const seed of seeds) {
+      const t = FLEX_TEMPLATES.find((x) => x.id === seed.id)!
+      expect(Math.abs(flexMinutes(t, FLEX_EXERCISE_BY_ID) - seed.minutes), `${seed.id}: ${flexMinutes(t, FLEX_EXERCISE_BY_ID)} Min.`).toBeLessThanOrEqual(3)
+      expect(new Set(t.exercises.map((te) => te.exerciseId)).size, seed.id).toBe(t.exercises.length)
+      expect(t.exercises[0].phase, seed.id).toBe('warmup')
+      // Phasen stehen in der festen Reihenfolge und kommen nicht zweimal vor
+      const order = groupByPhase(t.exercises).map((g) => FLEX_PHASES.indexOf(g.phase!))
+      expect(order, seed.id).toEqual([...order].sort((a, b) => a - b))
+      expect(new Set(order).size, seed.id).toBe(order.length)
+      for (const te of t.exercises) expect(te.sets, `${seed.id}: ${te.exerciseId}`).toBeGreaterThanOrEqual(1)
+    }
+  })
+
+  it('jede Übung der Themen-Dateien wird in mindestens einem Workout gebraucht', () => {
+    const used = new Set(FLEX_TEMPLATES.flatMap((t) => t.exercises.map((te) => te.exerciseId)))
+    for (const s of [...COMPRESSION_SEEDS, ...BALLET_SEEDS]) expect(used.has(s.id), s.id).toBe(true)
   })
 })
 })

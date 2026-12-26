@@ -61,6 +61,7 @@ export const COMPRESSION_TEMPLATES: FlexTemplateSeed[] = [
   {
     id: 'flex-compression-basics',
     name: 'Compression Strength Basics',
+    minutes: 20,
     flexKind: 'aktiv',
     category: 'Compression & Press',
     sports: ['calisthenics'],

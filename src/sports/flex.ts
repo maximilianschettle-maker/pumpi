@@ -210,7 +210,7 @@ const CORE_TEMPLATES: WorkoutTemplate[] = [
 ]
 
 function build(t: FlexTemplateSeed): WorkoutTemplate {
-  const { exercises, ...rest } = t
+  const { exercises, minutes: _minutes, ...rest } = t
   return { location: 'home', isStandard: false, preference: 'neutral', source: 'seed', sport: 'stretching', ...rest, exercises: exercises.map(([phase, id, sets]) => x(phase, id, sets)) }
 }
 

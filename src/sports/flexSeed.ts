@@ -18,6 +18,8 @@ export type FlexTemplateSeed = {
   id: string
   name: string
   note: string
+  /** Zielzeit in Minuten laut Vorgabe; die gerechnete Dauer darf höchstens 3 Minuten abweichen (Test) */
+  minutes: number
   flexKind: FlexKind
   /** Überschrift, unter der das Workout steht, z. B. „Compression & Press" */
   category: string
