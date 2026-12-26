@@ -20,7 +20,8 @@ export interface Entry {
 export function toEntries(slots: AvailabilitySlot[], templates: WorkoutTemplate[], custom: boolean): Entry[] {
   const used = new Set<string>()
   return sortStandard(slots).map((s, key) => {
-    let templateId = s.templateId && templates.some((t) => t.id === s.templateId) ? s.templateId : ''
+    // Flexibility-Termine tragen ein Flexibility-Workout; das steht nicht in der Liste der Kraft-Vorlagen
+    let templateId = s.templateId && (s.sport === 'stretching' || templates.some((t) => t.id === s.templateId)) ? s.templateId : ''
     if (!custom && !s.sport && !templateId) {
       const match = templates.find((t) => t.isStandard && t.preferredSlot?.weekday === s.weekday && t.location === s.location && !used.has(t.id))
       if (match) {

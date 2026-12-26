@@ -170,7 +170,7 @@ function SportToday({ row, module, suggest, live, now, onStart, onStop }: { row:
         {suggest ? (
           <>
             <p className="text-sm text-schrift/90">
-              Heute im Plan: <span className="font-semibold">{suggest.name}</span>. Fordert keine Muskeln, die noch nicht erholt sind; die aktiv arbeitenden Muskeln zählen in dein Wochenvolumen.
+              Heute im Plan: <span className="font-semibold">{suggest.name}</span>. Die aktiv arbeitenden Muskeln zählen in dein Wochenvolumen. Ein anderes Workout wählst du unter Woche am Termin.
             </p>
             <Link to={`/dehnen/workout/${suggest.id}`} className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
               <Play size={22} className="fill-grund" aria-hidden /> Ansehen
@@ -427,7 +427,7 @@ export default function StartPage() {
             key={row.slot.id}
             row={row}
             module={module}
-            suggest={module.id === 'stretching' ? (row.flex && exercises && blockedNow && tiredMuscles(row.flex.exercises, exercises, blockedNow).length === 0 ? row.flex : flexToday) : undefined}
+            suggest={module.id === 'stretching' ? (row.flex && (row.flexPinned || (exercises && blockedNow && tiredMuscles(row.flex.exercises, exercises, blockedNow).length === 0)) ? row.flex : (flexToday ?? row.flex)) : undefined}
             now={now}
             live={live?.slotId === row.slot.id ? live : undefined}
             onStart={() => startUnit(row.slot.id)}

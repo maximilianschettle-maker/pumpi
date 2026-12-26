@@ -1,3 +1,5 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { inSeedOrder } from '../../sports/flex.ts'
 import { flexMinutes } from '../../engine/flex.ts'
 import { aiCall, useAiCall, useAiStatus } from '../../ai/client.ts'
 import { ExplainAnswer } from '../../ai/contract.ts'
@@ -125,6 +127,8 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
   const choices = (assignment?.alternatives ?? []).filter((o) => o.template.source !== 'generated')
   const exercises = useExerciseMap()
   const templates = useTemplates()
+  // Flexibility-Workouts für die Auswahl an einem Flexibility-Termin, in der mitgelieferten Reihenfolge
+  const flexWorkouts = useLiveQuery(async () => (slot.sport === 'stretching' ? inSeedOrder((await db.templates.toArray()).filter((t) => t.sport === 'stretching')) : []), [slot.sport])
   const now = useNow()
   // Vergangener Termin ohne Training: nachtragen. Der Standardplan steht vorn.
   const canBackfill = !slot.sport && (status === 'missed' || (status === 'open' && row.start < now))
@@ -247,6 +251,53 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
                 <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
               </button>
             ))}
+        </section>
+      )}
+
+      {status === 'open' && slot.sport === 'stretching' && flexWorkouts && exercises && (
+        <section className="space-y-2">
+          <h3 className="ueberschrift">Workout für diesen Termin</h3>
+          {row.flex && (
+            <div className="karte space-y-2 border-akzent/60 p-4">
+              <div className="flex items-center gap-1.5 font-semibold">
+                {row.flexPinned && <Pin size={14} className="shrink-0 text-akzent" aria-hidden />}
+                {row.flex.name}
+              </div>
+              <div className="text-xs text-gedimmt">
+                {row.flexPinned ? 'Selbst gewählt' : 'Vorschlag der App'} · ca. {flexMinutes(row.flex, exercises)} Min. · {row.flex.exercises.length} Übungen
+              </div>
+              <Link to={`/dehnen/workout/${row.flex.id}`} className="taste w-full">
+                Ansehen und anpassen (Länge, Übungen weglassen)
+              </Link>
+              {row.flexPinned && (
+                <button type="button" className="min-h-10 w-full text-sm text-gedimmt underline" onClick={() => void pinSlot(db, slot.id, undefined).then(onClose)}>
+                  Wieder die App wählen lassen
+                </button>
+              )}
+            </div>
+          )}
+          <p className="text-xs text-gedimmt">Stattdessen festlegen:</p>
+          {(showAll ? flexWorkouts : flexWorkouts.filter((t) => flexMinutes(t, exercises) <= slot.maxMinutes + 10))
+            .filter((t) => t.id !== row.flex?.id)
+            .map((t) => (
+              <button key={t.id} type="button" className="karte flex w-full items-center gap-3 px-4 py-3 text-left active:opacity-70" onClick={() => void pinSlot(db, slot.id, t.id).then(onClose)}>
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{t.name}</div>
+                  <div className="text-xs text-gedimmt">
+                    ca. {flexMinutes(t, exercises)} Min. · {t.exercises.length} Übungen{t.source === 'user' ? ' · eigenes Workout' : t.category ? ` · ${t.category}` : ''}
+                  </div>
+                </div>
+                <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+              </button>
+            ))}
+          {!showAll && flexWorkouts.some((t) => flexMinutes(t, exercises) > slot.maxMinutes + 10) && (
+            <button type="button" className="taste w-full" onClick={() => setShowAll(true)}>
+              Auch längere Workouts anzeigen
+            </button>
+          )}
+          <Link to="/dehnen/generator" className="taste w-full">
+            Workout für heute selbst zusammenstellen
+          </Link>
         </section>
       )}
 
@@ -391,9 +442,12 @@ function SlotCard({
         {status === 'missed' && <div className="mt-1 text-sm text-gedimmt">Nicht trainiert</div>}
         {status === 'open' && row.flex && (
           <>
-            <div className="mt-1 font-semibold">{row.flex.name}</div>
+            <div className="mt-1 flex items-center gap-1.5 font-semibold">
+              {row.flexPinned && <Pin size={14} className="shrink-0 text-akzent" aria-label="Selbst gewählt" />}
+              {row.flex.name}
+            </div>
             <div className="mt-0.5 text-xs text-gedimmt">
-              {module?.name} · Vorschlag der App, ca. {exercises ? flexMinutes(row.flex, exercises) : row.slot.maxMinutes} Min. · die aktiv arbeitenden Muskeln zählen ins Wochenvolumen
+              {module?.name} · {row.flexPinned ? 'selbst gewählt' : 'Vorschlag der App'}, ca. {exercises ? flexMinutes(row.flex, exercises) : row.slot.maxMinutes} Min. · die aktiv arbeitenden Muskeln zählen ins Wochenvolumen
             </div>
           </>
         )}
@@ -423,13 +477,23 @@ function SlotCard({
             </div>
           </>
         )}
-        {status === 'open' && module && <div className="mt-1 font-semibold">{module.name}</div>}
+        {status === 'open' && module && !row.flex && <div className="mt-1 font-semibold">{module.name}</div>}
         {status === 'open' && !module && !option && <div className="mt-1 text-sm text-gedimmt">{assignment?.note ?? 'Frei'}</div>}
       </button>
       {status === 'done' && row.session && (
         <div className="border-t border-rand p-3">
           <button type="button" className="taste w-full" onClick={onSession}>
             {row.session.activity || row.session.stretch ? 'Einheit ansehen' : 'Training ansehen'}
+          </button>
+        </div>
+      )}
+      {status === 'open' && row.flex && (
+        <div className="grid grid-cols-2 gap-2 border-t border-rand p-3">
+          <Link to={`/dehnen/workout/${row.flex.id}`} className={today ? 'taste-akzent' : 'taste'}>
+            {today ? 'Ansehen und starten' : 'Ansehen'}
+          </Link>
+          <button type="button" className="taste" onClick={onOpen}>
+            Anderes Workout
           </button>
         </div>
       )}

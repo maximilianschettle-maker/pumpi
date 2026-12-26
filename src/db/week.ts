@@ -25,7 +25,8 @@ async function createFromDefault(db: PumpiDB, weekStart: Date, notBefore?: Date)
     maxMinutes: s.maxMinutes,
     status: 'planned',
     ...(s.sport ? { sport: s.sport } : {}),
-    ...(!s.sport && s.templateId && known.has(s.templateId) ? { assignedTemplateId: s.templateId } : {}),
+    // ein festes Workout gibt es für Trainingstermine und für Flexibility-Termine
+    ...((!s.sport || s.sport === 'stretching') && s.templateId && known.has(s.templateId) ? { assignedTemplateId: s.templateId } : {}),
   }))
   await db.slots.bulkAdd(notBefore ? slots.filter((s) => s.start >= notBefore.toISOString()) : slots)
 }
@@ -199,7 +200,7 @@ export async function saveStandardPlan(db: PumpiDB, slots: AvailabilitySlot[], n
     location: s.sport ? 'home' : s.location,
     maxMinutes: s.maxMinutes,
     ...(s.sport ? { sport: s.sport } : {}),
-    ...(!s.sport && s.templateId ? { templateId: s.templateId } : {}),
+    ...((!s.sport || s.sport === 'stretching') && s.templateId ? { templateId: s.templateId } : {}),
   }))
   await db.transaction('rw', [db.slots, db.skipEvents, db.availabilityTemplates, db.templates, db.settings], async () => {
     await putDefault(db, clean)

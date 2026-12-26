@@ -1,3 +1,4 @@
+import { inSeedOrder } from '../../sports/flex.ts'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, ChevronDown, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -36,10 +37,13 @@ function TimeCard({
   onChange,
   onSecond,
   onDelete,
+  flexWorkouts,
 }: {
   entry: Entry
   open: boolean
   sports: SportModule[]
+  /** Flexibility-Workouts, die sich an einem Flexibility-Termin fest eintragen lassen */
+  flexWorkouts: WorkoutTemplate[]
   onToggle: () => void
   onChange: (patch: Partial<Entry>) => void
   /** legt einen zweiten Eintrag am selben Tag an */
@@ -125,6 +129,19 @@ function TimeCard({
                 ))}
             </select>
           </label>
+          {entry.sport === 'stretching' && flexWorkouts.length > 0 && (
+            <label className="block space-y-1">
+              <span className="text-xs text-gedimmt">Workout an diesem Termin</span>
+              <select className="feld" aria-label="Flexibility-Workout an diesem Termin" value={flexWorkouts.some((t) => t.id === entry.templateId) ? entry.templateId : ''} onChange={(e) => onChange({ templateId: e.target.value })}>
+                <option value="">Die App wählt (reihum nach deinen Zielen)</option>
+                {flexWorkouts.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <button type="button" onClick={onSecond} className="taste w-full">
             <Plus size={16} aria-hidden /> Zweites Training an diesem Tag
           </button>
@@ -232,6 +249,7 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
   const [proposed, setProposed] = useState(false)
 
   const sports = useMemo(() => fixedSports(profile), [profile])
+  const flexWorkouts = useLiveQuery(async () => inSeedOrder((await db.templates.toArray()).filter((t) => t.sport === 'stretching')), [])
   const sorted = useMemo(() => sortStandard(entries), [entries])
   const trainings = sorted.filter((e) => !e.sport)
   const chosen = useMemo(() => sorted.flatMap((e) => (e.sport ? [] : templates.filter((t) => t.id === e.templateId))), [sorted, templates])
@@ -346,6 +364,7 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
               entry={e}
               open={openKey === e.key}
               sports={sports}
+              flexWorkouts={flexWorkouts ?? []}
               onToggle={() => setOpenKey(openKey === e.key ? null : e.key)}
               onChange={(change) => patch(e.key, change)}
               onSecond={() => addOn(e.weekday, e.time < '12:00' ? '18:00' : '07:00')}

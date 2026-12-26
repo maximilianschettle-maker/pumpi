@@ -19,6 +19,8 @@ export interface WeekSlot {
   assignment?: Assignment
   /** Flexibility-Termin: das Workout, das die App dafür vorschlägt */
   flex?: WorkoutTemplate
+  /** das Flexibility-Workout wurde für diesen Termin selbst gewählt */
+  flexPinned?: boolean
   /** das Training dieses Tages, wenn erledigt */
   session?: Session
   skip?: SkipEvent
@@ -93,8 +95,11 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
     })
     const byId = new Map(plan.assignments.map((a) => [a.slot.id, a]))
     const experience = settings.flexLevel?.experience
+    // selbst gewählte Workouts stehen fest; die App belegt nur die übrigen Termine
+    const flexById = new Map(flexTemplates.map((t) => [t.id, t]))
+    const pinnedFlex = (r: { slot: Slot }) => (r.slot.sport === 'stretching' && r.slot.assignedTemplateId ? flexById.get(r.slot.assignedTemplateId) : undefined)
     const flexPlan = planFlexWeek(
-      rows.filter((r) => r.slot.sport === 'stretching' && r.status === 'open').map((r) => ({ id: r.slot.id, start: r.start, maxMinutes: r.slot.maxMinutes })),
+      rows.filter((r) => r.slot.sport === 'stretching' && r.status === 'open' && !pinnedFlex(r)).map((r) => ({ id: r.slot.id, start: r.start, maxMinutes: r.slot.maxMinutes })),
       flexCandidates(flexTemplates, (settings.flexGoals ?? []).flatMap((g) => FLEX_GOAL_BY_ID.get(g) ?? []), exercises, experience ? EXPERIENCE_MAX_LEVEL[experience] : undefined),
       sessions,
       exercises,
@@ -108,7 +113,8 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
         return {
           ...r,
           assignment: byId.get(r.slot.id),
-          flex: flexPlan.get(r.slot.id),
+          flex: pinnedFlex(r) ?? flexPlan.get(r.slot.id),
+          flexPinned: !!pinnedFlex(r),
           session:
             r.status === 'done'
               ? sessions
