@@ -3,17 +3,18 @@ import { RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { db } from '../../db/schema.ts'
 import { applyShape, undoShape, type ShapeUndo } from '../../db/shape.ts'
-import { estimateMinutes } from '../../engine/duration.ts'
 import { shapePlan, targetFor, type ShapeItem } from '../../engine/shape.ts'
 import { ampel } from '../../engine/volume.ts'
 import type { Exercise, Settings, VolumeTarget } from '../../types.ts'
 import { formatSets } from '../../ui/labels.ts'
 
 interface Props {
-  /** IDs der Workouts im Standardplan */
+  /** IDs der Workouts, die die Regler formen: der Standardplan oder ein einzelnes Workout */
   standardIds: string[]
-  /** Minuten, die der Termin eines Workouts im Standardplan höchstens hergibt */
+  /** Minuten, die der Termin eines Workouts im Standardplan hergibt (nur für die Warnung, keine Grenze) */
   slotMinutes: Map<string, number>
+  /** 'workout': Regler zählen die Sätze dieses einen Workouts, die Wochenziele bleiben, wie sie sind */
+  scope?: 'plan' | 'workout'
   targets: VolumeTarget[]
   exercises: Map<string, Exercise>
   settings: Settings
@@ -21,14 +22,14 @@ interface Props {
 }
 
 const TEXT = { gruen: 'text-gruen', gelb: 'text-gelb', rot: 'text-rot' } as const
-/** Luft für ein Workout ohne festen Termin: so viel länger darf es durch die Regler werden. */
-const FREE_ROOM = 10
 
 /**
- * Regler je Muskelgruppe: so viele Sätze pro Woche soll der Standardplan bringen. Die App zeigt sofort, was sie
- * dafür an den Workouts ändern würde; gespeichert wird erst mit „Plan so ändern".
+ * Regler je Muskelgruppe: so viele Sätze soll der Standardplan pro Woche bzw. das einzelne Workout bringen. Die App
+ * zeigt sofort, was sie dafür ändern würde; gespeichert wird erst mit „Aktualisieren". Wird ein Workout länger als
+ * sein Termin, warnt die Vorschau, aktualisieren geht trotzdem.
  */
-export default function PlanSliders({ standardIds, slotMinutes, targets, exercises, settings, onClose }: Props) {
+export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', targets, exercises, settings, onClose }: Props) {
+  const single = scope === 'workout'
   // die gespeicherten Workouts, nicht die fürs Equipment angepasste Ansicht: geändert wird, was in der Datenbank steht
   const key = standardIds.join('|')
   const stored = useLiveQuery(async () => (await db.templates.bulkGet(standardIds)).flatMap((t) => t ?? []), [key])
@@ -37,17 +38,19 @@ export default function PlanSliders({ standardIds, slotMinutes, targets, exercis
 
   const items = useMemo<ShapeItem[]>(
     () =>
-      (stored ?? []).map((template) => ({
-        template,
-        maxMinutes: slotMinutes.get(template.id) ?? estimateMinutes(template, exercises, settings.durationFactor) + FREE_ROOM,
-      })),
-    [stored, slotMinutes, exercises, settings.durationFactor],
+      (stored ?? []).map((template) => ({ template, slotMinutes: slotMinutes.get(template.id) })),
+    [stored, slotMinutes],
   )
   const result = useMemo(() => shapePlan({ items, desired, targets, exercises, settings }), [items, desired, targets, exercises, settings])
 
   if (!stored) return null
   const moved = Object.keys(desired).length > 0
-  const top = Math.max(20, ...targets.map((t) => Math.ceil(Math.max(t.targetMax, result.before[t.id] ?? 0)) + 4))
+  const top = single
+    ? Math.max(10, ...targets.map((t) => Math.ceil(result.before[t.id] ?? 0) + 6))
+    : Math.max(20, ...targets.map((t) => Math.ceil(Math.max(t.targetMax, result.before[t.id] ?? 0)) + 4))
+  // Workouts, deren Dauer sich ändert, und davon die, die über ihren Termin hinausgehen
+  const timed = result.minutes.filter((m) => m.after !== m.before)
+  const late = timed.filter((m) => m.slot !== undefined && m.after > m.slot && m.after > m.before)
 
   function move(target: VolumeTarget, value: number) {
     setUndo(null)
@@ -61,7 +64,8 @@ export default function PlanSliders({ standardIds, slotMinutes, targets, exercis
   }
 
   async function apply() {
-    const newTargets = targets.filter((t) => desired[t.id] !== undefined).map((t) => targetFor(t, desired[t.id]))
+    // im einzelnen Workout bleiben die Wochenziele stehen: der Regler meint nur dieses Workout
+    const newTargets = single ? [] : targets.filter((t) => desired[t.id] !== undefined).map((t) => targetFor(t, desired[t.id]))
     setUndo(await applyShape(db, result.lists, newTargets))
     setDesired({})
   }
@@ -69,8 +73,9 @@ export default function PlanSliders({ standardIds, slotMinutes, targets, exercis
   return (
     <div className="space-y-4">
       <p className="text-sm text-gedimmt">
-        Schieb einen Regler auf die Sätze, die du für die Gruppe pro Woche willst. Die App passt die Workouts deines Standardplans daran an: erst mehr oder weniger Sätze bei
-        Übungen, die schon drin sind, dann neue Übungen, wo sie zum Workout passen.
+        {single
+          ? 'Schieb einen Regler auf die Sätze, die dieses Workout für die Gruppe bringen soll, und tippe auf „Aktualisieren". Die App passt das Workout daran an: erst mehr oder weniger Sätze bei Übungen, die schon drin sind, dann neue Übungen.'
+          : 'Schieb einen Regler auf die Sätze, die du für die Gruppe pro Woche willst, und tippe auf „Aktualisieren". Die App passt die Workouts deines Standardplans daran an: erst mehr oder weniger Sätze bei Übungen, die schon drin sind, dann neue Übungen, wo sie zum Workout passen.'}
       </p>
       <ul className="space-y-3">
         {targets.map((t) => {
@@ -95,13 +100,11 @@ export default function PlanSliders({ standardIds, slotMinutes, targets, exercis
                 step={1}
                 value={value}
                 onChange={(e) => move(t, Number(e.target.value))}
-                aria-valuetext={`${value} Sätze pro Woche`}
+                aria-valuetext={single ? `${value} Sätze in diesem Workout` : `${value} Sätze pro Woche`}
                 className="mt-1 h-9 w-full accent-akzent"
               />
               <div className="-mt-1 flex justify-between text-[11px] tabular-nums text-gedimmt">
-                <span>
-                  Ziel bisher {t.targetMin === t.targetMax ? t.targetMin : `${t.targetMin}–${t.targetMax}`}
-                </span>
+                <span>{single ? 'in diesem Workout' : `Ziel bisher ${t.targetMin === t.targetMax ? t.targetMin : `${t.targetMin}–${t.targetMax}`}`}</span>
                 {desired[t.id] !== undefined && <span className="font-semibold text-akzent">Wunsch {desired[t.id]}</span>}
               </div>
             </li>
@@ -112,10 +115,20 @@ export default function PlanSliders({ standardIds, slotMinutes, targets, exercis
       {moved && (
         <div className="space-y-3 rounded-2xl bg-hoch p-3">
           <div className="text-sm font-semibold">Das würde sich ändern</div>
-          {result.changes.length === 0 && <p className="text-sm text-gedimmt">Nichts: Der Plan lässt sich dafür nicht sinnvoll ändern.</p>}
+          {result.changes.length === 0 && <p className="text-sm text-gedimmt">Nichts: Dafür gibt es keine passende Änderung.</p>}
           {result.changes.map((c) => (
             <div key={c.templateId}>
-              <div className="text-sm font-medium">{c.name}</div>
+              <div className="text-sm font-medium">
+                {c.name}
+                {timed
+                  .filter((m) => m.templateId === c.templateId)
+                  .map((m) => (
+                    <span key={m.templateId} className="font-normal text-gedimmt">
+                      {' '}
+                      · ca. {m.after} statt {m.before} Min.
+                    </span>
+                  ))}
+              </div>
               <ul className="mt-0.5 space-y-0.5 text-sm text-gedimmt">
                 {c.lines.map((line) => (
                   <li key={line}>{line}</li>
@@ -127,14 +140,29 @@ export default function PlanSliders({ standardIds, slotMinutes, targets, exercis
             <p key={u.target.id} className="text-sm text-gelb">
               {u.target.label}: {formatSets(u.got)} statt {u.wanted} Sätze.{' '}
               {u.got < u.wanted
-                ? 'Mehr passt nicht in die Zeit deiner Termine oder würde andere Gruppen mit hochziehen. Verlängere einen Termin im Standardplan oder nimm ein weiteres Workout dazu.'
-                : 'Weniger ginge nur, wenn eine andere Gruppe unter ihr Ziel fällt.'}
+                ? 'Mehr geht hier nicht: Die passenden Übungen stehen schon mit 4 Sätzen drin, oder es würde eine Gruppe wieder hochziehen, die du gesenkt hast.'
+                : 'Weniger geht nicht, ohne dass ein Workout unter zwei Übungen fällt oder eine andere Gruppe unter deinen Wunsch rutscht.'}
             </p>
           ))}
-          <p className="text-xs text-gedimmt">Das Ziel der bewegten Gruppen wird auf deinen Wunsch gesetzt. Vergangene Trainings bleiben, wie sie sind.</p>
+          {late.length > 0 && (
+            <div className="rounded-xl border border-gelb/40 bg-gelb/10 p-3 text-sm">
+              <div className="font-semibold text-gelb">Geht über die Zeit hinaus</div>
+              <ul className="mt-1 space-y-0.5">
+                {late.map((m) => (
+                  <li key={m.templateId}>
+                    {m.name}: ca. {m.after} Min., dein Termin hat {m.slot} Min. ({m.after - m.slot!} Min. drüber)
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1 text-xs text-gedimmt">Zieh einen anderen Regler runter, wenn es wieder in die Zeit passen soll. Oder aktualisiere trotzdem, dann dauert das Workout länger.</p>
+            </div>
+          )}
+          <p className="text-xs text-gedimmt">
+            {single ? 'Deine Wochenziele bleiben, wie sie sind.' : 'Das Ziel der bewegten Gruppen wird auf deinen Wunsch gesetzt.'} Vergangene Trainings bleiben, wie sie sind.
+          </p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className="taste-akzent" disabled={result.changes.length === 0} onClick={() => void apply()}>
-              Plan so ändern
+              Aktualisieren
             </button>
             <button type="button" className="taste" onClick={() => setDesired({})}>
               Verwerfen
@@ -145,7 +173,7 @@ export default function PlanSliders({ standardIds, slotMinutes, targets, exercis
 
       {undo && (
         <div className="flex items-center gap-3 rounded-2xl bg-hoch p-3 text-sm">
-          <span className="flex-1">Plan geändert.</span>
+          <span className="flex-1">{single ? 'Workout aktualisiert.' : 'Plan aktualisiert.'}</span>
           <button
             type="button"
             className="taste"

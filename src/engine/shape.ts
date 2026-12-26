@@ -3,10 +3,20 @@ import { estimateMinutes } from './duration.ts'
 import { tuneWeek } from './tune.ts'
 import { groupWeight, templateVolume } from './volume.ts'
 
-/** Ein Workout des Standardplans mit der Zeit, die sein Termin höchstens hergibt. */
+/** Ein Workout mit der Zeit, die sein Termin hergibt (falls es einen hat). */
 export interface ShapeItem {
   template: WorkoutTemplate
-  maxMinutes: number
+  /** Minuten des Termins. Keine Grenze: wird das Workout länger, steht das im Ergebnis unter `minutes`. */
+  slotMinutes?: number
+}
+
+/** Dauer eines Workouts vor und nach den Reglern. */
+export interface ShapeMinutes {
+  templateId: string
+  name: string
+  before: number
+  after: number
+  slot?: number
 }
 
 export interface ShapeInput {
@@ -33,10 +43,14 @@ export interface ShapeResult {
   after: Record<string, number>
   /** Gruppen, deren Wunsch nicht ganz aufgeht */
   unmet: { target: VolumeTarget; wanted: number; got: number }[]
+  /** geschätzte Dauer je Workout, vorher und nachher */
+  minutes: ShapeMinutes[]
 }
 
-/** Eine Gruppe darf nebenbei so viel über ihrem bisherigen Stand landen, wenn eine andere hochgezogen wird. */
+/** Eine Gruppe, die selbst gesenkt oder passend gestellt wurde, darf nebenbei höchstens so viel über ihrem Wunsch landen. */
 const SIDE_ROOM = 1
+/** Luft für die Feinabstimmung: die Zeit begrenzt die Regler nicht, sie wird nur gemeldet. */
+const NO_LIMIT = 1000
 /** Ein Wunsch gilt als erreicht, wenn weniger als ein halber Satz fehlt oder zu viel ist. */
 const CLOSE = 0.5
 const MAX_STEPS = 80
@@ -59,15 +73,15 @@ export function describeChange(before: TemplateExercise[], after: TemplateExerci
 }
 
 /**
- * Formt den Standardplan nach den Reglern des Volumenplans. Für jede bewegte Gruppe gilt der Regler als
- * gewünschte Zahl an Wochensätzen:
- * - weniger: Sätze fallen weg, zuerst bei Isolationsübungen und Übungen mit vielen Sätzen; hat eine Übung nur
- *   noch einen Satz, entfällt sie (ein Workout behält mindestens zwei Übungen). Nichts wird gestrichen, was
- *   eine andere Gruppe unter ihren Wunsch bzw. ihr Ziel drücken würde.
- * - mehr: wie die Feinabstimmung der Woche (`tuneWeek`): erst ein Satz mehr bei einer Übung, die schon im Plan
- *   steht (höchstens 4 je Übung), sonst eine neue Übung in einem Workout desselben Körperbereichs, solange
- *   das Workout in seinen Termin passt.
- * Gruppen, deren Regler nicht bewegt wurde, behalten ihren Stand; nebenbei dürfen sie um höchstens einen Satz steigen.
+ * Formt Workouts nach den Reglern: den ganzen Standardplan oder ein einzelnes Workout. Für jede bewegte Gruppe
+ * gilt der Regler als gewünschte Zahl an Sätzen über alle übergebenen Workouts:
+ * - weniger: Sätze fallen weg, zuerst dort, wo es andere Gruppen am wenigsten trifft, dann bei Isolationsübungen
+ *   und Übungen mit vielen Sätzen; hat eine Übung nur noch einen Satz, entfällt sie (ein Workout behält
+ *   mindestens zwei Übungen). Nichts wird gestrichen, was eine andere bewegte Gruppe unter ihren Wunsch drückt.
+ * - mehr: wie die Feinabstimmung der Woche (`tuneWeek`): erst ein Satz mehr bei einer Übung, die schon drin
+ *   steht (höchstens 4 je Übung), sonst eine neue Übung in einem Workout desselben Körperbereichs.
+ * Die Zeit des Termins ist keine Grenze: der Regler gilt. Wie lang jedes Workout wird, steht in `minutes`.
+ * Gruppen, deren Regler nicht bewegt wurde, werden geschont, können sich aber mitbewegen, wenn es nicht anders geht.
  * Es wird nichts gespeichert: das Ergebnis ist ein Vorschlag.
  */
 export function shapePlan(input: ShapeInput): ShapeResult {
@@ -83,6 +97,7 @@ export function shapePlan(input: ShapeInput): ShapeResult {
   const touched = (t: VolumeTarget) => input.desired[t.id] !== undefined
   // Untergrenze beim Streichen: der Wunsch, sonst der bisherige Stand (aber nie mehr als das Ziel der Gruppe verlangt)
   const floor = (t: VolumeTarget) => (touched(t) ? input.desired[t.id] : Math.min(before[t.id], t.targetMin))
+  const minutesOf = (list: TemplateExercise[]) => estimateMinutes({ exercises: list }, exercises, settings.durationFactor)
 
   // 1. Weniger: Satz für Satz streichen
   const stuck = new Set<string>()
@@ -101,12 +116,13 @@ export function shapePlan(input: ShapeInput): ShapeResult {
         if (!ex || groupWeight(ex, target.muscles) < 1) return
         const drop = te.sets <= 1
         if (drop && list.length <= 2) return
-        // darf keine andere Gruppe unter ihre Untergrenze drücken
-        if (targets.some((t) => t.id !== target.id && groupWeight(ex, t.muscles) > 0 && groups[t.id] - groupWeight(ex, t.muscles) < floor(t) - 0.001)) return
+        // drückt es eine andere Gruppe unter ihre Untergrenze? Bei einer bewegten Gruppe nie, sonst nur als letzter Ausweg
+        const hurt = targets.filter((t) => t.id !== target.id && groupWeight(ex, t.muscles) > 0 && groups[t.id] - groupWeight(ex, t.muscles) < floor(t) - 0.001)
+        if (hurt.some(touched)) return
         const next = drop ? list.filter((_, i) => i !== index) : list.map((e, i) => (i === index ? { ...e, sets: e.sets - 1 } : e))
         // Nebenwirkung auf andere Gruppen zählt am meisten, dann Isolation vor Grundübung, Zusatz- vor Stammübung, viele Sätze zuerst
         const side = targets.reduce((sum, t) => sum + (t.id === target.id ? 0 : groupWeight(ex, t.muscles)), 0)
-        const cost = side * 20 + (ex.type === 'isolation' ? 0 : 6) + (ex.isStaple ? 3 : 0) + (drop ? 4 : 0) - te.sets
+        const cost = hurt.length * 200 + side * 20 + (ex.type === 'isolation' ? 0 : 6) + (ex.isStaple ? 3 : 0) + (drop ? 4 : 0) - te.sets
         if (!best || cost < best.cost) best = { id: item.template.id, list: next, cost }
       })
     }
@@ -117,21 +133,29 @@ export function shapePlan(input: ShapeInput): ShapeResult {
     lists.set(best.id, best.list)
   }
 
-  // 2. Mehr: über die Feinabstimmung, mit den Reglern als Ziel
-  const lowered = volume()
-  const raise = targets.filter((t) => touched(t) && input.desired[t.id] - lowered[t.id] > CLOSE)
-  if (raise.length > 0) {
+  // 2. Mehr: über die Feinabstimmung, mit den Reglern als Ziel. Erst schonend (andere Gruppen steigen um höchstens
+  // einen Satz), und nur wenn der Wunsch so nicht aufgeht, ohne diese Schranke für nicht bewegte Gruppen.
+  for (const strict of [true, false]) {
+    const lowered = volume()
+    const raise = targets.filter((t) => touched(t) && input.desired[t.id] - lowered[t.id] > CLOSE)
+    if (raise.length === 0) break
     const wanted: VolumeTarget[] = targets.map((t) =>
       raise.includes(t)
         ? { ...t, targetMin: input.desired[t.id], targetMax: Math.max(input.desired[t.id], lowered[t.id]) + CLOSE, minimum: 0 }
-        : { ...t, targetMin: 0, minimum: 0, targetMax: (touched(t) ? Math.max(input.desired[t.id], lowered[t.id]) : lowered[t.id]) + SIDE_ROOM },
+        : // alle anderen gelten als versorgt: jeder Satz, der bei ihnen landet, zählt als Nebenwirkung und wird gemieden
+          {
+            ...t,
+            targetMin: lowered[t.id],
+            minimum: 0,
+            targetMax: touched(t) ? Math.max(input.desired[t.id], lowered[t.id]) + SIDE_ROOM : strict ? Math.max(lowered[t.id], before[t.id]) + SIDE_ROOM : Infinity,
+          },
     )
     const tuned = tuneWeek({
       items: input.items.map((i) => ({
         id: i.template.id,
         location: i.template.location,
-        // ein Workout, das schon länger ist als sein Termin, darf so lang bleiben, aber nicht wachsen
-        maxMinutes: Math.max(i.maxMinutes, estimateMinutes({ exercises: lists.get(i.template.id)! }, exercises, settings.durationFactor)),
+        // keine Zeitgrenze; Workouts mit Luft im Termin werden trotzdem zuerst aufgefüllt
+        maxMinutes: (i.slotMinutes ?? minutesOf(lists.get(i.template.id)!)) + NO_LIMIT,
         template: { ...i.template, exercises: lists.get(i.template.id)! },
         blocked: [],
       })),
@@ -157,7 +181,14 @@ export function shapePlan(input: ShapeInput): ShapeResult {
   const unmet = targets
     .filter((t) => touched(t) && Math.abs(after[t.id] - input.desired[t.id]) > CLOSE)
     .map((target) => ({ target, wanted: input.desired[target.id], got: after[target.id] }))
-  return { lists: changed, changes, before, after, unmet }
+  const minutes = input.items.map((i) => ({
+    templateId: i.template.id,
+    name: i.template.name,
+    before: minutesOf(i.template.exercises),
+    after: minutesOf(lists.get(i.template.id)!),
+    slot: i.slotMinutes,
+  }))
+  return { lists: changed, changes, before, after, unmet, minutes }
 }
 
 /**

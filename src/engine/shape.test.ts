@@ -9,7 +9,7 @@ import { MAX_SETS } from './tune.ts'
 import { templateVolume } from './volume.ts'
 
 const standard = SEED_TEMPLATES.filter((t) => t.isStandard)
-const items = (minutes = 75): ShapeItem[] => standard.map((template) => ({ template, maxMinutes: minutes }))
+const items = (minutes = 75): ShapeItem[] => standard.map((template) => ({ template, slotMinutes: minutes }))
 const base = templateVolume(standard, SEED_EXERCISE_BY_ID, SEED_TARGETS).groups
 const target = (label: string) => SEED_TARGETS.find((t) => t.label.toLowerCase().includes(label))!
 const run = (desired: Record<string, number>, minutes = 75) =>
@@ -43,23 +43,43 @@ describe('Standardplan nach Reglern formen', () => {
     for (const c of r.changes) for (const line of c.lines) expect(line.startsWith('Entfällt')).toBe(false)
   })
 
-  it('kein Workout wird länger als sein Termin', () => {
+  it('die Zeit des Termins begrenzt nicht: der Wunsch geht auf, und die längere Dauer wird gemeldet', () => {
     const biceps = target('bizeps')
-    const longest = Math.max(...standard.map((t) => estimateMinutes(t, SEED_EXERCISE_BY_ID, SEED_SETTINGS.durationFactor)))
-    const r = run({ [biceps.id]: Math.round(base[biceps.id]) + 10 }, longest)
-    for (const t of applied(r.lists)) expect(estimateMinutes(t, SEED_EXERCISE_BY_ID, SEED_SETTINGS.durationFactor), t.name).toBeLessThanOrEqual(longest)
+    const wanted = Math.round(base[biceps.id]) + 4
+    // kein Platz: jeder Termin ist nur eine Minute lang
+    const r = run({ [biceps.id]: wanted }, 1)
+    expect(r.unmet).toEqual([])
+    expect(r.after[biceps.id]).toBeGreaterThanOrEqual(wanted - 0.5)
+    const longer = r.minutes.filter((m) => m.after > m.before)
+    expect(longer.length).toBeGreaterThan(0)
+    for (const m of r.minutes) {
+      expect(m.slot).toBe(1)
+      const t = applied(r.lists).find((x) => x.id === m.templateId)!
+      expect(m.after).toBe(estimateMinutes(t, SEED_EXERCISE_BY_ID, SEED_SETTINGS.durationFactor))
+    }
+  })
+
+  it('ein einzelnes Workout: der Regler zählt die Sätze dieses Workouts', () => {
+    const template = standard[0]
+    const own = templateVolume([template], SEED_EXERCISE_BY_ID, SEED_TARGETS).groups
+    const t = SEED_TARGETS.find((x) => own[x.id] >= 2)!
+    const wanted = Math.round(own[t.id]) + 2
+    const r = shapePlan({ items: [{ template }], desired: { [t.id]: wanted }, targets: SEED_TARGETS, exercises: SEED_EXERCISE_BY_ID, settings: SEED_SETTINGS })
+    expect([...r.lists.keys()]).toEqual([template.id])
+    expect(Math.abs(r.after[t.id] - wanted)).toBeLessThanOrEqual(0.5)
+    expect(r.minutes[0].after).toBeGreaterThan(r.minutes[0].before)
+    expect(r.minutes[0].slot).toBeUndefined()
   })
 
   it('geht ein Wunsch nicht auf, steht er unter „unmet" mit dem erreichten Stand', () => {
     const biceps = target('bizeps')
-    // kein Platz: jedes Workout darf nur so lang bleiben, wie es ist
-    const r = run({ [biceps.id]: 40 }, 1)
+    const r = run({ [biceps.id]: 400 })
     expect(r.unmet.map((u) => u.target.id)).toEqual([biceps.id])
     expect(r.unmet[0].got).toBe(r.after[biceps.id])
-    expect(r.unmet[0].got).toBeLessThan(40)
+    expect(r.unmet[0].got).toBeLessThan(400)
   })
 
-  it('Regler runter: Sätze fallen weg, jedes Workout behält mindestens zwei Übungen, andere Gruppen fallen nicht unter ihr Ziel oder ihren Stand', () => {
+  it('Regler runter: Sätze fallen weg, jedes Workout behält mindestens zwei Übungen, andere Gruppen fallen hier nicht unter ihr Ziel oder ihren Stand', () => {
     const biceps = target('bizeps')
     const wanted = Math.max(0, Math.round(base[biceps.id]) - 3)
     const r = run({ [biceps.id]: wanted })

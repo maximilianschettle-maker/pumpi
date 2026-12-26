@@ -677,13 +677,15 @@ Wunsch (Fazit der Freundin, 19 Punkte): Das Stretching-Modul soll zu einem Syste
 
 **Regler im Volumenplan (Wunsch des Nutzers):** Im Plan unter „Wochenvolumen im Standardplan" öffnet „Plan mit Reglern anpassen" je Muskelgruppe einen Regler für die gewünschten Sätze pro Woche (`features/plan/PlanSliders.tsx`, `engine/shape.ts`).
 
-- **Vorschau zuerst:** Sobald ein Regler bewegt ist, zeigt die App je Workout, was sich ändern würde, und je Gruppe „vorher → nachher". Gespeichert wird erst mit „Plan so ändern"; danach gibt es „Rückgängig".
-- **Mehr Sätze:** wie die Feinabstimmung der Woche: erst ein Satz mehr bei einer Übung, die schon im Plan steht (höchstens 4 je Übung), sonst eine neue Übung in einem Workout desselben Körperbereichs. Kein Workout wird länger als sein Termin in der Standardwoche (ohne Termin: höchstens 10 Minuten länger).
-- **Weniger Sätze:** zuerst bei Isolationsübungen und Übungen mit vielen Sätzen; hat eine Übung nur noch einen Satz, entfällt sie. Ein Workout behält mindestens zwei Übungen. Nichts wird gestrichen, was eine andere Gruppe unter ihr Ziel oder ihren Wunsch drückt.
-- **Andere Gruppen:** Nicht bewegte Gruppen behalten ihren Stand und steigen nebenbei um höchstens einen Satz.
-- **Ziel folgt dem Regler:** Das Ziel der bewegten Gruppe wird auf den Wunsch gesetzt („Eigene Werte", die Spanne bleibt), damit Wochenplaner und Balken dazu passen.
-- **Geht ein Wunsch nicht auf,** sagt die Vorschau, wie weit sie kommt und warum (Zeit der Termine, Nebenwirkung auf andere Gruppen).
-- **Grenzen:** Die Regler ändern Sätze und Übungen in den vorhandenen Workouts. Sie legen kein neues Workout an, verschieben keine Übungen zwischen Workouts und ändern keine Termine. Geändert werden die gespeicherten Workouts des Standardplans, auch die mitgelieferten.
+- **Vorschau zuerst:** Sobald ein Regler bewegt ist, zeigt die App je Workout, was sich ändern würde (mit der neuen Dauer), und je Gruppe „vorher → nachher". Gespeichert wird erst mit „Aktualisieren"; danach gibt es „Rückgängig".
+- **Auch im einzelnen Workout (26.12.2026):** Auf der Seite eines Workouts öffnet „Workout mit Reglern anpassen" dieselbe Maske. Dort zählt der Regler die Sätze dieses einen Workouts; die Wochenziele bleiben, wie sie sind. Geht mit jedem Workout, auch außerhalb des Standardplans.
+- **Die Zeit ist keine Grenze mehr (26.12.2026, Wunsch des Nutzers):** Der Regler gilt. Wird ein Workout dadurch länger als sein Termin, steht in der Vorschau „Geht über die Zeit hinaus" mit den Minuten und dem Hinweis, einen anderen Regler herunterzuziehen. „Aktualisieren" geht trotzdem.
+- **Mehr Sätze:** wie die Feinabstimmung der Woche: erst ein Satz mehr bei einer Übung, die schon im Plan steht (höchstens 4 je Übung), sonst eine neue Übung in einem Workout desselben Körperbereichs. Workouts mit Luft im Termin werden zuerst aufgefüllt.
+- **Weniger Sätze:** zuerst dort, wo es andere Gruppen am wenigsten trifft, dann bei Isolationsübungen und Übungen mit vielen Sätzen; hat eine Übung nur noch einen Satz, entfällt sie. Ein Workout behält mindestens zwei Übungen.
+- **Andere Gruppen:** Nicht bewegte Gruppen werden geschont (erster Versuch: höchstens ein Satz mehr, nichts unter ihr Ziel). Geht der Wunsch so nicht auf, dürfen sie sich mitbewegen; die Vorschau zeigt es. Eine Gruppe, die selbst bewegt wurde, wird nie unter ihren Wunsch gedrückt und steigt nebenbei um höchstens einen Satz.
+- **Ziel folgt dem Regler (nur im Plan):** Das Ziel der bewegten Gruppe wird auf den Wunsch gesetzt („Eigene Werte", die Spanne bleibt), damit Wochenplaner und Balken dazu passen.
+- **Geht ein Wunsch nicht auf,** sagt die Vorschau, wie weit sie kommt und warum.
+- **Grenzen:** Die Regler ändern Sätze und Übungen in den vorhandenen Workouts. Sie legen kein neues Workout an, verschieben keine Übungen zwischen Workouts und ändern keine Termine. Geändert werden die gespeicherten Workouts, auch die mitgelieferten.
 
 ## 15. Rückmeldung vom Handy-Test und fachliche Prüfung (26.12.2026, gebaut)
 

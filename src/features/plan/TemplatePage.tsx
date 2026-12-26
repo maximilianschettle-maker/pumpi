@@ -1,7 +1,7 @@
 import { fitTemplates } from '../../engine/fit.ts'
 import AdaptedNote from '../../ui/AdaptedNote.tsx'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowDown, ArrowLeft, ArrowUp, Link2, Pencil, Play, Plus, Star } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Link2, Pencil, Play, Plus, SlidersHorizontal, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useActiveExercises, useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
@@ -33,6 +33,7 @@ import ReplaceSheet from '../session/ReplaceSheet.tsx'
 import Stepper from '../../ui/Stepper.tsx'
 import { LOCATION_LABEL, PREFERENCE_LABEL, slotLabel } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
+import PlanSliders from './PlanSliders.tsx'
 
 function repText(te: TemplateExercise, ex: Exercise): string {
   if (te.amrap) return `${te.sets}×max`
@@ -54,6 +55,8 @@ export default function TemplatePage() {
   const [params] = useSearchParams()
   const [editing, setEditing] = useState(params.get('bearbeiten') === '1')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // Regler je Muskelgruppe für dieses Workout
+  const [sliders, setSliders] = useState(false)
   // Ansicht: ans Equipment zu Hause angepasst. Beim Bearbeiten: das gespeicherte Original.
   const template = useMemo(
     () => (stored && allExercises && !editing ? fitTemplates([stored], allExercises, settings)[0] : stored),
@@ -112,6 +115,9 @@ export default function TemplatePage() {
   const maxMinutes = Math.max(0, ...(slotMinutes ?? []).filter((s) => s.location === template.location).map((s) => s.maxMinutes)) || undefined
   const checks = editing ? checkTemplate(template.exercises, template.location, exercises, { maxMinutes, factor: settings?.durationFactor ?? 1 }) : []
   const setList = (list: TemplateExercise[]) => void setTemplateExercises(db, template.id, list)
+  // Zeit für die Warnung der Regler: der Termin, an dem dieses Workout in der Standardwoche steht, sonst der längste am selben Ort
+  const ownMinutes = Math.max(0, ...(slotMinutes ?? []).filter((s) => s.templateId === template.id).map((s) => s.maxMinutes)) || maxMinutes
+  const sliderSlots = new Map<string, number>(ownMinutes ? [[template.id, ownMinutes]] : [])
 
   return (
     <div className="space-y-6">
@@ -383,6 +389,21 @@ export default function TemplatePage() {
           />
         )}
       </section>
+
+      {settings && !editing && template.exercises.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Sätze je Muskelgruppe</h2>
+          {sliders ? (
+            <div className="karte p-4">
+              <PlanSliders scope="workout" standardIds={[template.id]} slotMinutes={sliderSlots} targets={targets} exercises={exercises} settings={settings} onClose={() => setSliders(false)} />
+            </div>
+          ) : (
+            <button type="button" className="taste w-full" onClick={() => setSliders(true)}>
+              <SlidersHorizontal size={16} aria-hidden /> Workout mit Reglern anpassen
+            </button>
+          )}
+        </section>
+      )}
 
       {mismatches.length > 0 && (
         <p className="karte p-4 text-sm text-gedimmt">
