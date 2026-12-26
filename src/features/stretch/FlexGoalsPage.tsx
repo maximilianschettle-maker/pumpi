@@ -1,0 +1,138 @@
+import { ArrowLeft, Check, ChevronRight, Star } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { useProfile, useSettings } from '../../db/hooks.ts'
+import { setFlexLevel } from '../../db/flexGoals.ts'
+import { db } from '../../db/schema.ts'
+import { CONDITION_LABEL, EXPERIENCE_LABEL, GROUP_LABEL, UNIT_LABEL, goalState, visibleGoals, type FlexGoal, type GoalGroup } from '../../engine/flexGoals.ts'
+import { FLEX_GOALS } from '../../sports/goals.ts'
+import type { FlexCondition, FlexExperience, FlexMeasure } from '../../types.ts'
+import TermInfo from '../../ui/Term.tsx'
+
+/** Kurzer Stand eines Ziels für die Liste. */
+function stateText(goal: FlexGoal, measures: FlexMeasure[]): string {
+  const state = goalState(goal, measures)
+  if (state.current.length === 0) return 'noch nicht gemessen'
+  if (state.missingSide) return `${state.missingSide} fehlt noch`
+  const values = state.current.map((m) => `${m.side ? `${m.side} ` : ''}${m.value} ${UNIT_LABEL[goal.measure.unit]}`).join(' · ')
+  return `${values} · ${state.level === 0 ? 'vor dem ersten Meilenstein' : goal.steps[state.level - 1].label}`
+}
+
+/** Ziele und Skills mit Messwerten: die eigenen oben, darunter die Bibliothek nach Gruppen, dazu die Einstufung. */
+export default function FlexGoalsPage() {
+  const profile = useProfile()
+  const settings = useSettings()
+  if (!profile || !settings) return null
+  const simple = settings.simpleView === true
+  const goals = visibleGoals(FLEX_GOALS, profile)
+  const mine = new Set(settings.flexGoals ?? [])
+  const measures = settings.flexMeasures ?? []
+  const groups = (Object.keys(GROUP_LABEL) as GoalGroup[]).map((id) => ({ id, goals: goals.filter((g) => g.group === id) })).filter((g) => g.goals.length > 0)
+  const level = settings.flexLevel ?? {}
+
+  const row = (g: FlexGoal) => {
+    const state = goalState(g, measures)
+    return (
+      <li key={g.id}>
+        <Link to={`/beweglichkeit/${g.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 font-medium">
+              {g.name}
+              {mine.has(g.id) && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Mein Ziel" />}
+            </div>
+            <div className="mt-0.5 text-xs text-gedimmt">{stateText(g, measures)}</div>
+          </div>
+          <span className="flex shrink-0 gap-1" aria-label={`${state.level} von ${g.steps.length} Meilensteinen`}>
+            {g.steps.map((s, i) => (
+              <span key={s.label} className={`h-2 w-2 rounded-full ${i < state.level ? 'bg-akzent' : 'bg-hoch'}`} />
+            ))}
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+        </Link>
+      </li>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <Link to="/" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
+          <ArrowLeft size={18} aria-hidden /> Start
+        </Link>
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-2xl font-bold">Ziele &amp; Messwerte</h1>
+          {simple && <TermInfo term="flexZiele" className="-mr-2" />}
+        </div>
+        {!simple && (
+          <p className="mt-1 text-sm text-gedimmt">
+            Such dir aus, woran du arbeitest, und miss ab und zu nach. Die Stufe eines Ziels folgt aus deinem letzten Messwert, nicht aus geübten Minuten. Deine Ziele sind zugleich deine
+            Trainingsschwerpunkte: Passende Workouts stehen bei Flexibility &amp; Mobility oben.
+          </p>
+        )}
+      </div>
+
+      {goals.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Keine deiner Sportarten bringt Ziele mit Messwerten mit. Wähle im Profil Flexibility &amp; Mobility, Tanzen oder Calisthenics.</p>}
+
+      {goals.some((g) => mine.has(g.id)) && (
+        <section className="space-y-2">
+          <h2 className="ueberschrift">Meine Ziele</h2>
+          <ul className="space-y-2">{goals.filter((g) => mine.has(g.id)).map(row)}</ul>
+        </section>
+      )}
+
+      {groups.map((group) => {
+        const rest = group.goals.filter((g) => !mine.has(g.id))
+        if (rest.length === 0) return null
+        return (
+          <section key={group.id} className="space-y-2">
+            <h2 className="ueberschrift">{GROUP_LABEL[group.id]}</h2>
+            <ul className="space-y-2">{rest.map(row)}</ul>
+          </section>
+        )
+      })}
+
+      {goals.length > 0 && (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="ueberschrift">Einstufung</h2>
+            {simple && <TermInfo term="flexEinstufung" className="-my-2 -mr-2" />}
+          </div>
+          <div className="karte space-y-3 p-4">
+            {!simple && (
+              <p className="text-xs text-gedimmt">
+                Erfahrung und aktueller Zustand sind zwei verschiedene Dinge: Wer viel Erfahrung hat, kann nach einer Pause trotzdem kürzer einsteigen. Die Intensität der einzelnen Einheit
+                trägst du im Training je Satz ein.
+              </p>
+            )}
+            <label className="flex items-center justify-between gap-3 text-sm">
+              Erfahrung
+              <select className="feld w-44" value={level.experience ?? ''} onChange={(e) => void setFlexLevel(db, { experience: (e.target.value || undefined) as FlexExperience | undefined })}>
+                <option value="">keine Angabe</option>
+                {(Object.keys(EXPERIENCE_LABEL) as FlexExperience[]).map((x) => (
+                  <option key={x} value={x}>
+                    {EXPERIENCE_LABEL[x]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center justify-between gap-3 text-sm">
+              Aktueller Zustand
+              <select className="feld w-44" value={level.condition ?? ''} onChange={(e) => void setFlexLevel(db, { condition: (e.target.value || undefined) as FlexCondition | undefined })}>
+                <option value="">keine Angabe</option>
+                {(Object.keys(CONDITION_LABEL) as FlexCondition[]).map((x) => (
+                  <option key={x} value={x}>
+                    {CONDITION_LABEL[x]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {level.condition === 'pause' && (
+              <p className="flex items-start gap-2 text-xs text-gedimmt">
+                <Check size={14} className="mt-0.5 shrink-0 text-akzent" aria-hidden /> Workouts starten in der Vorschau mit der kurzen Fassung.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}

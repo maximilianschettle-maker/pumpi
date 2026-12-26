@@ -714,8 +714,23 @@ Wunsch (Fazit der Freundin, 19 Punkte): Das Stretching-Modul soll zu einem Syste
   - Compression steht unter Flexibility & Mobility und unter Calisthenics (Skills-Seite), Ballett unter Flexibility & Mobility und unter Tanzen (Karte auf der Startseite, Seite `/workouts/tanzen`).
   - **Ungeprüft:** Übungsauswahl, Sätze, Pausen und Einstufungen stammen nicht von einer Trainerin. Bekannte Näherungen: Fußmuskeln zählen als Waden, Serratus/unterer Trapezius gibt es nicht als Muskel (Scapula-Übungen zählen bei vorderer Schulter bzw. Lat), Good Mornings im Grätschsitz zählen für den unteren Rücken. „Straddle Press Training" und „Advanced Compression & Press" setzen einen sicheren Handstand an der Wand voraus (steht nur im Text).
   - Noch offen aus Phase 2: die übrigen Workouts aus dem ersten Fazit (Middle Split, Pancake, Backbend, …; die vollständige Liste fehlt), ein Editor zum freien Zusammenstellen, Zusammenlegen ähnlicher Übungen (Schmetterling, Schulteröffnung gibt es doppelt).
-- **Phase 3 (Ziele und Fortschritt), offen:** Skills und Ziele aus Papier 2. Calisthenics bekommt, was noch fehlt (Muscle-up, V-Sit als eigener Skill, Press to Handstand; es gibt schon Klimmzug, L-Sit, Handstand, Front Lever, Pistol Squat). Flexibilität, Ballett und Akrobatik als neue Skill-Gruppen; die heutigen Leitern (Aufstieg über Wiederholungen, Übung wird in allen Vorlagen getauscht) passen dafür nicht, es braucht Messwerte und parallele Voraussetzungen. Akrobatik hat noch keine Sportart in der App (offen: eigenes Modul oder unter Flexibility). Dazu eigene Trainingsschwerpunkte, Einstufung.
-- **Phase 4 und 5:** wie oben (Generator, Erholung und Wochenplanung, Optimierung).
+- **Phase 3 (Ziele und Fortschritt), gebaut am 26.12.2026:** siehe 13c.
+- **Phase 4 und 5, offen:** Generator nach Zielen, Zeit, Equipment und Erholung; Wochenplanung zusammen mit Kraft, Pole und Tanzen; Sperren von Übungen und Bewegungsmustern; Optimierung.
+
+### 13c. Ziele mit Messwerten (Phase 3, 26.12.2026, gebaut)
+
+Seite „Ziele & Messwerte" (`/beweglichkeit`, Detail `/beweglichkeit/:id`), erreichbar von Flexibility & Mobility, von der Tanzen-Workout-Seite und von der Skills-Seite. Inhalte in `src/sports/goals.ts`, Logik in `src/engine/flexGoals.ts`, Speicherung in den Einstellungen (`flexGoals`, `flexMeasures`, `flexChecks`, `flexLevel`; kein neues Datenbank-Schema, im Backup enthalten).
+
+- **23 Ziele** aus Papier 2: Flexibilität 8 (Längsspagat links und rechts, Seitspagat, Pancake, Pike, aktive Beinbeweglichkeit, Schulterbeweglichkeit, Brücke), Ballett 7 (Turnout, Point, Relevé Balance, Arabesque, Penché, Développé, Y-Scale), Akrobatik 6 (Radschlag, Needle Scale, Scorpion, Bridge Kickover, Bogengang vorwärts und rückwärts), Calisthenics 2 (V-Sit, Press to Handstand). Die übrigen Calisthenics-Skills aus dem Papier (Pull-up, Muscle-up, L-Sit, Front Lever, Handstand, Pistol Squat) gibt es schon als Stufen-Leitern; die bleiben unverändert.
+- **Sichtbar nach Sportart:** Flexibilität und Akrobatik mit Flexibility & Mobility, Ballett mit Tanzen oder Flexibility & Mobility, die zwei Calisthenics-Ziele mit Calisthenics. Akrobatik hat noch keine eigene Sportart (offen).
+- **Aufstieg über Messwerte, nicht über Minuten:** Jedes Ziel hat eine Messgröße (Abstand in cm, Winkel in Grad, Haltezeit, saubere Wiederholungen) mit Messanleitung und vier Meilensteinen. Die Stufe folgt aus dem letzten Messwert.
+- **Links und rechts getrennt:** Bei beidseitigen Zielen bestimmt die schwächere Seite die Stufe; ohne die zweite Seite gibt es noch keine. **Aktiv und passiv getrennt** bei Pancake und Pike: Die Stufe folgt dem passiven Wert, der aktive steht daneben.
+- **Beschwerden:** freies Bemerkungsfeld je Messwert; Verlauf mit Löschen. Fotos gibt es nicht.
+- **Parallele Voraussetzungen:** je Ziel zwei bis fünf Voraussetzungen ohne feste Reihenfolge, einzeln abzuhaken. Sie sperren nichts, sie sind eine Orientierung.
+- **Trainingsschwerpunkte:** „Meine Ziele" sind die Schwerpunkte. Auf der Flexibility-Seite stehen die Workouts, die darauf hinarbeiten, oben unter „Für deine Ziele".
+- **Einstufung getrennt:** Erfahrung (Anfänger, Mittel, Fortgeschritten) und aktueller Zustand (nach einer Pause, normal, gut in Form). „Nach einer Pause" startet die Workout-Vorschau in der kurzen Fassung; liegt die Technik eines Workouts über der Erfahrung, steht ein Hinweis in der Vorschau. Die Intensität der Einheit wird je Satz eingetragen (13b).
+- **Ungeprüft:** Meilensteine, Messweisen und Voraussetzungen sind selbst gewählt. Für Brücke und die Akrobatik-Elemente gibt es noch kein eigenes Workout; verlinkt ist „Handstand Strength & Mobility" als Nächstliegendes.
+- **Offen:** Fotos, Diagramm des Verlaufs, Ziel im Wochenplan berücksichtigen (Phase 4), Akrobatik als eigene Sportart, eigene Workouts für Rückbeuge und Akrobatik.
 
 ## 14. Einfache Ansicht ohne Verlust und Regler im Volumenplan (26.12.2026, gebaut)
 

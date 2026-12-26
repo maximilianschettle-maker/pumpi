@@ -78,6 +78,20 @@ const TERMS = {
       'Die Ziele (Minuten und, wenn du willst, Einheiten pro Woche) änderst du im Profil unter deinen Sportarten.',
     ],
   },
+  flexZiele: {
+    title: 'Ziele und Messwerte',
+    text: [
+      'Such dir aus, woran du arbeitest, und miss ab und zu nach. Die Stufe eines Ziels folgt aus deinem letzten Messwert, nicht aus geübten Minuten.',
+      'Deine Ziele sind zugleich deine Trainingsschwerpunkte: Passende Workouts stehen bei Flexibility & Mobility oben. Bei beidseitigen Zielen zählt die schwächere Seite.',
+    ],
+  },
+  flexEinstufung: {
+    title: 'Einstufung',
+    text: [
+      'Erfahrung und aktueller Zustand sind zwei verschiedene Dinge: Wer viel Erfahrung hat, kann nach einer Pause trotzdem kürzer einsteigen.',
+      'Mit „Nach einer Pause" starten Workouts in der kurzen Fassung. Die Erfahrung markiert Workouts, deren Technik darüber hinausgeht. Die Intensität der einzelnen Einheit trägst du im Training je Satz ein.',
+    ],
+  },
 } as const
 
 export type TermId = keyof typeof TERMS

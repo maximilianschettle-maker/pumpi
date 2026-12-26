@@ -7,6 +7,7 @@ import { db } from '../../db/schema.ts'
 import { runningSession, startSession } from '../../db/sessions.ts'
 import { deleteTemplate, saveFlexCopy } from '../../db/templates.ts'
 import { PHASE_LABEL, adjustFlex, flexDose, flexMinutes, flexSeconds, groupByPhase, type FlexLength } from '../../engine/flex.ts'
+import { EXPERIENCE_LABEL, EXPERIENCE_MAX_LEVEL, startLength } from '../../engine/flexGoals.ts'
 import TermInfo from '../../ui/Term.tsx'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { MuscleId } from '../../types.ts'
@@ -23,12 +24,15 @@ export default function FlexWorkoutPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const exercises = useExerciseMap()
-  const simple = useSettings()?.simpleView === true
+  const settings = useSettings()
+  const simple = settings?.simpleView === true
   const template = useLiveQuery(() => (id ? db.templates.get(id).then((t) => t ?? null) : null), [id])
   const running = useLiveQuery(() => runningSession(db).then((s) => s ?? null), [])
 
   // Anpassung nur für diese Einheit: Länge und weggelassene Übungen; die Vorlage bleibt, wie sie ist
-  const [length, setLength] = useState<FlexLength>('normal')
+  // ohne eigene Wahl richtet sich die Länge nach der Einstufung: nach einer Pause kurz
+  const [chosen, setLength] = useState<FlexLength | null>(null)
+  const length: FlexLength = chosen ?? startLength(settings?.flexLevel?.condition)
   const [omitted, setOmitted] = useState<ReadonlySet<string>>(new Set())
   // Name für „als eigenes Workout speichern"; null = Eingabe zu
   const [saveName, setSaveName] = useState<string | null>(null)
@@ -56,6 +60,7 @@ export default function FlexWorkoutPage() {
   const active = names(known.flatMap((e) => e.primaryMuscles))
   const hardest = Math.max(0, ...known.map((e) => e.flex?.level ?? 0))
   const load = Math.max(0, ...known.map((e) => e.flex?.load ?? 0))
+  const experience = settings?.flexLevel?.experience
 
   async function start() {
     const session = await startSession(db, { ...template!, exercises: planned }, exercises!)
@@ -116,6 +121,12 @@ export default function FlexWorkoutPage() {
           </p>
         )}
       </div>
+
+      {experience && hardest > EXPERIENCE_MAX_LEVEL[experience] && (
+        <p className="karte border-gelb/40 bg-gelb/10 p-4 text-sm">
+          Anspruchsvoll für deine Einstufung ({EXPERIENCE_LABEL[experience]}): Die Technik geht bis {hardest} von 5. Nimm im Training die leichteren Varianten oder lass die schwersten Übungen weg.
+        </p>
+      )}
 
       <section className="space-y-2">
         <h2 className="ueberschrift">Heute anpassen</h2>

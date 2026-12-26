@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChevronRight, Dumbbell, Pencil, Plus, Timer } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Dumbbell, Pencil, Plus, Target, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useExerciseMap, useNow, useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
@@ -7,6 +7,7 @@ import { REGION_LABEL, STRETCH_REGIONS, expandRoutine, minutesText, routineSecon
 import { addDays } from '../../engine/time.ts'
 import { flexMinutes } from '../../engine/flex.ts'
 import { flexKindOf, inSeedOrder } from '../../sports/flex.ts'
+import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
 import type { TermId } from '../../ui/Term.tsx'
 import TermInfo from '../../ui/Term.tsx'
 import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID, STRETCH_REGION_BY_ID, STRETCH_ROUTINES } from '../../sports/stretching.ts'
@@ -31,6 +32,10 @@ export default function StretchPage() {
   if (!profile || !sessions) return null
   const custom = settings?.stretchRoutines ?? []
   const simple = settings?.simpleView === true
+  // Trainingsschwerpunkte: Workouts, die auf die gewählten Ziele hinarbeiten
+  const myGoals = (settings?.flexGoals ?? []).flatMap((g) => FLEX_GOAL_BY_ID.get(g) ?? [])
+  const focusIds = new Set(myGoals.flatMap((g) => g.workouts))
+  const focus = inSeedOrder((workouts ?? []).filter((t) => focusIds.has(t.id)))
   const sessionGoal = profile.find((p) => p.sport === 'stretching')?.sessionsPerWeek ?? 0
 
   const goal = profile.find((p) => p.sport === 'stretching')?.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES
@@ -86,6 +91,37 @@ export default function StretchPage() {
           </p>
         </div>
       </section>
+
+      <Link to="/beweglichkeit" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+        <Target size={20} className="shrink-0 text-akzent" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <div className="font-medium">Ziele &amp; Messwerte</div>
+          <div className="mt-0.5 text-xs text-gedimmt">{myGoals.length > 0 ? myGoals.map((g) => g.name).join(', ') : 'Spagat, Pancake, Brücke und mehr: Ziel wählen, messen, Fortschritt sehen.'}</div>
+        </div>
+        <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+      </Link>
+
+      {exercises && focus.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="ueberschrift">Für deine Ziele</h2>
+          <ul className="space-y-2">
+            {focus.map((t) => (
+              <li key={t.id}>
+                <Link to={`/dehnen/workout/${t.id}`} className="karte flex min-h-14 items-center gap-3 border-akzent/40 px-4 py-3 active:opacity-70">
+                  <Dumbbell size={20} className="shrink-0 text-akzent" aria-hidden />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium">{t.name}</div>
+                    <div className="mt-0.5 text-xs text-gedimmt">
+                      ca. {flexMinutes(t, exercises)} Min. · für {myGoals.filter((g) => g.workouts.includes(t.id)).map((g) => g.name).join(', ')}
+                    </div>
+                  </div>
+                  <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {exercises &&
         workouts &&

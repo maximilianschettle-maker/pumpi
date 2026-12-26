@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Target } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { useExerciseMap } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
@@ -29,6 +29,14 @@ export default function SportWorkoutsPage() {
           dein Wochenvolumen.
         </p>
       </div>
+      <Link to="/beweglichkeit" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+        <Target size={20} className="shrink-0 text-akzent" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <div className="font-medium">Ziele &amp; Messwerte</div>
+          <div className="mt-0.5 text-xs text-gedimmt">Ziel wählen, messen, Fortschritt sehen.</div>
+        </div>
+        <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+      </Link>
       {workouts.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Für diese Sportart gibt es noch keine Workouts.</p>}
       {categories.map((category) => (
         <section key={category} className="space-y-2">

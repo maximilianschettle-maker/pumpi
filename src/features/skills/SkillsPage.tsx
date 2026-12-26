@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Check, ChevronRight, Plus, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Plus, Target, X } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -7,7 +7,9 @@ import { useExerciseMap, useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { addSkill, removeSkill, setSkillStage } from '../../db/skills.ts'
 import { flexMinutes } from '../../engine/flex.ts'
+import { visibleGoals } from '../../engine/flexGoals.ts'
 import { inSeedOrder } from '../../sports/flex.ts'
+import { FLEX_GOALS } from '../../sports/goals.ts'
 import { lastPerformance } from '../../engine/progression.ts'
 import { SETS_FOR_NEXT_STAGE, type Skill, activeSkills, currentStage, mySkills, skillLibrary, stageReady } from '../../sports/skills.ts'
 import type { Exercise, WorkoutTemplate } from '../../types.ts'
@@ -135,6 +137,20 @@ export default function SkillsPage() {
           </ul>
         </section>
       ))}
+
+      {visibleGoals(FLEX_GOALS, profile).length > 0 && (
+        <section className="space-y-2">
+          <h2 className="ueberschrift">Skills mit Messwerten</h2>
+          <Link to="/beweglichkeit" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+        <Target size={20} className="shrink-0 text-akzent" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <div className="font-medium">Ziele &amp; Messwerte</div>
+          <div className="mt-0.5 text-xs text-gedimmt">{visibleGoals(FLEX_GOALS, profile).filter((g) => g.group === 'calisthenics').map((g) => g.name).join(', ') || 'Ziel wählen, messen, Fortschritt sehen.'}</div>
+        </div>
+        <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+          </Link>
+        </section>
+      )}
 
       {library && <SkillLibrary groups={groups} exercises={exercises} stored={settings.skillStages} templates={data.templates} onClose={() => setLibrary(false)} />}
     </div>
