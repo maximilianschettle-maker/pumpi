@@ -1,3 +1,4 @@
+import { FLEX_FIGURES, FLEX_FIGURE_OF } from './flexFigures.ts'
 import { describe, expect, it } from 'vitest'
 import { SEED_EXERCISES, SEED_EXERCISE_BY_ID } from '../seed/exercises.ts'
 import { MODULES } from '../sports/index.ts'
@@ -80,5 +81,15 @@ describe('Alternativen finden', () => {
     const firstMinor = list.findIndex((r) => !r.primary)
     if (firstMinor >= 0) expect(list.slice(firstMinor).every((r) => !r.primary)).toBe(true)
     expect(exercisesForMuscle('bizeps', all, 'home').filter((r) => r.primary).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('jede Flexibility-Übung hat eine Skizze, und jede Skizze wird gebraucht', () => {
+    const flex = all.filter((e) => e.flex)
+    expect(flex.filter((e) => !FLEX_FIGURES[FLEX_FIGURE_OF[e.id] ?? '']).map((e) => e.id)).toEqual([])
+    const ids = new Set(flex.map((e) => e.id))
+    expect(Object.keys(FLEX_FIGURE_OF).filter((id) => !ids.has(id))).toEqual([])
+    const used = new Set(Object.values(FLEX_FIGURE_OF))
+    expect(Object.keys(FLEX_FIGURES).filter((k) => !used.has(k))).toEqual([])
+    for (const frames of Object.values(FLEX_FIGURES)) expect(frames.length >= 1 && frames.length <= 3).toBe(true)
   })
 })

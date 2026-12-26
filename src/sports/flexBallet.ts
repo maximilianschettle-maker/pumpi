@@ -390,13 +390,6 @@ export const BALLET_SEEDS: FlexSeed[] = [
     flex: { nameEn: 'Frog Stretch', methods: ['passiv', 'statisch'], stretched: ['adduktoren'], region: 'huefte', level: 2, load: 2, rest: 0, how: ['Im Vierfüßlerstand die Knie weit auseinanderschieben, die Unterschenkel zeigen gerade nach hinten. Eine weiche Unterlage unter die Knie.', 'Auf die Unterarme gehen und die Hüfte langsam nach hinten und unten sinken lassen.'], cue: 'Ruhig atmen und mit jedem Ausatmen etwas nachgeben. Leichter bis mittlerer Zug in den Innenseiten reicht.', caution: 'Nicht mit Gewicht oder von einer zweiten Person in die Position drücken lassen. Bei Klemmen oder Stechen vorn in der Hüfte die Knie enger stellen.', easier: 'Liegender Schmetterling: in Rückenlage die Fußsohlen aneinanderlegen und die Knie nach außen sinken lassen.' },
   },
   {
-    id: 'flex-ballet-schmetterling',
-    name: 'Schmetterling im Sitzen',
-    unit: 'seconds',
-    range: [45, 60],
-    flex: { nameEn: 'Butterfly Stretch', methods: ['passiv', 'statisch'], stretched: ['adduktoren'], region: 'huefte', level: 1, load: 1, rest: 0, how: ['Aufrecht sitzen, die Fußsohlen aneinanderlegen und die Knie nach außen sinken lassen.', 'Mit langem Rücken aus der Hüfte leicht nach vorn neigen.'], cue: 'Die Knie sinken von selbst, nicht mit den Händen oder Ellbogen nach unten drücken.' },
-  },
-  {
     id: 'flex-ballet-graetsche-vorbeuge',
     name: 'Grätschsitz mit Vorbeuge',
     unit: 'seconds',
@@ -427,7 +420,7 @@ export const BALLET_TEMPLATES: FlexTemplateSeed[] = [
       ['kraft', 'flex-ballet-plie-erste', 2],
       ['kraft', 'flex-ballet-grand-plie-zweite', 3],
       ['passiv', 'flex-ballet-frosch-passiv', 2],
-      ['passiv', 'flex-ballet-schmetterling', 1],
+      ['passiv', 'flex-schmetterling', 1],
       ['passiv', 'flex-liegende-vier', 1],
       ['cooldown', 'flex-kindhaltung', 1],
     ],
@@ -545,7 +538,7 @@ export const BALLET_TEMPLATES: FlexTemplateSeed[] = [
       ['kraft', 'flex-beinheben-stand-halten', 2],
       ['passiv', 'flex-halber-spagat', 1],
       ['passiv', 'flex-tiefer-ausfallschritt', 1],
-      ['passiv', 'flex-ballet-schmetterling', 1],
+      ['passiv', 'flex-schmetterling', 1],
     ],
   },
   {
