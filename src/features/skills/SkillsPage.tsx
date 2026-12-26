@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { useExerciseMap, useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { addSkill, removeSkill, setSkillStage } from '../../db/skills.ts'
+import { flexMinutes } from '../../engine/flex.ts'
 import { lastPerformance } from '../../engine/progression.ts'
 import { SETS_FOR_NEXT_STAGE, type Skill, activeSkills, currentStage, mySkills, skillLibrary, stageReady } from '../../sports/skills.ts'
 import type { Exercise, WorkoutTemplate } from '../../types.ts'
@@ -25,6 +26,10 @@ export default function SkillsPage() {
   const skills = mySkills(profile, settings.mySkills)
   const groups = skillLibrary(profile, settings.mySkills)
   const hasLibrary = activeSkills(profile).length > 0
+  // Workouts aus Flexibility & Mobility, die auch unter einer gewählten Sportart stehen (z. B. Compression & Press)
+  const sports = new Set(profile.map((p) => p.sport))
+  const shared = data.templates.filter((t) => t.sport === 'stretching' && t.sports?.some((s) => sports.has(s)))
+  const categories = [...new Set(shared.map((t) => t.category ?? 'Workouts'))]
   return (
     <div className="space-y-6">
       <div>
@@ -106,6 +111,29 @@ export default function SkillsPage() {
           </p>
         </div>
       )}
+
+      {categories.map((category) => (
+        <section key={category} className="space-y-2">
+          <h2 className="ueberschrift">{category}</h2>
+          <ul className="space-y-2">
+            {shared
+              .filter((t) => (t.category ?? 'Workouts') === category)
+              .map((t) => (
+                <li key={t.id}>
+                  <Link to={`/dehnen/workout/${t.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-medium">{t.name}</div>
+                      <div className="mt-0.5 text-xs text-gedimmt">
+                        ca. {flexMinutes(t, exercises)} Min. · {t.exercises.length} Übungen · Kraft für L-Sit, V-Sit und Press
+                      </div>
+                    </div>
+                    <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
 
       {library && <SkillLibrary groups={groups} exercises={exercises} stored={settings.skillStages} templates={data.templates} onClose={() => setLibrary(false)} />}
     </div>

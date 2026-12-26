@@ -664,6 +664,48 @@ Wunsch (Fazit der Freundin, 19 Punkte): Das Stretching-Modul soll zu einem Syste
 - Phase 2: die übrigen Übungen und Workouts (Inhalte kommen von der Freundin oder werden von ihr geprüft), Editor für eigene Flexibility-Workouts.
 - Phase 3 bis 5: Beweglichkeitsziele, Skills mit parallelen Voraussetzungen, Messwerte, Einstufung in drei Stufen, Sperren, Generator, Erholung und Wochenplanung.
 
+### 13b. Ergänzungen der Freundin vom 26.12.2026 (drei Papiere), in den Plan eingeordnet
+
+**Papier 1, Workouts und Zuordnung:**
+
+- Calisthenics, „Compression & Press" (9): Compression Strength Basics (20 Min.), Pike Compression Intensive (30), Straddle Compression Intensive (30), L-Sit & V-Sit Training (30), Press to Handstand Preparation (35), Straddle Press Training (40), Pancake & Active Compression (35), Handstand Strength & Mobility (40), Advanced Compression & Press (45).
+- Flexibility, „Active Flexibility & Compression" (6 davon): Compression Strength Basics, Pike Compression Intensive, Straddle Compression Intensive, Pancake & Active Compression, Press to Handstand Preparation, Handstand Strength & Mobility.
+- Tanzen, „Ballet Conditioning" (8): Ballet Turnout – Kraft & Beweglichkeit, Ballet Point & Foot Strength, Relevé & Balance, Arabesque & Penché Training, Développé & Active Leg Flexibility, Grand Battement & Kick Training, Ballet Posture & Core Stability, Ballet Full Body Conditioning.
+- Ein Workout kann mehreren Sportarten und Kategorien zugeordnet sein (Compression unter Calisthenics und Flexibility, Ballett unter Tanzen und ggf. Flexibility).
+
+**Papier 2, Skills und Ziele:**
+
+- Calisthenics: Pull-up, Muscle-up, L-Sit, V-Sit, Front Lever, Handstand, Press to Handstand, Pistol Squat.
+- Flexibilität: Längsspagat links, Längsspagat rechts, Seitspagat, Pancake, Pike, aktive Beinbeweglichkeit, Schulterbeweglichkeit, Brücke.
+- Ballett: Ballet Turnout, Ballet Point, Relevé Balance, Arabesque, Penché, Développé, Y-Scale.
+- Akrobatik: Radschlag, Needle Scale, Scorpion, Bridge Kickover, Bogengang vorwärts, Bogengang rückwärts.
+
+**Papier 3, Anpassung des Stretching-Moduls:**
+
+- Umbenennung in „Flexibility & Mobility".
+- Drei Arten: leichtes Stretching, intensives Flexibilitätstraining, aktives Flexibilitäts- bzw. Compression-Training.
+- Muskelbelastung und Erholungsbedarf nach Methode und Intensität.
+- Kraftwirksame Übungen zählen weiter ins Krafttrainingsvolumen.
+- Workouts, die zu mehreren Sportarten gehören, zählen in der Statistik nur einmal.
+- Kurze Dehn-Routinen nach dem Krafttraining bleiben.
+- Wochenziel in Minuten bleibt, optional dazu ein Einheitenziel.
+- Optional eigene Trainingsschwerpunkte wählen.
+- Einfache Ansicht: ausführliche Erklärungen hinter ⓘ statt dauerhaft sichtbar.
+
+**Einordnung in die Phasen:**
+
+- **Phase 1 (Grundlagen), Schritt A, gebaut am 26.12.2026:**
+  - Modul heißt „Flexibility & Mobility" (Profil, Startseite, Seite). Die Kennung im Code bleibt `stretching`, gespeicherte Daten bleiben gültig.
+  - Drei Arten als `WorkoutTemplate.flexKind` (`intensiv`, `aktiv`); die Dehn-Routinen mit Timer sind das leichte Stretching. Die Seite ist danach gegliedert; die Erklärung je Art steht in der einfachen Ansicht hinter ⓘ, in der ausführlichen als Zeile darunter.
+  - Mehrere Sportarten je Workout: `WorkoutTemplate.sports` (weitere Sportarten) und `category`. Das Workout gibt es nur einmal in der Datenbank und es wird als eine Einheit gespeichert, zählt also in jeder Statistik einmal (Minuten bei Flexibility & Mobility, Sätze der aktiv arbeitenden Muskeln im Wochenvolumen). Es kommt in die App, sobald eine seiner Sportarten im Profil steht. Unter Calisthenics steht es auf der Skills-Seite im Abschnitt „Compression & Press"; die Startseite, der Plan, die Empfehlung und der Wochenplaner ändern sich dadurch nicht.
+  - Optionales Einheitenziel pro Woche neben dem Minuten-Ziel (`ProfileEntry.sessionsPerWeek`, 0 = aus).
+  - Erster Inhalt: „Compression Strength Basics" (ca. 20 Min., 6 neue Übungen). Auswahl, Sätze und Einstufungen sind selbst gewählt und ungeprüft.
+  - Schon erfüllt: kraftwirksame Übungen zählen ins Volumen (nur aktiv arbeitende Muskeln); die kurze Dehn-Runde nach dem Krafttraining bleibt.
+- **Phase 1, Schritt B, offen:** Dehnintensität statt RIR, leichtere Variante im Player, Workout vor dem Start anpassen, Skizzen, alte Dehn-Positionen in die Übungsdatenbank, Erholungsbedarf nach Methode und Intensität (passiv leicht: keiner; aktiv, exzentrisch, unter Last: wie Kraftsätze, abgestuft nach Belastung 1–5), übrige lange Erklärtexte der einfachen Ansicht hinter ⓘ.
+- **Phase 2 (Inhalte), offen:** die übrigen 8 Compression-&-Press-Workouts, die 8 Ballet-Conditioning-Workouts (unter Tanzen, ggf. auch Flexibility), die 16 Workouts aus dem ersten Fazit, Editor für eigene Flexibility-Workouts. Inhalte kommen von der Freundin oder werden von ihr geprüft.
+- **Phase 3 (Ziele und Fortschritt), offen:** Skills und Ziele aus Papier 2. Calisthenics bekommt, was noch fehlt (Pull-up, Muscle-up, V-Sit, Press to Handstand; es gibt schon Front Lever, Handstand, L-Sit, Pistol Squat). Flexibilität, Ballett und Akrobatik als neue Skill-Gruppen; Akrobatik hat noch keine Sportart in der App (offen: eigenes Modul oder unter Flexibility). Dazu eigene Trainingsschwerpunkte, Messwerte, Einstufung.
+- **Phase 4 und 5:** wie oben (Generator, Erholung und Wochenplanung, Optimierung).
+
 ## 14. Einfache Ansicht ohne Verlust und Regler im Volumenplan (26.12.2026, gebaut)
 
 **Einfache Ansicht (Fazit der Freundin):** Sie darf weder Funktionen noch Informationen wegnehmen; der Unterschied liegt nur in der Aufbereitung. Die ausführliche Ansicht bleibt, wie sie war. In der einfachen Ansicht ist jetzt alles erreichbar, was vorher fehlte:

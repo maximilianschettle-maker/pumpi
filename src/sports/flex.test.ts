@@ -10,7 +10,7 @@ import { stretchSummary } from '../engine/stretch.ts'
 import { loggedVolume } from '../engine/volume.ts'
 import { SEED_TARGETS } from '../seed/defaults.ts'
 import { FLEX_METHODS, FLEX_PHASES, MUSCLE_IDS, type Exercise } from '../types.ts'
-import { FLEX_EXERCISES, FLEX_EXERCISE_BY_ID, FLEX_TEMPLATES } from './flex.ts'
+import { FLEX_EXERCISES, FLEX_EXERCISE_BY_ID, FLEX_TEMPLATES, flexKindOf, sharedFlexContent } from './flex.ts'
 import { activeTemplates, exerciseActive } from './profile.ts'
 import { STRETCH_REGION_BY_ID } from './stretching.ts'
 
@@ -178,4 +178,37 @@ describe('Flexibility-Workout als Einheit', () => {
     expect(done.stretch).toBeUndefined()
     expect(countsForBlock(done)).toBe(true)
   })
+
+describe('Workouts für mehrere Sportarten', () => {
+  const basics = FLEX_TEMPLATES.find((t) => t.id === 'flex-compression-basics')!
+
+  it('Compression Strength Basics dauert etwa 20 Minuten und ist aktives Flexibilitätstraining', () => {
+    const minutes = flexMinutes(basics, FLEX_EXERCISE_BY_ID)
+    expect(minutes).toBeGreaterThanOrEqual(18)
+    expect(minutes).toBeLessThanOrEqual(23)
+    expect(flexKindOf(basics)).toBe('aktiv')
+    expect(flexKindOf(FLEX_TEMPLATES.find((t) => t.id === 'flex-laengsspagat-intensiv')!)).toBe('intensiv')
+  })
+
+  it('steht auch unter Calisthenics, bleibt aber ein Workout von Flexibility & Mobility', () => {
+    expect(basics.sport).toBe('stretching')
+    const shared = sharedFlexContent('calisthenics')
+    expect(shared.templates.map((t) => t.id)).toContain(basics.id)
+    expect(new Set(shared.exercises.map((e) => e.id))).toEqual(new Set(basics.exercises.map((te) => te.exerciseId)))
+    expect(sharedFlexContent('kraft').templates).toEqual([])
+    // nie in Empfehlung oder Wochenplaner, auch nicht mit Calisthenics im Profil
+    expect(activeTemplates(FLEX_TEMPLATES, [{ sport: 'kraft' }, { sport: 'calisthenics' }])).toEqual([])
+  })
+
+  it('kommt mit Calisthenics allein in die Datenbank, genau einmal, auch wenn Flexibility dazukommt', async () => {
+    const db = await freshDb()
+    await setProfile(db, [{ sport: 'kraft' }, { sport: 'calisthenics' }])
+    expect(await db.templates.get(basics.id)).toBeDefined()
+    expect(await db.templates.get('flex-laengsspagat-intensiv')).toBeUndefined()
+    for (const te of basics.exercises) expect(await db.exercises.get(te.exerciseId), te.exerciseId).toBeDefined()
+    await setProfile(db, [{ sport: 'kraft' }, { sport: 'calisthenics' }, { sport: 'stretching' }])
+    expect(await db.templates.where('id').equals(basics.id).count()).toBe(1)
+    expect(await db.templates.get('flex-laengsspagat-intensiv')).toBeDefined()
+  })
+})
 })

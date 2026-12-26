@@ -1,3 +1,4 @@
+import { sharedFlexContent } from '../sports/flex.ts'
 import { MODULE_BY_ID } from '../sports/index.ts'
 import type { ProfileEntry } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
@@ -18,13 +19,15 @@ async function install(db: PumpiDB, profile: ProfileEntry[]): Promise<void> {
   for (const entry of profile) {
     const module = MODULE_BY_ID.get(entry.sport)
     if (!module) continue
-    for (const ex of module.exercises) {
+    // dazu Workouts anderer Module, die auch unter dieser Sportart stehen (z. B. Compression unter Calisthenics)
+    const shared = sharedFlexContent(entry.sport)
+    for (const ex of [...module.exercises, ...shared.exercises]) {
       const have = await db.exercises.get(ex.id)
       // Flexibility-Übungen lassen sich in der App nicht bearbeiten: sie folgen dem mitgelieferten Stand (Zeiten, Hinweise)
       if (!have) await db.exercises.add(ex)
       else if (ex.flex && have.source === 'seed') await db.exercises.put(ex)
     }
-    for (const t of module.templates) {
+    for (const t of [...module.templates, ...shared.templates]) {
       const have = await db.templates.get(t.id)
       if (!have) await db.templates.add(t)
       else if (t.sport === 'stretching' && have.source === 'seed') await db.templates.put(t)

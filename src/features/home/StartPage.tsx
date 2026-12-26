@@ -653,9 +653,9 @@ export default function StartPage() {
         <section className="space-y-3">
           <Link to="/dehnen" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">Strength &amp; Flexibility</div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">Flexibility &amp; Mobility</div>
               <div className="mt-0.5 flex items-baseline justify-between gap-3">
-                <span className="font-medium">Stretching</span>
+                <span className="font-medium">Minuten</span>
                 <span className="text-xs tabular-nums text-gedimmt">
                   {stretchMinutes} / {stretchGoal} Min. in 7 Tagen
                 </span>

@@ -36,6 +36,27 @@ const TERMS = {
       'Der dicke Strich im Balken ist dein Ziel, der dünne das Minimum. Grün: Ziel erreicht, gelb: über dem Minimum, rot: darunter.',
     ],
   },
+  flexLeicht: {
+    title: 'Leichtes Stretching',
+    text: [
+      'Kurze Dehn-Routinen mit Timer, zum Beispiel nach dem Krafttraining oder zwischendurch. Sanft und entspannt, ohne Kraftanteil.',
+      'Zählt in dein Minuten-Ziel. Es zählt weder als Trainingsvolumen noch für die Erholung und blockiert kein Workout.',
+    ],
+  },
+  flexIntensiv: {
+    title: 'Intensives Flexibilitätstraining',
+    text: [
+      'Längere Workouts mit Aufwärmen, aktiver Beweglichkeit, Kraft am Bewegungsende und langen Dehnungen, zum Beispiel für den Spagat.',
+      'Nur aufgewärmt und nicht jeden Tag: zwei bis drei Einheiten pro Woche reichen. Übungen, bei denen Muskeln aktiv arbeiten, zählen als Sätze in dein Wochenvolumen; passiv gedehnte Muskeln nicht.',
+    ],
+  },
+  flexAktiv: {
+    title: 'Aktive Flexibilität & Compression',
+    text: [
+      'Hier arbeitest du mit Kraft in die Beweglichkeit hinein, statt dich nur hineinziehen zu lassen. Compression heißt: die Beine aktiv an den Oberkörper ziehen, die Grundlage für L-Sit, V-Sit und Press to Handstand.',
+      'Das ist Krafttraining für Hüftbeuger und Rumpf: Die Sätze zählen in dein Wochenvolumen, und die Muskeln brauchen danach Erholung wie nach anderem Krafttraining.',
+    ],
+  },
 } as const
 
 export type TermId = keyof typeof TERMS

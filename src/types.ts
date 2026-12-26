@@ -63,7 +63,7 @@ export interface ProfileEntry {
   mode?: string
   /** Stretching: Ziel in Minuten pro Woche */
   minutesPerWeek?: number
-  /** Einheiten (Pole Dance, Tanzen): Ziel in Einheiten pro Woche */
+  /** Einheiten (Pole Dance, Tanzen): Ziel in Einheiten pro Woche. Flexibility & Mobility: optional neben den Minuten, 0 oder fehlt = kein Ziel */
   sessionsPerWeek?: number
 }
 
@@ -80,6 +80,9 @@ export type FlexPhase = (typeof FLEX_PHASES)[number]
  * sie tauchen in Kraft-Workouts, Empfehlung und Wochenplaner nie auf. Aktiv arbeitende Muskeln stehen wie
  * gewohnt in `primaryMuscles`/`secondaryMuscles` (und zählen als Sätze), nur gedehnte in `stretched` (zählen nicht).
  */
+/** Arten von Flexibility-Workouts; das leichte Stretching sind die Dehn-Routinen mit Timer. */
+export type FlexKind = 'intensiv' | 'aktiv'
+
 export interface FlexMeta {
   nameEn?: string
   methods: FlexMethod[]
@@ -157,6 +160,15 @@ export interface WorkoutTemplate {
   source: 'seed' | 'user' | 'generated'
   /** fehlt: Kraftsport (Startbestand) bzw. eigene Vorlage */
   sport?: SportId
+  /**
+   * Weitere Sportarten, unter denen das Workout auch steht (z. B. Compression unter Calisthenics). Es bleibt ein Workout
+   * und eine Einheit: gezählt wird es nur einmal, über `sport`.
+   */
+  sports?: SportId[]
+  /** Flexibility & Mobility: Art des Workouts. Fehlt bei einem Workout mit `sport: 'stretching'`: intensiv. */
+  flexKind?: FlexKind
+  /** Überschrift, unter der das Workout bei seinen Sportarten steht, z. B. „Compression & Press" */
+  category?: string
   preferredSlot?: PreferredSlot
   note?: string
   /** Reihenfolge = Reihenfolge im Workout */

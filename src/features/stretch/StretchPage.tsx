@@ -6,9 +6,18 @@ import { db } from '../../db/schema.ts'
 import { REGION_LABEL, STRETCH_REGIONS, expandRoutine, minutesText, routineSeconds, stretchSummary } from '../../engine/stretch.ts'
 import { addDays } from '../../engine/time.ts'
 import { flexMinutes } from '../../engine/flex.ts'
+import { flexKindOf } from '../../sports/flex.ts'
+import type { TermId } from '../../ui/Term.tsx'
+import TermInfo from '../../ui/Term.tsx'
 import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID, STRETCH_REGION_BY_ID, STRETCH_ROUTINES } from '../../sports/stretching.ts'
 
-/** Übersicht fürs Dehnen: Stand zum Wochenziel, Regionen, Routinen. */
+/** Die Arten von Workouts mit Sätzen; das leichte Stretching (Routinen mit Timer) steht darunter. */
+const KINDS: { id: 'aktiv' | 'intensiv'; title: string; term: TermId; line: string }[] = [
+  { id: 'aktiv', title: 'Aktive Flexibilität & Compression', term: 'flexAktiv', line: 'Mit Kraft in die Beweglichkeit. Die Sätze zählen ins Wochenvolumen, die Muskeln brauchen danach Erholung.' },
+  { id: 'intensiv', title: 'Intensives Flexibilitätstraining', term: 'flexIntensiv', line: 'Längere Workouts mit Aufwärmen, Kraft am Bewegungsende und langen Dehnungen. Zwei bis drei pro Woche reichen.' },
+]
+
+/** Übersicht von Flexibility & Mobility: Stand zum Wochenziel, Regionen, Workouts nach Art, Routinen. */
 export default function StretchPage() {
   const now = useNow()
   const profile = useProfile()
@@ -18,6 +27,8 @@ export default function StretchPage() {
   const workouts = useLiveQuery(async () => (await db.templates.toArray()).filter((t) => t.sport === 'stretching'), [])
   if (!profile || !sessions) return null
   const custom = settings?.stretchRoutines ?? []
+  const simple = settings?.simpleView === true
+  const sessionGoal = profile.find((p) => p.sport === 'stretching')?.sessionsPerWeek ?? 0
 
   const goal = profile.find((p) => p.sport === 'stretching')?.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES
   const week = stretchSummary(sessions, STRETCH_REGION_BY_ID, addDays(now, -7), now)
@@ -29,7 +40,7 @@ export default function StretchPage() {
         <Link to="/" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
           <ArrowLeft size={18} aria-hidden /> Start
         </Link>
-        <h1 className="text-2xl font-bold">Stretching</h1>
+        <h1 className="text-2xl font-bold">Flexibility &amp; Mobility</h1>
       </div>
 
       <section className="space-y-3">
@@ -44,6 +55,14 @@ export default function StretchPage() {
           <div className="h-2 overflow-hidden rounded-full bg-hoch">
             <div className={`h-full rounded-full ${minutes >= goal ? 'bg-gruen' : 'bg-akzent'}`} style={{ width: `${Math.min(100, goal > 0 ? (minutes / goal) * 100 : 100)}%` }} />
           </div>
+          {sessionGoal > 0 && (
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span>
+                {week.sessions} / {sessionGoal} {sessionGoal === 1 ? 'Einheit' : 'Einheiten'}
+              </span>
+              <span className={week.sessions >= sessionGoal ? 'text-gruen' : 'text-gedimmt'}>{week.sessions >= sessionGoal ? 'Ziel erreicht' : `noch ${sessionGoal - week.sessions}`}</span>
+            </div>
+          )}
           <ul className="space-y-1 text-sm">
             {STRETCH_REGIONS.map((r) => (
               <li key={r} className="flex justify-between gap-3">
@@ -53,7 +72,7 @@ export default function StretchPage() {
             ))}
           </ul>
           <p className="text-xs text-gedimmt">
-            Gezählt wird die gehaltene Zeit, bei Übungen nach Wiederholungen eine Schätzung. Das Ziel änderst du im{' '}
+            Gezählt wird die gehaltene Zeit, bei Übungen nach Wiederholungen eine Schätzung. Die Ziele änderst du im{' '}
             <Link to="/profil" className="underline">
               Profil
             </Link>
@@ -62,27 +81,43 @@ export default function StretchPage() {
         </div>
       </section>
 
-      {exercises && workouts && workouts.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="ueberschrift">Strength &amp; Flexibility</h2>
-          <ul className="space-y-2">
-            {workouts.map((t) => (
-              <li key={t.id}>
-                <Link to={`/dehnen/workout/${t.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
-                  <Dumbbell size={20} className="shrink-0 text-akzent" aria-hidden />
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium">{t.name}</div>
-                    <div className="mt-0.5 text-xs text-gedimmt">
-                      ca. {flexMinutes(t, exercises)} Min. · {t.exercises.length} Übungen · Aufwärmen, aktive Beweglichkeit, Kraft und Dehnen in einer Einheit
-                    </div>
-                  </div>
-                  <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {exercises &&
+        workouts &&
+        KINDS.map((kind) => {
+          const list = workouts.filter((t) => flexKindOf(t) === kind.id)
+          if (list.length === 0) return null
+          return (
+            <section key={kind.id} className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="ueberschrift">{kind.title}</h2>
+                {simple && <TermInfo term={kind.term} className="-my-2 -mr-2" />}
+              </div>
+              {!simple && <p className="text-xs text-gedimmt">{kind.line}</p>}
+              <ul className="space-y-2">
+                {list.map((t) => (
+                  <li key={t.id}>
+                    <Link to={`/dehnen/workout/${t.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+                      <Dumbbell size={20} className="shrink-0 text-akzent" aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium">{t.name}</div>
+                        <div className="mt-0.5 text-xs text-gedimmt">
+                          ca. {flexMinutes(t, exercises)} Min. · {t.exercises.length} Übungen{t.category ? ` · ${t.category}` : ''}
+                        </div>
+                      </div>
+                      <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        })}
+
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="ueberschrift">Leichtes Stretching</h2>
+        {simple && <TermInfo term="flexLeicht" className="-my-2 -mr-2" />}
+      </div>
+      {!simple && <p className="-mt-4 text-xs text-gedimmt">Kurze Dehn-Routinen mit Timer, auch nach dem Krafttraining. Zählt ins Minuten-Ziel, nicht als Trainingsvolumen.</p>}
 
       <section className="space-y-2">
         <h2 className="ueberschrift">Frei</h2>

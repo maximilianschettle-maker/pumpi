@@ -47,9 +47,9 @@ export const AFTER_WORKOUT_SECONDS = 6 * 60
 
 export const STRETCHING: SportModule = {
   id: 'stretching',
-  name: 'Stretching',
+  name: 'Flexibility & Mobility',
   kind: 'mobility',
-  summary: 'Dehn-Routinen mit Timer, längere Flexibility-Workouts und ein Minuten-Ziel pro Woche.',
+  summary: 'Leichtes Stretching mit Timer, intensives Flexibilitätstraining und aktive Flexibilität mit Compression. Ziel in Minuten pro Woche.',
   detail: 'Dehn-Routinen zählen weder als Trainingsvolumen noch für die Erholung und blockieren kein Workout. Nach einem Training schlägt die App eine kurze Runde für die trainierten Muskeln vor. In den längeren Flexibility-Workouts zählen nur die Übungen als Sätze, bei denen Muskeln aktiv arbeiten.',
   exercises: FLEX_EXERCISES,
   templates: FLEX_TEMPLATES,

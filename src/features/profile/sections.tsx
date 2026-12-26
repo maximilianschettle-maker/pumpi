@@ -54,8 +54,17 @@ export function SportsSection({ profile, compact = false }: { profile: ProfileEn
                     <Stepper
                       value={entry.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES}
                       step={5}
-                      label="Stretching-Ziel in Minuten pro Woche"
+                      label="Flexibility & Mobility: Ziel in Minuten pro Woche"
                       onChange={(v) => save(profile.map((p) => (p.sport === m.id ? { ...p, minutesPerWeek: Math.max(5, Math.round(v)) } : p)))}
+                    />
+                  </div>
+                  <div className="pt-1 text-xs text-gedimmt">Optional dazu: Einheiten pro Woche (0 = kein Einheitenziel)</div>
+                  <div className="flex">
+                    <Stepper
+                      value={entry.sessionsPerWeek ?? 0}
+                      step={1}
+                      label={`${m.name}: Einheiten pro Woche`}
+                      onChange={(v) => save(profile.map((p) => (p.sport === m.id ? { ...p, sessionsPerWeek: Math.min(14, Math.max(0, Math.round(v))) } : p)))}
                     />
                   </div>
                 </div>

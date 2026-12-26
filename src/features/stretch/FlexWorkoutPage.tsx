@@ -26,7 +26,7 @@ export default function FlexWorkoutPage() {
     return (
       <div className="space-y-4">
         <Link to="/dehnen" className="taste">
-          <ArrowLeft size={18} aria-hidden /> Stretching
+          <ArrowLeft size={18} aria-hidden /> Flexibility &amp; Mobility
         </Link>
         <p className="text-sm text-gedimmt">Dieses Workout gibt es nicht.</p>
       </div>
@@ -49,7 +49,7 @@ export default function FlexWorkoutPage() {
     <div className="space-y-6">
       <div>
         <Link to="/dehnen" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
-          <ArrowLeft size={18} aria-hidden /> Stretching
+          <ArrowLeft size={18} aria-hidden /> Flexibility &amp; Mobility
         </Link>
         <h1 className="text-2xl font-bold">{template.name}</h1>
         <div className="mt-2 flex flex-wrap gap-1.5">
