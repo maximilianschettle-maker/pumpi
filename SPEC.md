@@ -628,3 +628,38 @@ Wunsch: Auf der Skills-Seite unten eine Taste, mit der man Skills aus einer Bibl
 ## 11zc. Liegestützgriffe und Parallettes getrennt (24.12.2026, gebaut)
 
 Im Equipment standen beide unter einem Punkt. Jetzt: „Liegestützgriffe" (`griffe`, niedrig) und „Parallettes oder Stützbarren" (`parallettes`, höher). Wer den alten Punkt angekreuzt hatte, hat weiter „Liegestützgriffe" und kreuzt Parallettes selbst an. Übungen „an Griffen" gehen mit einem von beiden (`HOME_NEEDS` kennt jetzt Alternativen). Noch keine Übung verlangt ausdrücklich Parallettes; das kommt mit Übungen, die die Höhe brauchen.
+
+## 13. Flexibility & Conditioning (Fazit vom 26.12.2026, Phase 1 gebaut)
+
+Wunsch (Fazit der Freundin, 19 Punkte): Das Stretching-Modul soll zu einem System für Beweglichkeit, aktive Flexibilität und sportartspezifische Kraft werden (Ballett, Akrobatik, Turnen, RSG, Pole Dance, Gardetanz). Die bisherigen Routinen sind zu kurz, zu einseitig und für Fortgeschrittene zu leicht. Es soll auf dem Vorhandenen aufbauen (Übungen, Generator, Editor, Player, Skills, Wochenplan, Auswertung, Historie) und keine zweite Übungsdatenbank brauchen.
+
+**Was das Fazit verlangt, in Kürze:**
+
+- **Methoden**, mehrere je Übung: passiv, aktiv, dynamisch, statisch, PNF, Kraft am Bewegungsende, exzentrisch, Dehnen unter Last, Kompression, Gelenkmobilität, isometrisch, Stabilität, Balance.
+- **Übungen** (Ziel 100–150): deutscher und englischer Name, Ablauf, Fehler, Sicherheit, Methoden, Technik-Schwierigkeit und körperliche Belastung getrennt, Varianten, aktiv arbeitende und gedehnte Muskeln getrennt. Ein passiv gedehnter Muskel zählt nicht als trainiert.
+- **Workouts** in Phasen (Warm-up, Mobilisation, Aktivierung, aktive Beweglichkeit, Kraft im großen Radius, gezieltes Dehnen, Skill, Cooldown), 15 bis 60 Minuten, Dauer aus Sätzen, Haltezeiten, Seitenwechseln und Pausen gerechnet. 16 Workouts sind genannt (Front Split, Middle Split, Pancake, Backbend, Ballet Feet, Turnout, …).
+- **Ziele und Skills:** Beweglichkeitsziele im Profil (Spagate, Pancake, Brücke, Turnout, Point, …), Skill-Leitern mit parallelen Voraussetzungen, Aufstieg nicht nach Minuten.
+- **Messwerte:** Bodenabstand, Winkel, aktive und passive Amplitude getrennt, links/rechts, Dehnintensität, Beschwerden, optional Fotos.
+- **Einstufung getrennt:** Erfahrung, aktueller Trainingszustand, Intensität der Einheit.
+- **Planung:** Generator nach Zielen, Zeit, Equipment und Erholung; Abstimmung mit Kraft, Calisthenics, Pole und Tanzen; Belastungsarten getrennt, keine Umrechnung von Dehn-Minuten in Sätze.
+- **Sicherheit:** Übungen und Bewegungsmuster sperren, Alternativen, Abbruch bei Warnzeichen.
+- **Reihenfolge laut Fazit:** 1 Grundlagen, 2 Inhalte, 3 Ziele und Fortschritt, 4 Planung, 5 Optimierung.
+
+**Vorgabe des Nutzers (26.12.2026):** Am eigenen Krafttraining und an der eigenen Version ändert sich nichts. Alles Neue hängt am Stretching-Modul.
+
+**Phase 1, gebaut:**
+
+- **Eine Übungsdatenbank:** Flexibility-Übungen sind normale `Exercise`-Einträge mit dem Zusatzfeld `flex` (`FlexMeta`: Methoden, gedehnte Muskeln, Region, Seiten, Technik 1–5, Belastung 1–5, Pause, Ablauf, Hinweis, Sicherheit, englischer Name). Aktiv arbeitende Muskeln stehen in `primaryMuscles`/`secondaryMuscles` und zählen als Sätze, gedehnte nur in `flex.stretched` und zählen nicht.
+- **Getrennt vom Krafttraining:** Übungen mit `flex` und Vorlagen mit `sport: 'stretching'` stehen in Kraft-Auswahl, Übungsliste, Plan, Empfehlung, Generator und Wochenplaner nicht zur Wahl (`exerciseActive`, `activeTemplates`). Sie kommen nur mit Stretching im Profil in die Datenbank.
+- **Phasen:** `TemplateExercise.phase`; Vorschau und Player zeigen die Phasen als Überschriften.
+- **Ein Player für alles:** Ein Flexibility-Workout läuft im Trainingsplayer. Für Übungen mit `flex`: kein Gewichtsfeld, keine RIR-Abfrage, eigener kurzer Hinweis (Methoden), eigene Pause je Übung, Stoppuhr als Countdown; bei beidseitigen Halteübungen läuft nach der linken Seite die rechte von selbst an, eingetragen wird ein Satz („je Seite"). Für Kraftübungen ist der Player unverändert.
+- **Zählt als Stretching:** Die Einheit trägt `sport: 'stretching'` und von Anfang an `activity`; damit zählt sie nicht für Block, Deload, Trainingsquote und Termine des Krafttrainings. Beim Beenden oder Abbrechen stehen Dauer und geübte Zeit je Übung drin (`stretch`), das zählt ins Minuten-Ziel der Woche und in die Regionen. Wiederholungen gehen mit geschätzten Sekunden ein.
+- **Inhalt zum Testen:** 16 Übungen und das Workout „Front Split Intensive" (ca. 40 Min.: Warm-up 5, aktive Beweglichkeit 8, Kraft 8, Dehnen 11, Skill 6, Cooldown 2). Auswahl, Zeiten und Einstufungen sind selbst gewählt und nicht von einer Trainerin oder einem Trainer geprüft.
+- **Stretching-Seite:** neuer Bereich „Strength & Flexibility" mit Vorschau (Dauer, Phasen, gedehnte und aktiv arbeitende Muskeln, Anleitung je Übung).
+- Keine Umstellung der lokalen Datenbank nötig: die bisherigen Dehn-Positionen und Routinen bleiben, wie sie sind.
+
+**Noch offen:**
+
+- Phase 1: Workout vor dem Start anpassen (Dauer, Übungen tauschen), im Player eine leichtere Variante wählen, Dehnintensität statt RIR abfragen, Skizzen zu den Übungen, die alten Dehn-Positionen in die Übungsdatenbank überführen.
+- Phase 2: die übrigen Übungen und Workouts (Inhalte kommen von der Freundin oder werden von ihr geprüft), Editor für eigene Flexibility-Workouts.
+- Phase 3 bis 5: Beweglichkeitsziele, Skills mit parallelen Voraussetzungen, Messwerte, Einstufung in drei Stufen, Sperren, Generator, Erholung und Wochenplanung.

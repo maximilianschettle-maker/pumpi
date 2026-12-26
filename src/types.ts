@@ -67,6 +67,41 @@ export interface ProfileEntry {
   sessionsPerWeek?: number
 }
 
+/** Trainingsmethoden für Beweglichkeit und Conditioning; eine Übung kann mehrere haben. */
+export const FLEX_METHODS = ['passiv', 'aktiv', 'dynamisch', 'statisch', 'pnf', 'endrange', 'exzentrisch', 'loaded', 'kompression', 'gelenk', 'isometrisch', 'stabilitaet', 'balance'] as const
+export type FlexMethod = (typeof FLEX_METHODS)[number]
+
+/** Phasen eines Flexibility-Workouts, in der üblichen Reihenfolge. */
+export const FLEX_PHASES = ['warmup', 'mobilisation', 'aktivierung', 'aktiv', 'kraft', 'passiv', 'skill', 'cooldown'] as const
+export type FlexPhase = (typeof FLEX_PHASES)[number]
+
+/**
+ * Zusatzangaben einer Flexibility-/Conditioning-Übung. Übungen mit diesem Feld gehören zum Stretching-Modul:
+ * sie tauchen in Kraft-Workouts, Empfehlung und Wochenplaner nie auf. Aktiv arbeitende Muskeln stehen wie
+ * gewohnt in `primaryMuscles`/`secondaryMuscles` (und zählen als Sätze), nur gedehnte in `stretched` (zählen nicht).
+ */
+export interface FlexMeta {
+  nameEn?: string
+  methods: FlexMethod[]
+  /** Muskeln, die gedehnt werden, ohne selbst zu arbeiten */
+  stretched: MuscleId[]
+  region: 'huefte' | 'beine' | 'ruecken' | 'schultern' | 'arme'
+  /** wird links und rechts ausgeführt; ein Satz sind beide Seiten */
+  sides?: boolean
+  /** technischer Schwierigkeitsgrad 1–5 */
+  level: number
+  /** körperliche Belastung 1–5, unabhängig von der Technik */
+  load: number
+  /** Pause nach einem Satz in Sekunden; fehlt: 15 */
+  rest?: number
+  /** Dauer einer Wiederholung in Sekunden, für die Zeitschätzung; fehlt: 3 */
+  repSeconds?: number
+  how: string[]
+  cue: string
+  /** Sicherheitshinweis */
+  caution?: string
+}
+
 export interface Exercise {
   id: string
   name: string
@@ -88,6 +123,8 @@ export interface Exercise {
   sports?: SportId[]
   /** Belastungs-Übung eines Einheiten-Moduls: nie auswählbar */
   hidden?: boolean
+  /** nur Flexibility-/Conditioning-Übungen des Stretching-Moduls */
+  flex?: FlexMeta
 }
 
 export interface TemplateExercise {
@@ -99,6 +136,8 @@ export interface TemplateExercise {
   amrap?: boolean
   /** Übungen mit gleichem Buchstaben laufen als Supersatz */
   supersetGroup?: string
+  /** nur Flexibility-Workouts: Phase, zu der die Übung gehört */
+  phase?: FlexPhase
 }
 
 export interface PreferredSlot {

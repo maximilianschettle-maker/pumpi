@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Check, ChevronDown, Flame, MoreVertical, Plus, Star, Timer } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useActiveExercises, useExerciseMap, useSettings } from '../../db/hooks.ts'
+import { useActiveExercises, useExerciseMap, useFlexExercises, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import {
   abortSession,
@@ -20,6 +20,7 @@ import {
   unlogSet,
 } from '../../db/sessions.ts'
 import { deloadWeight } from '../../engine/block.ts'
+import { FLEX_SWITCH_SECONDS, METHOD_LABEL, PHASE_LABEL, flexRest, isFlexSession } from '../../engine/flex.ts'
 import { PLATEAU_TEXT, deloadHint, exerciseHistory, formatKg, hint, isPlateau, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
 import { REST_GUIDE, REST_SOURCE, clampRest, formatRest } from '../../engine/rest.ts'
 import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
@@ -45,7 +46,7 @@ const isTimed = (item: WarmupItem) => item.kind === 'puls' || item.dose.endsWith
 
 /** Eine laufende Stoppuhr: für einen Satz auf Zeit oder einen Schritt im Warm-up. */
 type Clock = { startAt: number; target: number; label: string } & (
-  | { kind: 'set'; block: PlannedExercise[]; p: PlannedExercise; setNumber: number; values: SetValues }
+  | { kind: 'set'; block: PlannedExercise[]; p: PlannedExercise; setNumber: number; values: SetValues; countdown?: boolean; side?: 1 | 2 }
   | { kind: 'warm'; itemId: string }
 )
 
@@ -57,7 +58,13 @@ function weightLabel(ex: Exercise): string {
 
 function repText(p: PlannedExercise, ex: Exercise): string {
   if (p.amrap) return `${p.sets}×max`
-  return `${p.sets}×${p.repMin}–${p.repMax}${ex.unit === 'seconds' ? ' Sek.' : ''}`
+  const range = ex.flex && p.repMin === p.repMax ? `${p.repMin}` : `${p.repMin}–${p.repMax}`
+  return `${p.sets}×${range}${ex.unit === 'seconds' ? ' Sek.' : ''}${ex.flex?.sides ? ' je Seite' : ''}`
+}
+
+/** Kurzer Hinweis unter einer Flexibility-Übung: die Methoden statt der Progression nach Gewicht. */
+function flexHint(ex: Exercise): string {
+  return (ex.flex?.methods ?? []).slice(0, 2).map((m) => METHOD_LABEL[m]).join(' · ')
 }
 
 function Elapsed({ startedAt }: { startedAt: string }) {
@@ -100,7 +107,11 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
   const editing = !!onDone
   const navigate = useNavigate()
   const exercises = useExerciseMap()
-  const selectable = useActiveExercises()
+  const flexSession = isFlexSession(session)
+  const kraftExercises = useActiveExercises()
+  const flexExercises = useFlexExercises()
+  // ein Flexibility-Workout wählt nur aus den Übungen des Stretching-Moduls, alles andere aus dem gewohnten Bestand
+  const selectable = flexSession ? flexExercises : kraftExercises
   const settings = useSettings()
   const logs = useLiveQuery(() => db.setLogs.where('sessionId').equals(session.id).toArray(), [session.id])
   const idsKey = session.plannedExercises.map((p) => p.exerciseId).join('|')
@@ -163,10 +174,10 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
   }
 
   /** Startet die Stoppuhr: Ton beim Loslaufen und beim Ziel. Eine laufende Pause endet. */
-  function startClock(next: Omit<Extract<Clock, { kind: 'set' }>, 'startAt'> | Omit<Extract<Clock, { kind: 'warm' }>, 'startAt'>) {
+  function startClock(next: Omit<Extract<Clock, { kind: 'set' }>, 'startAt'> | Omit<Extract<Clock, { kind: 'warm' }>, 'startAt'>, lead = CLOCK_LEAD) {
     stopRest()
-    if (settings?.restSound !== false) scheduleBeeps([CLOCK_LEAD, CLOCK_LEAD + next.target])
-    setClock({ ...next, startAt: Date.now() + CLOCK_LEAD * 1000 } as Clock)
+    if (settings?.restSound !== false) scheduleBeeps([lead, lead + next.target])
+    setClock({ ...next, startAt: Date.now() + lead * 1000 } as Clock)
   }
   function closeClock() {
     cancelBeep()
@@ -179,6 +190,10 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
     closeClock()
     if (c.kind === 'warm') {
       if (!session.warmup?.done.includes(c.itemId)) void toggleWarmupItem(db, session.id, c.itemId)
+    } else if (c.side === 1 && seconds > 0) {
+      // beidseitige Halteübung: nach der ersten Seite läuft die zweite von selbst an, eingetragen wird danach ein Satz
+      const { startAt: _startAt, ...same } = c
+      startClock({ ...same, side: 2, target: seconds, values: { ...c.values, reps: seconds }, label: c.label.replace(/^Links · /, 'Rechts · ') }, FLEX_SWITCH_SECONDS)
     } else if (seconds > 0 && !logById.has(setLogId(session.id, c.p.exerciseId, c.setNumber))) {
       void toggleSet(c.block, c.p, c.setNumber, { ...c.values, reps: seconds })
     }
@@ -203,7 +218,10 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
     const workoutDone = session.plannedExercises
       .filter((e) => !skipped.has(e.exerciseId))
       .every((e) => (done.get(e.exerciseId) ?? 0) >= e.sets)
-    if (!workoutDone && restSeconds > 0 && roundComplete(active, done, setNumber)) startRest(restSeconds)
+    // Flexibility-Übungen bringen ihre eigene, kurze Pause mit; die eingestellte Satzpause gilt fürs Krafttraining
+    const flexEx = exercises?.get(p.exerciseId)?.flex ? exercises.get(p.exerciseId) : undefined
+    const pause = flexEx ? flexRest(flexEx) : restSeconds
+    if (!workoutDone && pause > 0 && roundComplete(active, done, setNumber)) startRest(pause)
     else stopRest()
   }
 
@@ -380,14 +398,16 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
           )}
         </div>
       )}
-      {!editing && !session.warmup && logs.length === 0 && session.plannedExercises.length > 0 && (
+      {!editing && !flexSession && !session.warmup && logs.length === 0 && session.plannedExercises.length > 0 && (
         <button type="button" onClick={() => void addWarmup()} className="taste w-full text-gedimmt">
           <Flame size={18} aria-hidden /> Warm-up hinzufügen
         </button>
       )}
 
       {blocks.map((block, i) => (
-        <div key={i} className={`karte ${block.length > 1 ? 'border-l-4 border-l-akzent' : ''}`}>
+        <Fragment key={i}>
+        {block[0].phase && block[0].phase !== blocks[i - 1]?.[0].phase && <h2 className="ueberschrift pt-1">{PHASE_LABEL[block[0].phase]}</h2>}
+        <div className={`karte ${block.length > 1 ? 'border-l-4 border-l-akzent' : ''}`}>
           {block.length > 1 && (
             <div className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wider text-akzent">Supersatz {block[0].supersetGroup}</div>
           )}
@@ -412,9 +432,9 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                       <p className="mt-0.5 text-xs text-gedimmt">
                         <span className="font-semibold tabular-nums text-schrift">{repText(p, ex)}</span>
                         {' · '}
-                        {isSkipped ? 'Übersprungen' : editing ? 'Haken setzen für gemachte Sätze, Haken antippen zum Zurücknehmen' : session.isDeload ? deloadHint(deloadMode, last) : hint(p, ex, last).text}
+                        {isSkipped ? 'Übersprungen' : editing ? 'Haken setzen für gemachte Sätze, Haken antippen zum Zurücknehmen' : ex.flex ? flexHint(ex) : session.isDeload ? deloadHint(deloadMode, last) : hint(p, ex, last).text}
                       </p>
-                      {!isSkipped && !editing && !session.isDeload && isPlateau(exerciseHistory(earlier, p.exerciseId)) && (
+                      {!isSkipped && !editing && !ex.flex && !session.isDeload && isPlateau(exerciseHistory(earlier, p.exerciseId)) && (
                         <p className="mt-1 text-xs text-gelb">{PLATEAU_TEXT}</p>
                       )}
                     </div>
@@ -461,8 +481,8 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                     <div className="mt-3 space-y-2">
                       <div className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-gedimmt">
                         <span className="w-4" />
-                        <span className="flex-[1.4] text-center">{weightLabel(ex)}</span>
-                        <span className="flex-1 text-center">{ex.unit === 'seconds' ? 'Sek.' : 'Wdh'}</span>
+                        {!ex.flex && <span className="flex-[1.4] text-center">{weightLabel(ex)}</span>}
+                        <span className="flex-1 text-center">{ex.unit === 'seconds' ? 'Sek.' : 'Wdh'}{ex.flex?.sides ? ' je Seite' : ''}</span>
                         <span className="w-12" />
                       </div>
                       {Array.from({ length: rows }, (_, k) => k + 1).map((setNumber) => {
@@ -491,11 +511,11 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                                     {logged.reps}
                                     {ex.unit === 'seconds' ? ' Sek.' : logged.weightKg > 0 ? '' : ' Wdh'}
                                   </span>
-                                  <span className="text-xs font-normal">RIR {logged.rir === undefined ? '?' : logged.rir === 3 ? '3+' : logged.rir}</span>
+                                  {!ex.flex && <span className="text-xs font-normal">RIR {logged.rir === undefined ? '?' : logged.rir === 3 ? '3+' : logged.rir}</span>}
                                 </button>
                               ) : (
                                 <>
-                                  <Stepper grow="flex-[1.4]" value={values.weightKg} step={weightStep(ex)} label={`${ex.name} Satz ${setNumber} Gewicht`} onChange={(weightKg) => change({ weightKg })} />
+                                  {!ex.flex && <Stepper grow="flex-[1.4]" value={values.weightKg} step={weightStep(ex)} label={`${ex.name} Satz ${setNumber} Gewicht`} onChange={(weightKg) => change({ weightKg })} />}
                                   <Stepper
                                     value={values.reps}
                                     step={ex.unit === 'seconds' ? 5 : 1}
@@ -517,13 +537,19 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                             {!logged && !editing && ex.unit === 'seconds' && setNumber === next && clock?.kind !== 'set' && (
                               <button
                                 type="button"
-                                onClick={() => startClock({ kind: 'set', block, p, setNumber, values, target: values.reps, label: ex.name })}
+                                onClick={() =>
+                                  startClock(
+                                    ex.flex
+                                      ? { kind: 'set', block, p, setNumber, values, target: values.reps, countdown: true, label: ex.flex.sides ? `Links · ${ex.name}` : ex.name, ...(ex.flex.sides ? { side: 1 as const } : {}) }
+                                      : { kind: 'set', block, p, setNumber, values, target: values.reps, label: ex.name },
+                                  )
+                                }
                                 className="ml-5 mt-1.5 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-rand bg-hoch px-3 text-sm font-semibold text-akzent active:opacity-70"
                               >
                                 <Timer size={16} aria-hidden /> Stoppuhr starten
                               </button>
                             )}
-                            {logged && (lastLog?.id === logged.id || rirFor === logged.id) && (
+                            {logged && !ex.flex && (lastLog?.id === logged.id || rirFor === logged.id) && (
                               <div id={`rir-${logged.id}`} className="ml-5 mt-1.5 flex scroll-mb-3 items-center gap-1.5" role="group" aria-label="Wiederholungen in Reserve">
                                 <span className="text-xs text-gedimmt">RIR</span>
                                 {RIR_CHOICES.map((r) => (
@@ -552,6 +578,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
             })}
           </div>
         </div>
+        </Fragment>
       ))}
 
       {session.plannedExercises.length === 0 && (
@@ -625,7 +652,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
           label={clock.label}
           startAt={clock.startAt}
           target={clock.target}
-          mode={clock.kind === 'set' ? 'hold' : 'countdown'}
+          mode={clock.kind === 'set' && !clock.countdown ? 'hold' : 'countdown'}
           onDone={clockDone}
           onCancel={closeClock}
         />

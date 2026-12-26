@@ -10,7 +10,8 @@ const all = [...SEED_EXERCISES, ...MODULES.flatMap((m) => m.exercises)]
 
 describe('Übungs-Anleitungen', () => {
   it('gibt es für jede wählbare Übung aus Startbestand und Sportarten', () => {
-    const missing = all.filter((e) => !e.hidden && !EXERCISE_INFO[e.id]).map((e) => e.id)
+    // Flexibility-Übungen bringen Ablauf und Hinweis selbst mit (Exercise.flex), noch ohne Skizze
+    const missing = all.filter((e) => !e.hidden && !e.flex && !EXERCISE_INFO[e.id]).map((e) => e.id)
     expect(missing).toEqual([])
   })
 

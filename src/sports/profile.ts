@@ -18,8 +18,9 @@ export function exerciseSports(ex: Pick<Exercise, 'sports' | 'source' | 'equipme
 }
 
 /** Steht die Übung im aktuellen Profil zur Auswahl? Geloggte Sätze zählen unabhängig davon immer. */
-export function exerciseActive(ex: Pick<Exercise, 'sports' | 'source' | 'equipment' | 'hidden'>, profile: ProfileEntry[]): boolean {
-  if (ex.hidden) return false
+export function exerciseActive(ex: Pick<Exercise, 'sports' | 'source' | 'equipment' | 'hidden' | 'flex'>, profile: ProfileEntry[]): boolean {
+  // Flexibility-Übungen gehören nur ins Stretching-Modul, nie in Kraft-Workouts, Empfehlung oder Planer
+  if (ex.hidden || ex.flex) return false
   const sports = exerciseSports(ex)
   return sports === 'alle' || profile.some((p) => sports.includes(p.sport))
 }
@@ -37,6 +38,8 @@ export function activeTemplates(templates: WorkoutTemplate[], profile: ProfileEn
   const caliStandard = !!cali && (!kraft || cali.mode === 'replaceHome')
   const out: WorkoutTemplate[] = []
   for (const t of templates) {
+    // Flexibility-Workouts laufen über die Stretching-Seite, nicht über Empfehlung und Wochenplaner
+    if (t.sport === 'stretching') continue
     if (t.source === 'user' && !t.sport) {
       out.push(t)
       continue

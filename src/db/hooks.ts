@@ -36,6 +36,11 @@ export function useActiveExercises(): Exercise[] | undefined {
   }, [])
 }
 
+/** Flexibility-/Conditioning-Übungen des Stretching-Moduls: zur Auswahl in einem Flexibility-Workout. */
+export function useFlexExercises(): Exercise[] | undefined {
+  return useLiveQuery(async () => (await db.exercises.toArray()).filter((e) => !!e.flex), [])
+}
+
 export function useTargets() {
   return useLiveQuery(() => db.targets.orderBy('id').toArray().then((t) => t.sort((a, b) => a.order - b.order)), [])
 }

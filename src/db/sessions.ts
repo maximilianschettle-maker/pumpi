@@ -1,6 +1,7 @@
 import { countsForBlock, deloadActive, deloadAfterFinish, deloadExercises } from '../engine/block.ts'
 import { lastPerformance } from '../engine/progression.ts'
 import { estimateMinutes, learnDurationFactor } from '../engine/duration.ts'
+import { flexHeld, isFlexSession } from '../engine/flex.ts'
 import { sessionMinutes } from '../engine/sessionStats.ts'
 import { blockProgress } from '../engine/suggest.ts'
 import { warmupSeconds } from '../engine/warmup.ts'
@@ -23,7 +24,9 @@ export async function startSession(
     const running = await runningSession(db)
     if (running) return running
     const settings = await db.settings.get('main')
-    const isDeload = deloadActive(settings, now)
+    // Flexibility-Workouts gehören zum Stretching: kein Deload, kein Block, und sie gelten nirgends als Krafttraining
+    const flex = template.sport === 'stretching'
+    const isDeload = !flex && deloadActive(settings, now)
     const plannedExercises: PlannedExercise[] = []
     for (const te of isDeload ? deloadExercises(template.exercises, settings?.deloadMode ?? 'oneSet') : template.exercises) {
       const ex = exerciseById.get(te.exerciseId)
@@ -35,13 +38,15 @@ export async function startSession(
       templateId: template.source === 'generated' ? undefined : template.id,
       templateName: template.name,
       isFreeWorkout: false,
-      blockNo: await currentBlockNo(db),
+      blockNo: flex ? 0 : await currentBlockNo(db),
       isDeload,
       startedAt: now.toISOString(),
       location: template.location,
       status: 'running',
       plannedExercises,
     }
+    // `activity` hält die Einheit von Anfang an aus Block, Wochenplan und Trainingsquote heraus; die Minuten kommen beim Beenden
+    if (flex) Object.assign(session, { sport: 'stretching', activity: { minutes: 0 } })
     if (warmup?.length) session.warmup = { items: warmup, done: [] }
     await db.sessions.add(session)
     return session
@@ -250,6 +255,7 @@ export async function saveNotes(db: PumpiDB, sessionId: string, notes: string): 
 }
 
 export async function finishSession(db: PumpiDB, sessionId: string, now = new Date()): Promise<void> {
+  if (await finishFlex(db, sessionId, now)) return
   await db.transaction('rw', db.sessions, db.settings, async () => {
     await db.sessions.update(sessionId, { status: 'completed', endedAt: now.toISOString() })
     // Block voll: die Deload-Woche beginnt von selbst
@@ -261,6 +267,28 @@ export async function finishSession(db: PumpiDB, sessionId: string, now = new Da
     if (deload) await db.settings.update('main', deload)
   })
   await updateDurationFactor(db)
+}
+
+/** Hält beim Ende eines Flexibility-Workouts (auch beim Abbruch) Dauer und geübte Zeit fest. Liefert false, wenn es keins ist. */
+async function closeFlex(db: PumpiDB, sessionId: string, status: 'completed' | 'aborted', now: Date): Promise<boolean> {
+  return db.transaction('rw', db.sessions, db.setLogs, db.exercises, async () => {
+    const session = await db.sessions.get(sessionId)
+    if (!session || !isFlexSession(session)) return false
+    const endedAt = now.toISOString()
+    const logs = await db.setLogs.where('sessionId').equals(sessionId).toArray()
+    const exercises = new Map((await db.exercises.toArray()).map((e) => [e.id, e]))
+    await db.sessions.update(sessionId, {
+      status,
+      endedAt,
+      activity: { ...session.activity, minutes: Math.max(1, sessionMinutes({ startedAt: session.startedAt, endedAt })) },
+      stretch: flexHeld(logs, exercises),
+    })
+    return true
+  })
+}
+
+function finishFlex(db: PumpiDB, sessionId: string, now: Date): Promise<boolean> {
+  return closeFlex(db, sessionId, 'completed', now)
 }
 
 /** Startet eine Deload-Woche von Hand oder beendet die laufende. */
@@ -318,6 +346,9 @@ export async function abortSession(db: PumpiDB, sessionId: string, now = new Dat
     }
     await db.sessions.update(sessionId, { status: 'aborted', endedAt: now.toISOString() })
     return 'aborted'
+  }).then(async (result) => {
+    if (result === 'aborted') await closeFlex(db, sessionId, 'aborted', now)
+    return result
   })
 }
 

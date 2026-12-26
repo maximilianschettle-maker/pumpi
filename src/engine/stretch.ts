@@ -133,7 +133,7 @@ export interface StretchSummary {
 /** Gehaltene Zeit im Zeitraum, gesamt und je Region. */
 export function stretchSummary(
   sessions: Pick<Session, 'startedAt' | 'stretch' | 'status'>[],
-  byId: Map<string, StretchPosition>,
+  byId: Map<string, { region: StretchRegion }>,
   from: Date,
   to: Date,
 ): StretchSummary {

@@ -14,7 +14,7 @@ import { CALISTHENICS } from './calisthenics.ts'
 import { MODULES } from './index.ts'
 import { activeTemplates, exerciseActive, profileOf } from './profile.ts'
 
-const ALL_EXERCISES = new Map([...SEED_EXERCISES, ...CALISTHENICS.exercises].map((e) => [e.id, e]))
+const ALL_EXERCISES = new Map([...SEED_EXERCISES, ...MODULES.flatMap((m) => m.exercises)].map((e) => [e.id, e]))
 const ALL_TEMPLATES = [...SEED_TEMPLATES, ...CALISTHENICS.templates]
 const KRAFT: ProfileEntry[] = [{ sport: 'kraft' }]
 const BOTH_EXTRA: ProfileEntry[] = [{ sport: 'kraft' }, { sport: 'calisthenics', mode: 'extra' }]
@@ -27,7 +27,8 @@ describe('Module', () => {
       for (const t of m.templates) {
         expect(t.sport).toBe(m.id)
         for (const te of t.exercises) expect(ALL_EXERCISES.has(te.exerciseId), `${t.id}: ${te.exerciseId}`).toBe(true)
-        expect(estimateMinutes(t, ALL_EXERCISES), t.id).toBeLessThanOrEqual(20)
+        // Flexibility-Workouts sind bewusst länger; ihre Dauer prüft flex.test.ts
+        if (m.id !== 'stretching') expect(estimateMinutes(t, ALL_EXERCISES), t.id).toBeLessThanOrEqual(20)
       }
       for (const e of m.exercises) expect(e.sports).toEqual([m.id])
     }

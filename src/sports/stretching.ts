@@ -1,4 +1,5 @@
 import type { StretchPosition, StretchRoutine } from '../engine/stretch.ts'
+import { FLEX_EXERCISES, FLEX_TEMPLATES } from './flex.ts'
 import type { SportModule } from './index.ts'
 
 export const STRETCH_POSITIONS: StretchPosition[] = [
@@ -35,6 +36,11 @@ export const STRETCH_ROUTINES: StretchRoutine[] = [
 ]
 
 export const STRETCH_POSITION_BY_ID = new Map(STRETCH_POSITIONS.map((p) => [p.id, p]))
+/** Region je Position und je Flexibility-Übung: für die Minuten je Region auf der Stretching-Seite. */
+export const STRETCH_REGION_BY_ID = new Map<string, { region: StretchPosition['region'] }>([
+  ...STRETCH_POSITIONS.map((p) => [p.id, { region: p.region }] as const),
+  ...FLEX_EXERCISES.flatMap((e) => (e.flex ? [[e.id, { region: e.flex.region }] as const] : [])),
+])
 export const DEFAULT_STRETCH_MINUTES = 30
 /** Länge der Runde „passend zum Workout" in Sekunden. */
 export const AFTER_WORKOUT_SECONDS = 6 * 60
@@ -43,8 +49,8 @@ export const STRETCHING: SportModule = {
   id: 'stretching',
   name: 'Stretching',
   kind: 'mobility',
-  summary: 'Dehn-Routinen mit Timer und ein Minuten-Ziel pro Woche.',
-  detail: 'Zählt weder als Trainingsvolumen noch für die Erholung und blockiert kein Workout. Nach einem Training schlägt die App eine kurze Runde für die trainierten Muskeln vor.',
-  exercises: [],
-  templates: [],
+  summary: 'Dehn-Routinen mit Timer, längere Flexibility-Workouts und ein Minuten-Ziel pro Woche.',
+  detail: 'Dehn-Routinen zählen weder als Trainingsvolumen noch für die Erholung und blockieren kein Workout. Nach einem Training schlägt die App eine kurze Runde für die trainierten Muskeln vor. In den längeren Flexibility-Workouts zählen nur die Übungen als Sätze, bei denen Muskeln aktiv arbeiten.',
+  exercises: FLEX_EXERCISES,
+  templates: FLEX_TEMPLATES,
 }

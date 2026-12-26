@@ -14,6 +14,7 @@ import { formatDayTime, windowStart } from '../../engine/time.ts'
 import { loggedVolume } from '../../engine/volume.ts'
 import { sessionMinutes } from '../../engine/sessionStats.ts'
 import { heldSeconds, minutesText, positionLabel } from '../../engine/stretch.ts'
+import { isFlexSession } from '../../engine/flex.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Session, SetLog } from '../../types.ts'
 import { LOCATION_LABEL, setsLabel } from '../../ui/labels.ts'
@@ -47,6 +48,8 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
   const settings = useSettings()
   const bodyWeight = useLiveQuery(async () => (await db.bodyWeights.orderBy('date').last()) ?? null, [])
   const strength = !session.activity && !session.stretch
+  // Flexibility-Workout: zählt als Stretching, zeigt aber wie ein Training seine Übungen und Sätze
+  const flex = isFlexSession(session)
   // Vergleichsdaten fürs Resümee: alle Sätze derselben Übungen, die 7 Tage vor dem Ende und das letzte Mal mit derselben Vorlage
   const context = useLiveQuery(async () => {
     if (!strength) return null
@@ -91,7 +94,7 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
         <p className="mt-1 text-sm text-gedimmt">{date}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {!session.activity && <span className="chip">{LOCATION_LABEL[session.location]}</span>}
-          {!session.stretch && <span className="chip">{sessionMinutes(session)} Min.</span>}
+          {(!session.stretch || flex) && <span className="chip">{sessionMinutes(session)} Min.</span>}
           {session.stretch ? (
             <span className="chip">{minutesText(heldSeconds(session.stretch))} Min. gehalten</span>
           ) : session.activity ? (
@@ -157,7 +160,7 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
         </section>
       )}
 
-      {session.stretch && (
+      {session.stretch && !flex && (
         <ul className="karte divide-y divide-rand">
           {session.stretch.map((h) => (
             <li key={h.positionId} className="flex justify-between gap-3 px-4 py-3">
@@ -200,7 +203,7 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
           </div>
         </>
       )}
-      <ul className={`karte divide-y divide-rand ${session.activity ? 'hidden' : ''}`}>
+      <ul className={`karte divide-y divide-rand ${session.activity && !flex ? 'hidden' : ''}`}>
         {session.plannedExercises.map((p) => {
           const ex = exercises.get(p.exerciseId)
           const sets = logs.filter((l) => l.exerciseId === p.exerciseId).sort((a, b) => a.setNumber - b.setNumber)
@@ -222,7 +225,7 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
                 </div>
               )}
               <div className={`mt-0.5 text-sm tabular-nums ${sets.length ? '' : 'text-gedimmt'}`}>
-                {sets.length ? sets.map((l) => setText(l, ex?.unit === 'seconds')).join(' · ') : skipped.has(p.exerciseId) ? 'Übersprungen' : 'Nicht gemacht'}
+                {sets.length ? sets.map((l) => setText(l, ex?.unit === 'seconds')).join(' · ') + (ex?.flex?.sides ? ' je Seite' : '') : skipped.has(p.exerciseId) ? 'Übersprungen' : 'Nicht gemacht'}
               </div>
             </li>
           )

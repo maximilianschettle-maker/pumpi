@@ -1,6 +1,7 @@
 import { Info, X } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { METHOD_LABEL } from '../engine/flex.ts'
 import { EXERCISE_INFO } from '../exerciseInfo/info.ts'
 import { FIGURES } from '../exerciseInfo/poses.ts'
 import { MUSCLE_SHORT } from '../seed/exercises.ts'
@@ -10,8 +11,11 @@ import { EQUIPMENT_LABEL } from './labels.ts'
 
 /** Anleitung zu einer Übung: Skizzen, Ablauf und Hinweis. Für eigene Übungen gibt es nur die Muskeln. */
 export function ExerciseInfoSheet({ exercise, onClose }: { exercise: Exercise; onClose: () => void }) {
-  const info = EXERCISE_INFO[exercise.id]
-  const frames = info ? FIGURES[info.fig] : []
+  // Flexibility-Übungen bringen ihre Anleitung selbst mit, noch ohne Skizze
+  const flex = exercise.flex
+  const drawn = EXERCISE_INFO[exercise.id]
+  const info: { how: string[]; cue: string } | undefined = drawn ?? (flex ? { how: flex.how, cue: flex.cue } : undefined)
+  const frames = drawn ? FIGURES[drawn.fig] : []
   // Bilder ohne eigene Unterschrift heißen der Reihe nach Start, Mitte, Ende
   const plain = frames.map((f, n) => (f.label ? -1 : n)).filter((n) => n >= 0)
   const caption = (n: number) => (plain.length === 1 ? (frames.length === 1 ? 'Halten' : 'Ablauf') : n === plain[0] ? 'Start' : n === plain[plain.length - 1] ? 'Ende' : 'Mitte')
@@ -52,9 +56,23 @@ export function ExerciseInfoSheet({ exercise, onClose }: { exercise: Exercise; o
                 <span className="font-semibold text-akzent">Achte auf: </span>
                 {info.cue}
               </p>
+              {flex?.caution && (
+                <p className="karte border-gelb/50 p-3 text-sm">
+                  <span className="font-semibold text-gelb">Sicherheit: </span>
+                  {flex.caution}
+                </p>
+              )}
             </>
           ) : (
             <p className="text-sm text-gedimmt">Für diese Übung gibt es noch keine Anleitung.</p>
+          )}
+          {flex && (
+            <div className="space-y-1.5 text-xs text-gedimmt">
+              <p>
+                {flex.methods.map((m) => METHOD_LABEL[m]).join(' · ')} · Technik {flex.level} von 5 · Belastung {flex.load} von 5
+              </p>
+              {flex.stretched.length > 0 && <p>Gedehnt: {flex.stretched.map((m) => MUSCLE_SHORT[m]).join(', ')}. {exercise.primaryMuscles.length + exercise.secondaryMuscles.length > 0 ? 'Aktiv arbeiten:' : 'Kein Muskel arbeitet aktiv, die Übung zählt nicht als Satz.'}</p>}
+            </div>
           )}
           <div className="flex flex-wrap gap-1.5">
             {exercise.primaryMuscles.map((m) => (
@@ -69,7 +87,7 @@ export function ExerciseInfoSheet({ exercise, onClose }: { exercise: Exercise; o
             ))}
             <span className="chip">{EQUIPMENT_LABEL[exercise.equipment]}</span>
           </div>
-          {info && <p className="text-[11px] text-gedimmt">Die Skizzen sind vereinfacht und zeigen nur den groben Ablauf. Hell: Hauptmuskeln, grau: Nebenmuskeln.</p>}
+          {drawn && <p className="text-[11px] text-gedimmt">Die Skizzen sind vereinfacht und zeigen nur den groben Ablauf. Hell: Hauptmuskeln, grau: Nebenmuskeln.</p>}
         </div>
       </div>
     </div>,
