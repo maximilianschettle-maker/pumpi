@@ -10,6 +10,12 @@ export const RECOVERY_TOLERANCE_HOURS = 2
 /** Ab dieser Belastung (1–5) braucht eine Flexibility-Übung Erholung wie ein Kraftsatz. */
 export const FLEX_RECOVERY_LOAD = 3
 
+/**
+ * Bis zu so vielen Sätzen als Hauptmuskel gilt ein Muskel am selben Tag noch nicht als belastet:
+ * Nach einem kurzen Workout darf ein zweites ihn noch einmal trainieren. Ab dem nächsten Tag zählt die normale Erholung.
+ */
+export const LIGHT_SETS_SAME_DAY = 3
+
 type RecoverySettings = Pick<Settings, 'legRecoveryHours' | 'upperRecoveryHours'>
 
 export function recoveryHours(muscle: MuscleId, settings: RecoverySettings): number {
@@ -20,17 +26,32 @@ export function recoveryHours(muscle: MuscleId, settings: RecoverySettings): num
  * Letzte harte Belastung je Muskel. Nur Hauptmuskeln zählen: würden auch Nebenmuskeln
  * blockieren, wäre der Oberkörper praktisch dauernd gesperrt.
  */
-export function lastLoads(logs: SetLog[], exerciseById: Map<string, Exercise>, upTo: Date): Map<MuscleId, Date> {
+export function lastLoads(logs: SetLog[], exerciseById: Map<string, Exercise>, upTo: Date, opts: { lightSameDay?: boolean } = {}): Map<MuscleId, Date> {
   const loads = new Map<MuscleId, Date>()
   const limit = upTo.toISOString()
+  // Flexibility-Übungen: nur was körperlich fordert, braucht Erholung (Belastung ab 3 von 5); ein leicht empfundener Satz nicht
+  const counts = (l: SetLog, ex: Exercise) => !(ex.flex && (ex.flex.load < FLEX_RECOVERY_LOAD || l.feel === 1))
+  // Für ein zweites Workout am selben Tag: Sätze von heute je Hauptmuskel
+  const today = opts.lightSameDay ? upTo.toDateString() : undefined
+  const setsToday = new Map<MuscleId, number>()
+  if (today) {
+    for (const l of logs) {
+      if (l.isDeload || l.loggedAt > limit || new Date(l.loggedAt).toDateString() !== today) continue
+      const ex = exerciseById.get(l.exerciseId)
+      if (!ex || !counts(l, ex)) continue
+      for (const m of ex.primaryMuscles) setsToday.set(m, (setsToday.get(m) ?? 0) + 1)
+    }
+  }
   for (const l of logs) {
     if (l.isDeload || l.loggedAt > limit) continue
     const ex = exerciseById.get(l.exerciseId)
     if (!ex) continue
-    // Flexibility-Übungen: nur was körperlich fordert, braucht Erholung (Belastung ab 3 von 5); ein leicht empfundener Satz nicht
-    if (ex.flex && (ex.flex.load < FLEX_RECOVERY_LOAD || l.feel === 1)) continue
+    if (!counts(l, ex)) continue
     const at = new Date(l.loggedAt)
+    const sameDay = !!today && at.toDateString() === today
     for (const m of ex.primaryMuscles) {
+      // nur kurz angetippt: der Muskel hat heute noch Kraft für ein zweites Workout
+      if (sameDay && (setsToday.get(m) ?? 0) <= LIGHT_SETS_SAME_DAY) continue
       const prev = loads.get(m)
       if (!prev || at > prev) loads.set(m, at)
     }

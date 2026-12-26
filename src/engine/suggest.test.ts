@@ -231,6 +231,25 @@ describe('suggest: Regeln', () => {
     expect(h.ask(at(14, 19), 'home', 20).status).toBe('doneToday')
   })
 
+  it('zweites Workout am selben Tag: kurz belastete Muskeln sind noch frei, voll belastete nicht', () => {
+    const ex = SEED_EXERCISE_BY_ID
+    const set = (exerciseId: string, n: number, when: Date) => ({ id: `${exerciseId}-${n}-${when.getTime()}`, sessionId: 's', exerciseId, setNumber: n, weightKg: 20, reps: 8, loggedAt: when.toISOString() })
+    const morning = at(14, 7)
+    const logs = [
+      // zwei Sätze Curls: nur kurz
+      ...[1, 2].map((n) => set('langhantel-curls', n, morning)),
+      // vier Sätze Bankdrücken: volle Belastung
+      ...[1, 2, 3, 4].map((n) => set('bankdruecken-langhantel', n, morning)),
+    ]
+    const evening = at(14, 19)
+    const same = lastLoads(logs, ex, evening, { lightSameDay: true })
+    expect(same.has('bizeps')).toBe(false)
+    expect(same.has('brust')).toBe(true)
+    // ohne die Regel und ab dem nächsten Tag zählt jede Belastung wie bisher
+    expect(lastLoads(logs, ex, evening).has('bizeps')).toBe(true)
+    expect(lastLoads(logs, ex, at(15, 7), { lightSameDay: true }).has('bizeps')).toBe(true)
+  })
+
   it('heute ausgelassen', () => {
     const h = new History().standardWeek(7)
     expect(h.ask(at(14, 19), 'home', 20, { skips: [{ date: at(14, 8).toISOString() }] }).status).toBe('skippedToday')

@@ -274,7 +274,11 @@ export default function StartPage() {
   const [live, setLive] = useState<LiveUnit | undefined>(() => storedLive(today))
 
   // Der heutige Trainingstermin aus dem Wochenplan gibt Ort und Zeit vor, sonst Gym mit 40 Minuten
-  const todaysSlot = useMemo(() => week?.slots.find((s) => dayKey(s.start) === today && !s.slot.sport && s.status !== 'missed'), [week, today])
+  // Bei zwei Terminen am Tag gilt der nächste offene: nach dem ersten Training führt die Startseite zum zweiten.
+  const todaysSlot = useMemo(() => {
+    const mine = (week?.slots ?? []).filter((s) => dayKey(s.start) === today && !s.slot.sport && s.status !== 'missed')
+    return mine.find((s) => s.status === 'open') ?? mine[0]
+  }, [week, today])
   const choice: Choice = useMemo(() => {
     if (override) return override
     return todaysSlot ? { location: todaysSlot.slot.location, minutes: todaysSlot.slot.maxMinutes } : { location: 'gym', minutes: 40 }
@@ -337,7 +341,9 @@ export default function StartPage() {
   // Steht heute kein Training im Plan (nur eine andere Sportart oder gar nichts), drängt sich kein Workout vor.
   // Ohne eigenen Plan bleibt es beim Vorschlag, sonst stünde die Startseite an freien Tagen leer da.
   const sportOnly = !todaysSlot && (sportToday.length > 0 || sportDone.length > 0 || !!settings.standardCustom)
-  const showOptions = !running && (suggestion.status === 'train' || forceTrain) && (!sportOnly || forceTrain)
+  // heute schon trainiert, aber im Plan steht noch ein offener Termin: dessen Workout kommt ohne Umweg
+  const secondPlanned = suggestion.status === 'doneToday' && todaysSlot?.status === 'open'
+  const showOptions = !running && (suggestion.status === 'train' || forceTrain || secondPlanned) && (!sportOnly || forceTrain)
 
   function startUnit(slotId: string) {
     const next = { slotId, startedAt: new Date().toISOString() }
@@ -568,11 +574,11 @@ export default function StartPage() {
             </div>
           )}
 
-          {(suggestion.status === 'doneToday' || suggestion.status === 'rest') && !forceTrain && (
+          {(suggestion.status === 'doneToday' || suggestion.status === 'rest') && !forceTrain && !secondPlanned && (
             <div className="karte space-y-3 p-4">
               <p className="text-sm">{suggestion.note}</p>
               <button type="button" className="taste w-full" onClick={() => setForceTrain(true)}>
-                Trotzdem Vorschläge zeigen
+                {suggestion.status === 'doneToday' ? 'Zweites Workout vorschlagen' : 'Trotzdem Vorschläge zeigen'}
               </button>
             </div>
           )}
@@ -583,7 +589,7 @@ export default function StartPage() {
 
               {suggestion.status === 'train' && suggestion.note && <p className="text-sm text-gedimmt">{suggestion.note}</p>}
 
-              {planned && !simple && <p className="text-xs text-gedimmt">Die Empfehlung kommt aus deinem Wochenplan.</p>}
+              {planned && !simple && <p className="text-xs text-gedimmt">{secondPlanned ? 'Dein zweites Training heute, aus deinem Wochenplan und abgestimmt auf das erste.' : 'Die Empfehlung kommt aus deinem Wochenplan.'}</p>}
 
               {options.length === 0 ? (
                 <p className="karte p-4 text-sm text-gedimmt">

@@ -83,7 +83,7 @@ export function stateFromHistory(
 ): PlanState {
   return {
     volume: loggedVolume(input.logs, input.exercises, input.targets, windowStart(input.now), input.now),
-    loads: lastLoads(input.logs, input.exercises, input.now),
+    loads: lastLoads(input.logs, input.exercises, input.now, { lightSameDay: true }),
     blocks: input.blocks,
     targets: input.targets,
     settings: input.settings,
@@ -168,7 +168,7 @@ export function suggest(input: SuggestInput): Suggestion {
 
   if (trainedDays.has(today)) {
     status = 'doneToday'
-    note = 'Heute hast du schon trainiert. Mehr als ein Workout pro Tag ist nicht vorgesehen.'
+    note = 'Heute hast du schon trainiert. Ein zweites Workout baut darauf auf: Es nimmt, was heute noch nicht oder nur kurz dran war.'
   } else if (input.skips.some((s) => dayKey(new Date(s.date)) === today)) {
     status = 'skippedToday'
   } else if (streak >= maxDays) {

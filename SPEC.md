@@ -820,3 +820,8 @@ Logik in `src/engine/flexPlan.ts`. Am Krafttraining, an der Empfehlung und am Wo
 - Neues Calisthenics-Workout „Handstand Einstieg" (ca. 14 Min.): Hollow Body Hold, Wall Walks, Handstand an der Wand.
 - Nachtrag: Mit Kraft und Calisthenics im Profil stehen alle Calisthenics-Workouts unter Start → Calisthenics (Abschnitt „Calisthenics-Workouts"), nicht mehr in der Bibliothek der Plan-Seite; dort und unter „Etwas anderes machen" auf der Startseite führt ein Link hin. Mit nur Calisthenics im Profil bleiben sie zusätzlich in der Bibliothek.
 - Nachtrag: Die Calisthenics-Workouts unter Start → Calisthenics öffnen die Vorschau vor dem Start (optionales Warm-up, Anpassen für heute); der Stift daneben führt zum dauerhaften Bearbeiten.
+
+## 13h. Zweites Workout am selben Tag (26.12.2026, gebaut)
+
+- Startseite: Bei zwei Trainingsterminen am Tag gilt der nächste offene. Nach dem ersten Training steht das Workout des zweiten Termins direkt da (mit dessen Ort und Zeit). Ohne zweiten Termin: Hinweis und Knopf „Zweites Workout vorschlagen".
+- Erholung am selben Tag: Ein Muskel mit höchstens 3 Sätzen als Hauptmuskel an diesem Tag gilt für ein zweites Workout noch nicht als belastet (`LIGHT_SETS_SAME_DAY` in `engine/recovery.ts`). Ab dem nächsten Tag zählt die normale Erholung wie bisher. Gilt für Empfehlung und Wochenplaner, nicht für die Erholungs-Anzeigen.
