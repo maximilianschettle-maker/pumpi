@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Check, ChevronRight, Plus, Target, X } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Pencil, Plus, Target, X } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -122,10 +122,12 @@ export default function SkillsPage() {
       {caliWorkouts.length > 0 && (
         <section className="space-y-2">
           <h2 className="ueberschrift">Calisthenics-Workouts</h2>
+          <p className="text-xs text-gedimmt">Antippen zeigt das Workout vor dem Start. Dort kannst du ein Warm-up dazunehmen und es für heute anpassen.</p>
           <ul className="space-y-2">
             {caliWorkouts.map((t) => (
-              <li key={t.id}>
-                <Link to={`/vorlage/${t.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+              <li key={t.id} className="karte flex items-center">
+                {/* führt zur Vorschau vor dem Start: dort gibt es das Warm-up und die Anpassung für heute */}
+                <Link to="/start" state={{ template: t }} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-3 active:opacity-70">
                   <div className="min-w-0 flex-1">
                     <div className="font-medium">{t.name}</div>
                     <div className="mt-0.5 text-xs text-gedimmt">
@@ -133,6 +135,9 @@ export default function SkillsPage() {
                     </div>
                   </div>
                   <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                </Link>
+                <Link to={`/vorlage/${t.id}`} aria-label={`${t.name} dauerhaft bearbeiten`} className="flex h-14 w-12 shrink-0 items-center justify-center border-l border-rand text-gedimmt active:opacity-70">
+                  <Pencil size={16} aria-hidden />
                 </Link>
               </li>
             ))}
