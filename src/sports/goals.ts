@@ -40,7 +40,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'cm', label: 'Abstand Becken–Boden', better: 'weniger', how: 'Im Seitspagat mit gestreckten Knien den Abstand vom Schritt zum Boden messen.' },
     steps: [{ label: 'Einstieg', value: 40 }, { label: 'Halber Weg', value: 25 }, { label: 'Fast unten', value: 10 }, { label: 'Am Boden', value: 0 }],
     needs: [{ id: 'frosch', text: 'Frosch-Dehnung 60 Sek. ruhig halten' }, { id: 'graetsche', text: 'Grätschsitz mit aufrechtem Becken, Beine mindestens im rechten Winkel' }, { id: 'kraft', text: 'Straddle-Beinheben im Sitzen: 8 saubere Wiederholungen' }],
-    workouts: ['flex-pancake-aktive-kompression', 'flex-straddle-compression-intensiv'],
+    workouts: ['flex-seitspagat-intensiv', 'flex-pancake-aktive-kompression', 'flex-straddle-compression-intensiv'],
     caution: 'Nur aufgewärmt messen und üben. Geh bis zu einem deutlichen, aber gut aushaltbaren Ziehen; bei stechendem Schmerz sofort heraus.',
   },
   {
@@ -52,7 +52,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'cm', label: 'Abstand Brust–Boden', better: 'weniger', modes: true, how: 'Im Grätschsitz mit gestreckten Knien nach vorn gehen und den Abstand vom Brustbein zum Boden messen. Aktiv: ohne Ziehen der Hände. Passiv: mit Hilfe der Hände oder der Schwerkraft.' },
     steps: [{ label: 'Einstieg', value: 40 }, { label: 'Halber Weg', value: 25 }, { label: 'Fast unten', value: 10 }, { label: 'Am Boden', value: 0 }],
     needs: [{ id: 'becken', text: 'Im Grätschsitz kippt das Becken nach vorn, ohne dass der Rücken rund wird' }, { id: 'adduktoren', text: 'Frosch-Dehnung 60 Sek. ruhig halten' }, { id: 'aktiv', text: 'Good Mornings im Grätschsitz: 8 saubere Wiederholungen' }],
-    workouts: ['flex-pancake-aktive-kompression', 'flex-straddle-compression-intensiv'],
+    workouts: ['flex-pancake-intensiv', 'flex-pancake-aktive-kompression', 'flex-straddle-compression-intensiv'],
     caution: 'Nur aufgewärmt messen und üben. Geh bis zu einem deutlichen, aber gut aushaltbaren Ziehen; bei stechendem Schmerz sofort heraus.',
   },
   {
@@ -64,7 +64,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'cm', label: 'Abstand Brust–Oberschenkel', better: 'weniger', modes: true, how: 'Im Sitzen mit gestreckten Knien nach vorn gehen und den Abstand vom Brustbein zu den Oberschenkeln messen. Aktiv: ohne Ziehen der Hände. Passiv: mit Hilfe der Hände.' },
     steps: [{ label: 'Einstieg', value: 30 }, { label: 'Halber Weg', value: 15 }, { label: 'Fast geschlossen', value: 5 }, { label: 'Geschlossen', value: 0 }],
     needs: [{ id: 'becken', text: 'Im Langsitz aufrecht sitzen, ohne dass das Becken nach hinten kippt' }, { id: 'hamstrings', text: 'Vorbeuge im Sitzen 60 Sek. mit langem Rücken' }, { id: 'kompression', text: 'Pike-Beinheben im Sitzen: 10 saubere Wiederholungen' }],
-    workouts: ['flex-pike-compression-intensiv', 'flex-compression-basics'],
+    workouts: ['flex-pike-intensiv', 'flex-pike-compression-intensiv', 'flex-compression-basics'],
   },
   {
     id: 'aktive-beinbeweglichkeit',
@@ -75,7 +75,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'grad', label: 'Winkel des gehobenen Beins nach vorn', better: 'mehr', sides: true, how: 'Im Stand das gestreckte Bein ohne Schwung nach vorn heben und 3 Sek. halten. Winkel zwischen Standbein und gehobenem Bein schätzen oder per Foto von der Seite messen (waagerecht = 90°).' },
     steps: [{ label: 'Unter Hüfthöhe', value: 70 }, { label: 'Hüfthöhe', value: 90 }, { label: 'Über Hüfthöhe', value: 110 }, { label: 'Hoch', value: 130 }],
     needs: [{ id: 'passiv', text: 'Passiv kommt das Bein deutlich höher als aktiv (halber Spagat ohne Mühe)' }, { id: 'hueftbeuger', text: 'Beinheben im Stand 10 Sek. oben halten' }, { id: 'standbein', text: 'Das Standbein bleibt gestreckt, das Becken gerade' }],
-    workouts: ['flex-ballet-developpe', 'flex-laengsspagat-intensiv', 'flex-pike-compression-intensiv'],
+    workouts: ['flex-pike-intensiv', 'flex-ballet-developpe', 'flex-laengsspagat-intensiv', 'flex-pike-compression-intensiv'],
   },
   {
     id: 'schulterbeweglichkeit',
@@ -86,7 +86,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'cm', label: 'Abstand Handgelenke–Wand', better: 'weniger', how: 'Mit dem Rücken an die Wand stellen, Rippen und unterer Rücken bleiben an der Wand. Gestreckte Arme über den Kopf führen und den Abstand der Handgelenke zur Wand messen.' },
     steps: [{ label: 'Einstieg', value: 20 }, { label: 'Besser', value: 10 }, { label: 'Fast an der Wand', value: 5 }, { label: 'An der Wand', value: 0 }],
     needs: [{ id: 'brustwirbel', text: 'Kobra oder Brustwirbelsäulen-Streckung ohne Druck im unteren Rücken' }, { id: 'lat', text: 'Schulteröffnung auf einer Erhöhung 45 Sek. halten' }, { id: 'kraft', text: 'Überkopf-Heben in Bauchlage: 10 saubere Wiederholungen' }],
-    workouts: ['flex-handstand-kraft-mobilitaet', 'flex-press-vorbereitung'],
+    workouts: ['flex-schultern-intensiv', 'flex-handstand-kraft-mobilitaet', 'flex-press-vorbereitung'],
   },
   {
     id: 'bruecke',
@@ -97,7 +97,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'cm', label: 'Abstand Hände–Fersen', better: 'weniger', how: 'In der Brücke mit gestreckten Armen den Abstand zwischen Handballen und Fersen messen (am besten per Foto von der Seite).' },
     steps: [{ label: 'Arme gestreckt', value: 100 }, { label: 'Enger', value: 80 }, { label: 'Schultern über den Händen', value: 60 }, { label: 'Eng', value: 40 }],
     needs: [{ id: 'schulter', text: 'Arme an der Wand ganz über Kopf, ohne Hohlkreuz' }, { id: 'hueftbeuger', text: 'Tiefer Ausfallschritt 60 Sek. je Seite' }, { id: 'kraft', text: 'Glute Bridge: 15 saubere Wiederholungen mit Halt oben' }, { id: 'handgelenke', text: 'Handgelenke vertragen das Stützen mit gestreckten Armen' }],
-    workouts: ['flex-handstand-kraft-mobilitaet'],
+    workouts: ['flex-bruecke-intensiv', 'flex-handstand-kraft-mobilitaet'],
     caution: 'Rückbeugen nur aufgewärmt und ohne Schmerz im unteren Rücken. Neue Elemente zuerst mit Hilfestellung und auf einer Matte üben.',
   },
   {
@@ -109,7 +109,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'grad', label: 'Winkel zwischen beiden Füßen in der ersten Position', better: 'mehr', how: 'In der ersten Position stehen, die Knie zeigen über die Zehen. Den Winkel zwischen beiden Füßen messen (Fersen zusammen; gerade nebeneinander = 0°, eine Linie = 180°).' },
     steps: [{ label: 'Einstieg', value: 90 }, { label: 'Solide', value: 120 }, { label: 'Weit', value: 150 }, { label: 'Volle Auswärtsdrehung', value: 180 }],
     needs: [{ id: 'aktiv', text: 'Clamshells: 15 saubere Wiederholungen je Seite' }, { id: 'halten', text: 'Die Auswärtsdrehung im Plié halten, Knie über den Zehen' }, { id: 'passiv', text: 'Frosch-Dehnung 60 Sek. ruhig halten' }],
-    workouts: ['flex-ballet-turnout', 'flex-ballet-full-body'],
+    workouts: ['flex-hueftoeffnung-intensiv', 'flex-ballet-turnout', 'flex-ballet-full-body'],
     caution: 'Turnout nie aus dem Knie oder dem Fuß erzwingen: Die Knie zeigen immer in dieselbe Richtung wie die Zehen.',
   },
   {
@@ -156,7 +156,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'grad', label: 'Winkel zwischen beiden Beinen', better: 'mehr', sides: true, how: 'Im Penché 3 Sek. halten. Winkel zwischen Standbein und gehobenem Bein per Foto von der Seite messen (Spagat = 180°).' },
     steps: [{ label: 'Einstieg', value: 110 }, { label: 'Weit', value: 135 }, { label: 'Fast Spagat', value: 160 }, { label: 'Stand-Spagat', value: 180 }],
     needs: [{ id: 'spagat', text: 'Längsspagat am Boden nahezu erreicht (höchstens 5 cm Abstand)' }, { id: 'arabesque', text: 'Arabesque auf Hüfthöhe 5 Sek. halten' }, { id: 'standbein', text: 'Halber Spagat 60 Sek. mit langem Rücken auf der Standbein-Seite' }],
-    workouts: ['flex-ballet-arabesque-penche', 'flex-laengsspagat-intensiv'],
+    workouts: ['flex-needle-scorpion', 'flex-ballet-arabesque-penche', 'flex-laengsspagat-intensiv'],
     caution: 'Rückbeugen nur aufgewärmt und ohne Schmerz im unteren Rücken. Neue Elemente zuerst mit Hilfestellung und auf einer Matte üben.',
   },
   {
@@ -179,7 +179,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'grad', label: 'Winkel zwischen beiden Beinen', better: 'mehr', sides: true, how: 'In der Y-Scale 3 Sek. halten, beide Knie gestreckt. Winkel zwischen Standbein und gehaltenem Bein per Foto von vorn messen.' },
     steps: [{ label: 'Einstieg', value: 100 }, { label: 'Weit', value: 130 }, { label: 'Fast oben', value: 155 }, { label: 'Oben', value: 175 }],
     needs: [{ id: 'seitspagat', text: 'Seitspagat oder Grätsche im Sitzen weit geöffnet' }, { id: 'balance', text: 'Einbeinstand 30 Sek. ohne Wackeln' }, { id: 'hamstrings', text: 'Halber Spagat 60 Sek. mit gestrecktem Knie' }],
-    workouts: ['flex-ballet-developpe', 'flex-ballet-grand-battement'],
+    workouts: ['flex-seitspagat-intensiv', 'flex-ballet-developpe', 'flex-ballet-grand-battement'],
     caution: 'Nur aufgewärmt messen und üben. Geh bis zu einem deutlichen, aber gut aushaltbaren Ziehen; bei stechendem Schmerz sofort heraus.',
   },
   {
@@ -191,7 +191,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'wdh', label: 'Saubere Radschläge am Stück', better: 'mehr', how: 'Auf einer Linie am Boden turnen. Es zählen nur Radschläge mit gestreckten Armen, bei denen Hände und Füße auf der Linie landen.' },
     steps: [{ label: 'Der erste', value: 1 }, { label: 'Sicher', value: 3 }, { label: 'Beide Seiten', value: 5 }, { label: 'In Serie', value: 10 }],
     needs: [{ id: 'stuetz', text: 'Handstand an der Wand 20 Sek.' }, { id: 'graetsche', text: 'Grätsche im Stand weit geöffnet, Hände am Boden' }, { id: 'handgelenke', text: 'Handgelenke vertragen das Stützen mit Schwung' }],
-    workouts: ['flex-handstand-kraft-mobilitaet'],
+    workouts: ['flex-seitspagat-intensiv', 'flex-handstand-kraft-mobilitaet'],
     caution: 'Zuerst mit Hilfestellung, auf einer Matte und mit genug Platz üben. Bei Schwindel oder Schmerz in Handgelenk, Schulter oder Rücken abbrechen.',
   },
   {
@@ -203,7 +203,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'grad', label: 'Winkel zwischen beiden Beinen', better: 'mehr', sides: true, how: 'In der Needle 3 Sek. halten. Winkel zwischen Standbein und oberem Bein per Foto von der Seite messen (Spagat = 180°).' },
     steps: [{ label: 'Einstieg', value: 120 }, { label: 'Weit', value: 150 }, { label: 'Fast Spagat', value: 170 }, { label: 'Spagat', value: 180 }],
     needs: [{ id: 'spagat', text: 'Längsspagat am Boden nahezu erreicht (höchstens 5 cm Abstand)' }, { id: 'vorbeuge', text: 'Vorbeuge im Stand: Handflächen am Boden bei gestreckten Knien' }, { id: 'balance', text: 'Einbeinstand 30 Sek. ohne Wackeln' }],
-    workouts: ['flex-laengsspagat-intensiv', 'flex-ballet-arabesque-penche'],
+    workouts: ['flex-needle-scorpion', 'flex-laengsspagat-intensiv', 'flex-ballet-arabesque-penche'],
     caution: 'Nur aufgewärmt messen und üben. Geh bis zu einem deutlichen, aber gut aushaltbaren Ziehen; bei stechendem Schmerz sofort heraus.',
   },
   {
@@ -215,7 +215,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'cm', label: 'Abstand Fuß–Kopf', better: 'weniger', sides: true, how: 'Im Scorpion 3 Sek. halten und den Abstand vom gehaltenen Fuß zum Hinterkopf per Foto von der Seite schätzen.' },
     steps: [{ label: 'Fuß gegriffen', value: 40 }, { label: 'Näher', value: 25 }, { label: 'Fast am Kopf', value: 10 }, { label: 'Am Kopf', value: 0 }],
     needs: [{ id: 'bruecke', text: 'Brücke mit gestreckten Armen 20 Sek.' }, { id: 'schulter', text: 'Arme an der Wand ganz über Kopf, ohne Hohlkreuz' }, { id: 'hueftbeuger', text: 'Couch Stretch 60 Sek. je Seite' }, { id: 'balance', text: 'Einbeinstand 30 Sek. ohne Wackeln' }],
-    workouts: ['flex-ballet-arabesque-penche', 'flex-handstand-kraft-mobilitaet'],
+    workouts: ['flex-needle-scorpion', 'flex-bruecke-intensiv', 'flex-ballet-arabesque-penche', 'flex-handstand-kraft-mobilitaet'],
     caution: 'Rückbeugen nur aufgewärmt und ohne Schmerz im unteren Rücken. Neue Elemente zuerst mit Hilfestellung und auf einer Matte üben.',
   },
   {
@@ -227,7 +227,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'wdh', label: 'Saubere Wiederholungen am Stück', better: 'mehr', how: 'Es zählen nur Wiederholungen ohne Hilfestellung, mit gestreckten Armen und kontrollierter Landung.' },
     steps: [{ label: 'Der erste', value: 1 }, { label: 'Sicher', value: 3 }, { label: 'Beide Seiten', value: 5 }, { label: 'In Serie', value: 8 }],
     needs: [{ id: 'bruecke', text: 'Brücke mit gestreckten Armen 30 Sek., Schultern über den Händen' }, { id: 'erhoeht', text: 'Kickover mit den Füßen auf einer Erhöhung gelingt sicher' }, { id: 'handstand', text: 'Handstand an der Wand 30 Sek.' }],
-    workouts: ['flex-handstand-kraft-mobilitaet'],
+    workouts: ['flex-bruecke-intensiv', 'flex-handstand-kraft-mobilitaet'],
     caution: 'Zuerst mit Hilfestellung, auf einer Matte und mit genug Platz üben. Bei Schwindel oder Schmerz in Handgelenk, Schulter oder Rücken abbrechen.',
   },
   {
@@ -239,7 +239,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'wdh', label: 'Saubere Wiederholungen am Stück', better: 'mehr', how: 'Es zählen nur Wiederholungen ohne Hilfestellung, mit gestreckten Armen und kontrollierter Landung.' },
     steps: [{ label: 'Der erste', value: 1 }, { label: 'Sicher', value: 3 }, { label: 'Beide Seiten', value: 5 }, { label: 'In Serie', value: 8 }],
     needs: [{ id: 'bruecke', text: 'Brücke mit gestreckten Armen 30 Sek., Schultern über den Händen' }, { id: 'aufstehen', text: 'Aus der Brücke in den Stand aufstehen' }, { id: 'handstand', text: 'Handstand an der Wand 30 Sek.' }, { id: 'spagat', text: 'Längsspagat nahezu erreicht (höchstens 10 cm Abstand)' }],
-    workouts: ['flex-handstand-kraft-mobilitaet'],
+    workouts: ['flex-bruecke-intensiv', 'flex-handstand-kraft-mobilitaet'],
     caution: 'Zuerst mit Hilfestellung, auf einer Matte und mit genug Platz üben. Bei Schwindel oder Schmerz in Handgelenk, Schulter oder Rücken abbrechen.',
   },
   {
@@ -251,7 +251,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'wdh', label: 'Saubere Wiederholungen am Stück', better: 'mehr', how: 'Es zählen nur Wiederholungen ohne Hilfestellung, mit gestreckten Armen und kontrollierter Landung.' },
     steps: [{ label: 'Der erste', value: 1 }, { label: 'Sicher', value: 3 }, { label: 'Beide Seiten', value: 5 }, { label: 'In Serie', value: 8 }],
     needs: [{ id: 'bruecke', text: 'Brücke mit gestreckten Armen 30 Sek., Schultern über den Händen' }, { id: 'abgang', text: 'Aus dem Stand kontrolliert rückwärts in die Brücke gehen' }, { id: 'kickover', text: 'Bridge Kickover gelingt sicher' }, { id: 'spagat', text: 'Längsspagat nahezu erreicht (höchstens 10 cm Abstand)' }],
-    workouts: ['flex-handstand-kraft-mobilitaet'],
+    workouts: ['flex-bruecke-intensiv', 'flex-handstand-kraft-mobilitaet'],
     caution: 'Zuerst mit Hilfestellung, auf einer Matte und mit genug Platz üben. Bei Schwindel oder Schmerz in Handgelenk, Schulter oder Rücken abbrechen.',
   },
   {
@@ -274,7 +274,7 @@ export const FLEX_GOALS: FlexGoal[] = [
     measure: { unit: 'wdh', label: 'Saubere Straddle Press am Stück', better: 'mehr', how: 'Es zählen nur Wiederholungen ohne Absprung, mit gestreckten Armen, aus dem Stand bis in den gehaltenen Handstand.' },
     steps: [{ label: 'Die erste', value: 1 }, { label: 'Sicher', value: 3 }, { label: 'In Serie', value: 5 }, { label: 'Stark', value: 8 }],
     needs: [{ id: 'handstand', text: 'Handstand an der Wand (Brust zur Wand) 45 Sek.' }, { id: 'pancake', text: 'Pancake nahezu am Boden (höchstens 10 cm Abstand)' }, { id: 'kompression', text: 'Straddle-Kompression im Sitzen 15 Sek. halten' }, { id: 'negativ', text: 'Negative Press: 5 kontrollierte Wiederholungen' }, { id: 'lean', text: 'Straddle-Lean: Schultern deutlich vor den Händen, Füße werden leicht' }],
-    workouts: ['flex-press-vorbereitung', 'flex-straddle-press', 'flex-advanced-compression-press'],
+    workouts: ['flex-pancake-intensiv', 'flex-press-vorbereitung', 'flex-straddle-press', 'flex-advanced-compression-press'],
     caution: 'Setzt einen sicheren Handstand an der Wand voraus. Handgelenke vorher aufwärmen.',
   },
 ]

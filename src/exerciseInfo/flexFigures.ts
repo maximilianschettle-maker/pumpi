@@ -277,6 +277,81 @@ export const FLEX_FIGURES: Record<string, Pose[]> = {
     P(54, 43.5, 10, [60, 91, -1], [34, 67, 1], { head: 0, props: [['rect', 18, 68, 26, 24]], label: 'Hüfte über die Schultern' }),
     P(56, 43, 5, [60, 91, -1], [-80, -80], { foot: -80, head: 0, props: [['rect', 18, 68, 26, 24]], label: 'Füße ohne Sprung abheben' }),
   ],
+  // Intensives Flexibilitätstraining: Seitspagat und Grätsche
+  cossack: [
+    P(50, 64, 180, [40, -60], [70, 91, 1], { sw: 9, hw: 4, label: 'von vorn: sehr breiter Stand' }),
+    P(60, 80, 180, [40, -60], [68, 91, 1], { sw: 9, hw: 4, leg2: [24, 90, -1], foot2: 180, label: 'ein Bein tief beugen, das andere bleibt gestreckt' }),
+  ],
+  horseStance: [P(50, 76, 180, [40, -60], [70, 91, 1], { sw: 9, hw: 4, label: 'von vorn: Knie nach außen drücken' })],
+  seitspagat: [
+    P(50, 74, 180, [5, -5], [60, 60], { sw: 9, hw: 4, foot: 120, props: [['rect', 37, 75, 8, 17], ['rect', 55, 75, 8, 17]], label: 'von vorn: Hände stützen' }),
+    P(50, 86, 180, [5, -5], [86, 86], { sw: 9, hw: 4, foot: 180, label: 'Zehen zeigen zur Decke' }),
+  ],
+  halberSeitspagat: [P(50, 74, 180, [5, -5], [4, -90], { sw: 9, hw: 4, leg2: [15, 90, -1], foot: -90, foot2: -90, label: 'von vorn: ein Knie am Boden, ein Bein gestreckt zur Seite' })],
+  // Vorbeuge im Stand
+  vorbeugeStand: [stand(), P(44, 60, 30, [54, 91, 1], [44, 91, 1], { head: 40, label: 'aus der Hüfte nach unten hängen' })],
+  goodMorning: [
+    stand([120, -100]),
+    P(40, 60, 100, [40, 180], [46, 91, 1], { head: 95, label: 'Hüfte nach hinten, Rücken gerade' }),
+  ],
+  standwaage: [stand(), P(46, 59, 95, [10, 10], STAND, { leg2: [-88, -88], foot2: -20, head: 95, label: 'Rücken und Bein eine Linie' })],
+  // Rückbeuge und Brücke
+  fadenNadel: [
+    quad(0, DOWN, { arm2: [-40, -70], head: 60, label: 'Arm unter dem Körper durchschieben' }),
+    quad(0, DOWN, { arm2: [180, 180], head: 150, label: 'zur Decke aufdrehen' }),
+  ],
+  bwsRolle: [P(58, 88, -100, [-100, -100], [78, 91, 1], { head: -85, props: [['circle', 41, 88, 3.5]], label: 'oberer Rücken sinkt über die Rolle' })],
+  kamel: [
+    P(50, 74, -165, [46, 72, -1], [0, -90], { foot: -90, head: -160, label: 'Hände am unteren Rücken' }),
+    P(52, 74, -132, [36, 85, -1], [-7, -90], { foot: -90, head: -105, label: 'Hüfte vor, Hände zu den Fersen' }),
+  ],
+  wandBruecke: [
+    P(48, 60, -150, [14, 28, -1], [44, 91, 1], { head: -140, props: [['line', 12, 4, 12, 92]], label: 'Hände an die Wand' }),
+    P(50, 62, -120, [14, 64, 1], [44, 91, 1], { head: -100, props: [['line', 12, 4, 12, 92]], label: 'Schritt für Schritt nach unten laufen' }),
+  ],
+  brueckeErhoeht: [P(54, 60, -108, [28, 91, 1], [70, 75, 1], { head: 20, props: [['rect', 64, 76, 24, 16]], label: 'Füße erhöht, Arme gestreckt' })],
+  bruecke: [
+    P(58, 62, -105, [30, 91, 1], [68, 91, 1], { head: 20, label: 'Arme gestreckt' }),
+    P(48, 66, -93, [30, 91, 1], [68, 91, 1], { head: 20, label: 'Beine strecken, Brust über die Hände' }),
+  ],
+  // Schultern
+  dislocates: [
+    P(50, 60, 180, [30, 30], [3, 0], { sw: 9, hw: 4, hold: 'bar', label: 'von vorn: sehr breit greifen' }),
+    P(50, 60, 180, [150, 150], [3, 0], { sw: 9, hw: 4, hold: 'bar', label: 'gestreckt über den Kopf und hinter den Rücken' }),
+  ],
+  wandSlides: [
+    P(50, 59, 180, [80, 180], [50, 91, 1], { props: [['line', 64, 4, 64, 92]], label: 'Unterarme an der Wand' }),
+    P(50, 59, 180, [62, 13, -1], [50, 91, 1], { props: [['line', 64, 4, 64, 92]], label: 'nach oben schieben, Hände abheben' }),
+  ],
+  armeHinten: [stand([-15, -15]), stand([-65, -65], { label: 'gestreckte Arme nach hinten oben heben' })],
+  puppyLiftoff: [
+    P(30, 74, 60, [85, 88], [0, -90], { foot: -90, head: 80 }),
+    P(30, 74, 60, [102, 102], [0, -90], { foot: -90, head: 80, label: 'Hände abheben' }),
+  ],
+  puppy: [P(30, 74, 60, [85, 88], [0, -90], { foot: -90, head: 80, label: 'Hüfte über den Knien, Brust zum Boden' })],
+  brustdehnungWand: [P(50, 60, 180, [90, 180], [3, 0], { sw: 9, hw: 4, arm2: [-5, 5], props: [['line', 73, 4, 73, 92]], label: 'von vorn: Unterarm an der Wand, Oberkörper wegdrehen' })],
+  schulterstreckungSitz: [P(44, 88, -155, [24, 89, -1], [64, 91, 1], { head: -170, label: 'Hände hinter dem Po, Po nach vorn rutschen' })],
+  // Hüfte
+  neunzigNeunzig: [
+    P(50, 58, 180, [110, 150], [150, -90], { sw: 8, hw: 4, floor: false, leg2: [-90, 0], foot: -90, foot2: 0, label: 'von oben: beide Knie rechtwinklig' }),
+    P(50, 58, 180, [110, 150], [90, 0], { sw: 8, hw: 4, floor: false, leg2: [-150, 90], foot: 0, foot2: 90, label: 'Seite wechseln' }),
+  ],
+  tiefeHocke: [P(40, 80, 165, [56, 70, -1], [50, 91, 1], { label: 'Fersen am Boden, Ellbogen innen an den Knien' })],
+  fireHydrant: [quad(0, DOWN), quad(0, DOWN, { leg2: [80, -80], foot2: -90, label: 'Knie anheben und groß kreisen' })],
+  ausfallschrittKnieHeben: [
+    P(46, 80, 180, [25, 45], [64, 91, 1], { leg2: [-51, -90], foot2: -90 }),
+    P(46, 78, 180, [25, 45], [64, 91, 1], { leg2: [17, 86, 1], foot2: 0, label: 'hinteres Knie abheben' }),
+  ],
+  taube: [
+    P(46, 83, 175, [10, 10], [78, -76], { leg2: [-80, -80], foot: -90, foot2: -90 }),
+    P(46, 83, 95, [92, 92], [78, -76], { leg2: [-80, -80], foot: -90, foot2: -90, head: 95, label: 'Oberkörper ablegen' }),
+  ],
+  // Needle und Scorpion
+  bogen: [P(50, 89, -135, [57.5, 71, 1], [105, -150], { head: -150, foot: -150, label: 'Füße in die Hände drücken' })],
+  taenzer: [P(46, 59, 150, [130, 130], STAND, { leg2: [-100, 160], arm2: [35.7, 41.2, 1], foot2: 180, head: 160, label: 'Fuß in die Hand drücken' })],
+  mermaid: [P(46, 83, 180, [20, 60], [78, -76], { leg2: [-80, 175], arm2: [32, 70, 1], foot: -90, foot2: 180, label: 'hinteren Fuß greifen' })],
+  needleWand: [P(30, 59, 35, [46, 91, 1], [30, 91, 1], { leg2: [-170, -170], foot2: 180, head: 35, props: [['line', 22, 4, 22, 92]], label: 'Fuß wandert an der Wand nach oben' })],
+  scorpionGurt: [P(46, 59, 170, [-170, -110], STAND, { leg2: [-105, 170], foot2: 180, head: 170, props: [['line', 36.8, 19.5, 33.3, 36]], label: 'Gurt über den Kopf, Fuß drückt nach hinten oben' })],
 }
 
 export const FLEX_FIGURE_OF: Record<string, string> = {
@@ -385,4 +460,51 @@ export const FLEX_FIGURE_OF: Record<string, string> = {
   'flex-ballet-wadendehnung': 'wadendehnung',
   'flex-ballet-frosch-passiv': 'frosch',
   'flex-ballet-graetsche-vorbeuge': 'graetschsitz',
+  // Intensives Flexibilitätstraining
+  'flex-adduktoren-wippen': 'halberSeitspagat',
+  'flex-cossack-squat': 'cossack',
+  'flex-horse-stance': 'horseStance',
+  'flex-seitspagat-slides': 'seitspagat',
+  'flex-seitspagat-isometrisch': 'seitspagat',
+  'flex-halber-seitspagat': 'halberSeitspagat',
+  'flex-seitspagat-gestuetzt': 'seitspagat',
+  'flex-schmetterling-aktiv': 'schmetterling',
+  'flex-pancake-gewicht': 'graetschsitz',
+  'flex-pnf-adduktoren': 'graetschsitz',
+  'flex-graetsche-seitneigung': 'graetschsitz',
+  'flex-elephant-walk': 'vorbeugeStand',
+  'flex-roll-down': 'vorbeugeStand',
+  'flex-good-morning-stand': 'goodMorning',
+  'flex-standwaage-kreuzheben': 'standwaage',
+  'flex-vorbeuge-stand': 'vorbeugeStand',
+  'flex-pnf-langsitz': 'vorbeugeSitz',
+  'flex-faden-nadel': 'fadenNadel',
+  'flex-bws-streckung-rolle': 'bwsRolle',
+  'flex-schulterbruecke': 'gluteBridge',
+  'flex-kamel': 'kamel',
+  'flex-wand-bruecke': 'wandBruecke',
+  'flex-bruecke-fuesse-erhoeht': 'brueckeErhoeht',
+  'flex-sphinx': 'kobra',
+  'flex-bruecke-halten': 'bruecke',
+  'flex-bruecke-rocks': 'bruecke',
+  'flex-schulter-dislocates': 'dislocates',
+  'flex-wand-slides-abheben': 'wandSlides',
+  'flex-schulterstreckung-aktiv': 'armeHinten',
+  'flex-puppy-lift-offs': 'puppyLiftoff',
+  'flex-puppy-pose': 'puppy',
+  'flex-brustdehnung-wand': 'brustdehnungWand',
+  'flex-schulterstreckung-sitz': 'schulterstreckungSitz',
+  'flex-90-90-wechsel': 'neunzigNeunzig',
+  'flex-froschwippen': 'frosch',
+  'flex-tiefe-hocke': 'tiefeHocke',
+  'flex-hueftkreisen-vierfuessler': 'fireHydrant',
+  'flex-90-90-lift-offs': 'neunzigNeunzig',
+  'flex-ausfallschritt-knie-heben': 'ausfallschrittKnieHeben',
+  'flex-taube': 'taube',
+  'flex-90-90-innenrotation': 'neunzigNeunzig',
+  'flex-bogen': 'bogen',
+  'flex-taenzer-pose': 'taenzer',
+  'flex-mermaid': 'mermaid',
+  'flex-needle-wand': 'needleWand',
+  'flex-scorpion-gurt': 'scorpionGurt',
 }
