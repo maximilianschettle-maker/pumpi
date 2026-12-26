@@ -34,6 +34,17 @@ export async function toggleFlexCheck(db: PumpiDB, goalId: string, needId: strin
   })
 }
 
+/** Eine Übung oder ein Bewegungsmuster sperren bzw. wieder freigeben. */
+export async function toggleFlexLock(db: PumpiDB, kind: 'exercises' | 'patterns', id: string, on?: boolean): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const locks = (await db.settings.get('main'))?.flexLocks ?? { exercises: [], patterns: [] }
+    const has = locks[kind].includes(id)
+    const want = on ?? !has
+    if (want === has) return
+    await db.settings.update('main', { flexLocks: { ...locks, [kind]: want ? [...locks[kind], id] : locks[kind].filter((x) => x !== id) } })
+  })
+}
+
 export async function setFlexLevel(db: PumpiDB, patch: { experience?: FlexExperience; condition?: FlexCondition }): Promise<void> {
   await db.transaction('rw', db.settings, async () => {
     const level = (await db.settings.get('main'))?.flexLevel ?? {}

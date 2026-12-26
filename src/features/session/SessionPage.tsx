@@ -21,6 +21,7 @@ import {
   toggleWarmupItem,
   unlogSet,
 } from '../../db/sessions.ts'
+import { toggleFlexLock } from '../../db/flexGoals.ts'
 import { deloadWeight } from '../../engine/block.ts'
 import { FEEL_LABEL, FLEX_SWITCH_SECONDS, METHOD_LABEL, PHASE_LABEL, flexRest, isFlexSession } from '../../engine/flex.ts'
 import { PLATEAU_TEXT, deloadHint, exerciseHistory, formatKg, hint, isPlateau, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
@@ -495,6 +496,19 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                         Ersetzen
                       </button>
                       {today.length > 0 && <p className="col-span-2 text-xs text-gedimmt">Ersetzen geht nur, solange noch kein Satz geloggt ist.</p>}
+                      {ex.flex && (
+                        <button
+                          type="button"
+                          className="taste col-span-2 text-gelb"
+                          onClick={() => {
+                            void skipExercise(db, session.id, p.exerciseId, true)
+                            void toggleFlexLock(db, 'exercises', p.exerciseId, true)
+                            setMenuFor(null)
+                          }}
+                        >
+                          Beschwerden: abbrechen und Übung sperren
+                        </button>
+                      )}
                     </div>
                   )}
 

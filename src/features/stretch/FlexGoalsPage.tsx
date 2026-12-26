@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, ChevronRight, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useProfile, useSettings } from '../../db/hooks.ts'
+import { useExerciseMap, useHistory, useNow, useProfile, useSettings } from '../../db/hooks.ts'
+import { flexInsights } from '../../engine/flexPlan.ts'
 import { setFlexLevel } from '../../db/flexGoals.ts'
 import { db } from '../../db/schema.ts'
 import { CONDITION_LABEL, EXPERIENCE_LABEL, GROUP_LABEL, UNIT_LABEL, goalState, visibleGoals, type FlexGoal, type GoalGroup } from '../../engine/flexGoals.ts'
@@ -21,6 +22,9 @@ function stateText(goal: FlexGoal, measures: FlexMeasure[]): string {
 export default function FlexGoalsPage() {
   const profile = useProfile()
   const settings = useSettings()
+  const now = useNow()
+  const history = useHistory(now)
+  const exercises = useExerciseMap()
   if (!profile || !settings) return null
   const simple = settings.simpleView === true
   const goals = visibleGoals(FLEX_GOALS, profile)
@@ -28,6 +32,7 @@ export default function FlexGoalsPage() {
   const measures = settings.flexMeasures ?? []
   const groups = (Object.keys(GROUP_LABEL) as GoalGroup[]).map((id) => ({ id, goals: goals.filter((g) => g.group === id) })).filter((g) => g.goals.length > 0)
   const level = settings.flexLevel ?? {}
+  const insights = history && exercises ? flexInsights(goals.filter((g) => mine.has(g.id)), measures, history.logs, exercises, now) : []
 
   const row = (g: FlexGoal) => {
     const state = goalState(g, measures)
@@ -71,6 +76,25 @@ export default function FlexGoalsPage() {
       </div>
 
       {goals.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Keine deiner Sportarten bringt Ziele mit Messwerten mit. Wähle im Profil Flexibility &amp; Mobility, Tanzen oder Calisthenics.</p>}
+
+      {insights.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="ueberschrift">Hinweise</h2>
+          <ul className="karte divide-y divide-rand">
+            {insights.map((x) => (
+              <li key={x.id} className="px-4 py-3 text-sm">
+                {x.goalId ? (
+                  <Link to={`/beweglichkeit/${x.goalId}`} className="block active:opacity-70">
+                    {x.text}
+                  </Link>
+                ) : (
+                  x.text
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {goals.some((g) => mine.has(g.id)) && (
         <section className="space-y-2">

@@ -27,6 +27,8 @@ import CustomRoutinePage from './features/stretch/CustomRoutinePage.tsx'
 import FreeStretchPage from './features/stretch/FreeStretchPage.tsx'
 import StretchPage from './features/stretch/StretchPage.tsx'
 import FlexWorkoutPage from './features/stretch/FlexWorkoutPage.tsx'
+import FlexGeneratorPage from './features/stretch/FlexGeneratorPage.tsx'
+import FlexLocksPage from './features/stretch/FlexLocksPage.tsx'
 import FlexGoalPage from './features/stretch/FlexGoalPage.tsx'
 import FlexGoalsPage from './features/stretch/FlexGoalsPage.tsx'
 import SportWorkoutsPage from './features/stretch/SportWorkoutsPage.tsx'
@@ -150,6 +152,8 @@ export default function App() {
           <Route path="/dehnen/frei" element={<FreeStretchPage />} />
           <Route path="/dehnen/eigene" element={<CustomRoutinePage />} />
           <Route path="/dehnen/eigene/:id" element={<CustomRoutinePage />} />
+          <Route path="/dehnen/generator" element={<FlexGeneratorPage />} />
+          <Route path="/dehnen/sperren" element={<FlexLocksPage />} />
           <Route path="/dehnen/workout/:id" element={<FlexWorkoutPage />} />
           <Route path="/workouts/:sport" element={<SportWorkoutsPage />} />
           <Route path="/beweglichkeit" element={<FlexGoalsPage />} />

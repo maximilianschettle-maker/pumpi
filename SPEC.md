@@ -715,7 +715,7 @@ Wunsch (Fazit der Freundin, 19 Punkte): Das Stretching-Modul soll zu einem Syste
   - **Ungeprüft:** Übungsauswahl, Sätze, Pausen und Einstufungen stammen nicht von einer Trainerin. Bekannte Näherungen: Fußmuskeln zählen als Waden, Serratus/unterer Trapezius gibt es nicht als Muskel (Scapula-Übungen zählen bei vorderer Schulter bzw. Lat), Good Mornings im Grätschsitz zählen für den unteren Rücken. „Straddle Press Training" und „Advanced Compression & Press" setzen einen sicheren Handstand an der Wand voraus (steht nur im Text).
   - Noch offen aus Phase 2: die übrigen Workouts aus dem ersten Fazit (Middle Split, Pancake, Backbend, …; die vollständige Liste fehlt), ein Editor zum freien Zusammenstellen, Zusammenlegen ähnlicher Übungen (Schmetterling, Schulteröffnung gibt es doppelt).
 - **Phase 3 (Ziele und Fortschritt), gebaut am 26.12.2026:** siehe 13c.
-- **Phase 4 und 5, offen:** Generator nach Zielen, Zeit, Equipment und Erholung; Wochenplanung zusammen mit Kraft, Pole und Tanzen; Sperren von Übungen und Bewegungsmustern; Optimierung.
+- **Phase 4 (Planung und Sicherheit) und Phase 5 (Optimierung), gebaut am 26.12.2026:** siehe 13d.
 
 ### 13c. Ziele mit Messwerten (Phase 3, 26.12.2026, gebaut)
 
@@ -731,6 +731,19 @@ Seite „Ziele & Messwerte" (`/beweglichkeit`, Detail `/beweglichkeit/:id`), err
 - **Einstufung getrennt:** Erfahrung (Anfänger, Mittel, Fortgeschritten) und aktueller Zustand (nach einer Pause, normal, gut in Form). „Nach einer Pause" startet die Workout-Vorschau in der kurzen Fassung; liegt die Technik eines Workouts über der Erfahrung, steht ein Hinweis in der Vorschau. Die Intensität der Einheit wird je Satz eingetragen (13b).
 - **Ungeprüft:** Meilensteine, Messweisen und Voraussetzungen sind selbst gewählt. Für Brücke und die Akrobatik-Elemente gibt es noch kein eigenes Workout; verlinkt ist „Handstand Strength & Mobility" als Nächstliegendes.
 - **Offen:** Fotos, Diagramm des Verlaufs, Ziel im Wochenplan berücksichtigen (Phase 4), Akrobatik als eigene Sportart, eigene Workouts für Rückbeuge und Akrobatik.
+
+### 13d. Planung, Sperren und Hinweise (Phase 4 und 5, 26.12.2026, gebaut)
+
+Logik in `src/engine/flexPlan.ts`. Am Krafttraining, an der Empfehlung und am Wochenplaner ist nichts geändert; die Abstimmung läuft über die gemeinsame Erholungsrechnung.
+
+- **Generator** (`/dehnen/generator`, „Workout zusammenstellen"): Zeit (15 bis 60 Min.) und Schwerpunkte wählen. Die Übungen stammen aus den Workouts der gewählten Ziele, in der festen Reihenfolge der Phasen und mit festen Zeitanteilen je Phase; was in mehreren passenden Workouts steht, kommt zuerst. Draußen bleiben: Gesperrtes, Übungen über der Einstufung, fordernde Übungen (Belastung ab 3) für nicht erholte Muskeln; die Seite sagt, was weggelassen wurde. Starten oder als eigenes Workout speichern. Dehn-Minuten werden nicht in Sätze umgerechnet.
+- **Equipment:** nicht berücksichtigt. Die Flexibility-Übungen tragen ihr Zubehör (Wand, Theraband, Blöcke, Stufe) nur im Text; dafür fehlt ein Feld je Übung.
+- **Abstimmung mit Kraft, Calisthenics, Pole und Tanzen:** über die Erholung. Die Vorschau eines Workouts warnt, wenn es Muskeln fordert, die aus Krafttraining, Sport-Einheit oder Muskelkater noch nicht erholt sind. Umgekehrt blockieren fordernde Flexibility-Sätze diese Muskeln für das Krafttraining (13b). Der Wochenplaner belegt Flexibility-Termine weiterhin nicht selbst mit einem bestimmten Workout.
+- **Vorschlag für heute** (Flexibility-Seite, nur mit gewählten Zielen): aus den Workouts der Schwerpunkte das, was am längsten nicht dran war und keine nicht erholten Muskeln fordert; sonst der Rat zu leichtem Stretching.
+- **Sperren** (`/dehnen/sperren`, `Settings.flexLocks`): einzelne Übungen und sieben Bewegungsmuster (Stützen auf den Händen, Kopfüber, Rückbeugen, tiefe Spagat- und Grätschdehnung, schwungvolle Kicks, Balance auf einem Bein, Fuß strecken und Relevé). Die Muster hängen an den Kennungen und Methoden der Übungen (`FLEX_PATTERNS`), nicht an einem eigenen Feld. Gesperrtes wird in jeder Workout-Vorschau ersetzt (gleiche Region, gleiche Art, gemeinsame Methode, nicht schwerer) oder entfällt; die Vorschau listet die Änderungen. Der Generator nimmt Gesperrtes nicht auf.
+- **Abbruch bei Warnzeichen:** Im Player hat jede Flexibility-Übung im Menü „Beschwerden: abbrechen und Übung sperren" (überspringt die Übung und sperrt sie). Der Sicherheitshinweis in der Vorschau bleibt.
+- **Hinweise (Phase 5)** auf „Ziele & Messwerte": Startwert fehlt, letzter Messwert älter als 28 Tage, eine Seite deutlich schwächer, seit drei Messungen keine Verbesserung, beim passiven Dehnen oft „stark" eingetragen.
+- **Offen:** Equipment je Übung, Flexibility-Workouts fest im Wochenplan, Diagramm des Messverlaufs, Fotos, Skizzen, freier Editor, Akrobatik als eigene Sportart. Die Zuordnung der Bewegungsmuster und alle Schwellen sind selbst gewählt und ungeprüft.
 
 ## 14. Einfache Ansicht ohne Verlust und Regler im Volumenplan (26.12.2026, gebaut)
 

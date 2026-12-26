@@ -8,7 +8,9 @@ import { runningSession, startSession } from '../../db/sessions.ts'
 import { deleteTemplate, saveFlexCopy } from '../../db/templates.ts'
 import { PHASE_LABEL, adjustFlex, flexDose, flexMinutes, flexSeconds, groupByPhase, type FlexLength } from '../../engine/flex.ts'
 import { EXPERIENCE_LABEL, EXPERIENCE_MAX_LEVEL, startLength } from '../../engine/flexGoals.ts'
+import { applyLocks, tiredMuscles } from '../../engine/flexPlan.ts'
 import TermInfo from '../../ui/Term.tsx'
+import { useBlockedMuscles } from './useBlocked.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { MuscleId } from '../../types.ts'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
@@ -38,7 +40,10 @@ export default function FlexWorkoutPage() {
   const [saveName, setSaveName] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   // alle Übungen mit den Sätzen der gewählten Länge (auch die weggelassenen, damit man sie zurückholen kann)
-  const sized = useMemo(() => (template ? adjustFlex(template.exercises, length) : []), [template, length])
+  // gesperrte Übungen sind schon ersetzt oder entfernt, bevor Länge und Weglassen greifen
+  const unlocked = useMemo(() => (template && exercises ? applyLocks(template.exercises, exercises, settings?.flexLocks) : { list: [], changes: [] }), [template, exercises, settings])
+  const sized = useMemo(() => adjustFlex(unlocked.list, length), [unlocked, length])
+  const blocked = useBlockedMuscles()
   const planned = useMemo(() => sized.filter((te) => !omitted.has(te.exerciseId)), [sized, omitted])
   const groups = useMemo(() => groupByPhase(sized), [sized])
 
@@ -61,6 +66,7 @@ export default function FlexWorkoutPage() {
   const hardest = Math.max(0, ...known.map((e) => e.flex?.level ?? 0))
   const load = Math.max(0, ...known.map((e) => e.flex?.load ?? 0))
   const experience = settings?.flexLevel?.experience
+  const tired = blocked ? tiredMuscles(planned, exercises, blocked) : []
 
   async function start() {
     const session = await startSession(db, { ...template!, exercises: planned }, exercises!)
@@ -128,6 +134,29 @@ export default function FlexWorkoutPage() {
         </p>
       )}
 
+      {unlocked.changes.length > 0 && (
+        <div className="karte space-y-1 p-4 text-sm">
+          <div className="font-semibold">Wegen deiner Sperren angepasst</div>
+          <ul className="space-y-0.5 text-gedimmt">
+            {unlocked.changes.map((c) => (
+              <li key={c.from}>
+                {exercises.get(c.from)?.name}: {c.to ? `stattdessen ${exercises.get(c.to)?.name}` : 'entfällt'}
+              </li>
+            ))}
+          </ul>
+          <Link to="/dehnen/sperren" className="inline-block pt-1 text-xs underline">
+            Sperren ansehen
+          </Link>
+        </div>
+      )}
+
+      {tired.length > 0 && (
+        <p className="karte border-gelb/40 bg-gelb/10 p-4 text-sm">
+          Noch nicht erholt: {tired.map((m) => MUSCLE_SHORT[m]).join(', ')}. Dieses Workout fordert diese Muskeln. Nimm heute die kurze Fassung, lass die Kraft-Übungen dafür weg oder mach
+          leichtes Stretching.
+        </p>
+      )}
+
       <section className="space-y-2">
         <h2 className="ueberschrift">Heute anpassen</h2>
         <div className="flex rounded-xl bg-hoch p-1" role="group" aria-label="Länge des Workouts">
@@ -141,7 +170,7 @@ export default function FlexWorkoutPage() {
             >
               {l.label}
               <span className="block text-[11px] font-normal tabular-nums">
-                ca. {flexMinutes({ exercises: adjustFlex(template.exercises, l.id, omitted) }, exercises)} Min.
+                ca. {flexMinutes({ exercises: adjustFlex(unlocked.list, l.id, omitted) }, exercises)} Min.
               </span>
             </button>
           ))}

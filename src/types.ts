@@ -94,6 +94,11 @@ export interface FlexMeasure {
   note?: string
 }
 
+export interface FlexLocks {
+  exercises: string[]
+  patterns: string[]
+}
+
 export type FlexExperience = 'anfaenger' | 'mittel' | 'fortgeschritten'
 /** aktueller Trainingszustand, unabhängig von der Erfahrung */
 export type FlexCondition = 'pause' | 'normal' | 'topform'
@@ -445,6 +450,8 @@ export interface Settings {
   flexMeasures?: FlexMeasure[]
   /** abgehakte Voraussetzungen je Ziel */
   flexChecks?: Record<string, string[]>
+  /** Flexibility & Mobility: gesperrte Übungen und Bewegungsmuster (z. B. wegen Beschwerden); sie stehen in keinem Workout mehr */
+  flexLocks?: FlexLocks
   /** Einstufung für Flexibility & Mobility: Erfahrung und aktueller Trainingszustand, getrennt */
   flexLevel?: { experience?: FlexExperience; condition?: FlexCondition }
   /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */

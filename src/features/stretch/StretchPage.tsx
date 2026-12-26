@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChevronRight, Dumbbell, Pencil, Plus, Target, Timer } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Dumbbell, Pencil, Plus, ShieldAlert, Sparkles, Target, Timer } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useExerciseMap, useNow, useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
@@ -8,6 +8,8 @@ import { addDays } from '../../engine/time.ts'
 import { flexMinutes } from '../../engine/flex.ts'
 import { flexKindOf, inSeedOrder } from '../../sports/flex.ts'
 import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
+import { NO_LOCKS, suggestFlexWorkout } from '../../engine/flexPlan.ts'
+import { useBlockedMuscles } from './useBlocked.ts'
 import type { TermId } from '../../ui/Term.tsx'
 import TermInfo from '../../ui/Term.tsx'
 import { DEFAULT_STRETCH_MINUTES, STRETCH_POSITION_BY_ID, STRETCH_REGION_BY_ID, STRETCH_ROUTINES } from '../../sports/stretching.ts'
@@ -28,6 +30,8 @@ export default function StretchPage() {
   const settings = useSettings()
   const sessions = useLiveQuery(async () => (await db.sessions.toArray()).filter((s) => s.stretch), [])
   const exercises = useExerciseMap()
+  const blocked = useBlockedMuscles()
+  const allSessions = useLiveQuery(() => db.sessions.toArray(), [])
   const workouts = useLiveQuery(async () => (await db.templates.toArray()).filter((t) => t.sport === 'stretching'), [])
   if (!profile || !sessions) return null
   const custom = settings?.stretchRoutines ?? []
@@ -36,6 +40,9 @@ export default function StretchPage() {
   const myGoals = (settings?.flexGoals ?? []).flatMap((g) => FLEX_GOAL_BY_ID.get(g) ?? [])
   const focusIds = new Set(myGoals.flatMap((g) => g.workouts))
   const focus = inSeedOrder((workouts ?? []).filter((t) => focusIds.has(t.id)))
+  const today = exercises && blocked && allSessions ? suggestFlexWorkout(focus, allSessions, exercises, blocked) : undefined
+  const locks = settings?.flexLocks ?? NO_LOCKS
+  const lockCount = locks.exercises.length + locks.patterns.length
   const sessionGoal = profile.find((p) => p.sport === 'stretching')?.sessionsPerWeek ?? 0
 
   const goal = profile.find((p) => p.sport === 'stretching')?.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES
@@ -97,6 +104,32 @@ export default function StretchPage() {
         <div className="min-w-0 flex-1">
           <div className="font-medium">Ziele &amp; Messwerte</div>
           <div className="mt-0.5 text-xs text-gedimmt">{myGoals.length > 0 ? myGoals.map((g) => g.name).join(', ') : 'Spagat, Pancake, Brücke und mehr: Ziel wählen, messen, Fortschritt sehen.'}</div>
+        </div>
+        <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+      </Link>
+
+      {exercises && focus.length > 0 && blocked && allSessions && (
+        <div className="karte space-y-2 border-akzent/60 p-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">Vorschlag für heute</div>
+          {today ? (
+            <>
+              <div className="font-semibold">{today.name}</div>
+              <p className="text-xs text-gedimmt">ca. {flexMinutes(today, exercises)} Min. · passt zu deinen Zielen, war am längsten nicht dran und fordert keine Muskeln, die noch nicht erholt sind.</p>
+              <Link to={`/dehnen/workout/${today.id}`} className="taste-akzent w-full">
+                Ansehen
+              </Link>
+            </>
+          ) : (
+            <p className="text-sm">Die Workouts für deine Ziele fordern heute Muskeln, die noch nicht erholt sind. Heute passt leichtes Stretching besser.</p>
+          )}
+        </div>
+      )}
+
+      <Link to="/dehnen/generator" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+        <Sparkles size={20} className="shrink-0 text-akzent" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <div className="font-medium">Workout zusammenstellen</div>
+          <div className="mt-0.5 text-xs text-gedimmt">Nach deinen Zielen und der Zeit, die du heute hast.</div>
         </div>
         <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
       </Link>
@@ -223,6 +256,15 @@ export default function StretchPage() {
           })}
         </ul>
       </section>
+
+      <Link to="/dehnen/sperren" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+        <ShieldAlert size={20} className="shrink-0 text-gedimmt" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <div className="font-medium">Sperren</div>
+          <div className="mt-0.5 text-xs text-gedimmt">{lockCount > 0 ? `${lockCount} aktiv` : 'Übungen oder Bewegungsmuster wegen Beschwerden herausnehmen.'}</div>
+        </div>
+        <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+      </Link>
     </div>
   )
 }
