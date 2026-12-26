@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SEED_EXERCISES } from '../seed/exercises.ts'
 import { MODULES } from '../sports/index.ts'
-import { GEAR, HOME_NEEDS, HOME_WITH_DUMBBELLS, applyGear, withGear, withoutVest } from './gear.ts'
+import { GEAR, HOME_NEEDS, HOME_WITH_BARBELL, HOME_WITH_DUMBBELLS, HOME_WITH_EZ_BAR, applyGear, withGear, withoutVest } from './gear.ts'
 
 const all = [...SEED_EXERCISES, ...MODULES.flatMap((m) => m.exercises)]
 const byId = new Map(all.map((e) => [e.id, e]))
@@ -41,6 +41,22 @@ describe('Equipment zu Hause', () => {
     expect(ids(mine)).not.toContain('seitheben-band')
     // die Vorlage in der Datenbank wird nicht verändert
     expect(byId.get('seitheben-kurzhantel')?.locations).toEqual(['gym'])
+  })
+
+  it('Langhantel und SZ-Stange schalten ihre Übungen für zu Hause frei, ohne Ständer und Bank', () => {
+    for (const id of [...HOME_WITH_BARBELL, ...HOME_WITH_EZ_BAR]) expect(byId.get(id)?.equipment, id).toBe('barbell')
+    const none = withGear(all, ['kurzhanteln'])
+    expect(none.find((e) => e.id === 'rumaenisches-kreuzheben-langhantel')?.locations).toEqual(['gym'])
+    const bar = withGear(all, ['langhantel'])
+    expect(bar.find((e) => e.id === 'rumaenisches-kreuzheben-langhantel')?.locations).toEqual(['gym', 'home'])
+    expect(bar.find((e) => e.id === 'langhantel-curls')?.locations).toEqual(['gym', 'home'])
+    // Kniebeuge und Bankdrücken brauchen Ständer oder Bank
+    expect(bar.find((e) => e.id === 'kniebeuge-langhantel')?.locations).toEqual(['gym'])
+    expect(bar.find((e) => e.id === 'bankdruecken-langhantel')?.locations).toEqual(['gym'])
+    const ez = withGear(all, ['szstange'])
+    expect(ez.find((e) => e.id === 'french-press-sz-stange')?.locations).toEqual(['gym', 'home'])
+    expect(ez.find((e) => e.id === 'langhantel-curls')?.locations).toEqual(['gym', 'home'])
+    expect(ez.find((e) => e.id === 'rumaenisches-kreuzheben-langhantel')?.locations).toEqual(['gym'])
   })
 
   it('zeigt Westen-Übungen ohne Weste als Übungen mit Körpergewicht', () => {

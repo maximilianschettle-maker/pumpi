@@ -7,6 +7,8 @@ export const GEAR = [
   { id: 'parallettes', label: 'Parallettes oder Stützbarren', hint: 'höhere Holme: L-Sit, Tuck-Sit, Planche-Übungen, je nach Höhe auch Dips' },
   { id: 'baender', label: 'Widerstandsbänder', hint: 'Seitheben, Face Pulls, Curls, Trizeps' },
   { id: 'kurzhanteln', label: 'Kurzhanteln', hint: 'macht viele Gym-Übungen auch zu Hause möglich' },
+  { id: 'langhantel', label: 'Langhantel', hint: 'ohne Ständer und Bank: Kreuzheben, rumänisches Kreuzheben, Rudern, Military Press, Curls, Hip Thrust' },
+  { id: 'szstange', label: 'SZ-Stange', hint: 'Curls und French Press' },
   { id: 'abwheel', label: 'Ab-Wheel', hint: 'Rollouts' },
   { id: 'weste', label: 'Gewichtsweste', hint: 'macht Liegestütze, Klimmzüge und Beinübungen zu Hause schwerer' },
 ] as const
@@ -59,10 +61,22 @@ export const HOME_WITH_DUMBBELLS = [
   'farmer-s-walk',
 ]
 
+/** Gym-Übungen, die mit einer Langhantel auch zu Hause gehen: ohne Ständer und ohne Bank, die Stange kommt vom Boden. */
+export const HOME_WITH_BARBELL = ['rumaenisches-kreuzheben-langhantel', 'kreuzheben-konventionell', 'langhantelrudern-vorgebeugt', 'military-press-langhantel', 'langhantel-curls', 'hip-thrust-langhantel', 'french-press-sz-stange']
+
+/** Gym-Übungen, die mit einer SZ-Stange auch zu Hause gehen (French Press auf dem Boden liegend). */
+export const HOME_WITH_EZ_BAR = ['langhantel-curls', 'french-press-sz-stange']
+
+const HOME_WITH: [GearId, string[]][] = [
+  ['kurzhanteln', HOME_WITH_DUMBBELLS],
+  ['langhantel', HOME_WITH_BARBELL],
+  ['szstange', HOME_WITH_EZ_BAR],
+]
+
 /**
  * Passt die Orte einer Übung an das Equipment zu Hause an. Ohne Angabe (noch nie gefragt) bleibt alles wie es ist.
  * Fehlt das nötige Equipment, fällt „Home" weg; bleibt kein Ort übrig, gibt es die Übung nicht (`undefined`).
- * Mit Kurzhanteln kommen passende Gym-Übungen für zu Hause dazu.
+ * Mit Kurzhanteln, Langhantel oder SZ-Stange kommen passende Gym-Übungen für zu Hause dazu.
  */
 export function applyGear<T extends Pick<Exercise, 'id' | 'locations'>>(ex: T, gear: readonly string[] | undefined): T | undefined {
   if (!gear) return ex
@@ -71,7 +85,7 @@ export function applyGear<T extends Pick<Exercise, 'id' | 'locations'>>(ex: T, g
     const locations = ex.locations.filter((l) => l !== 'home')
     return locations.length === ex.locations.length ? ex : locations.length > 0 ? { ...ex, locations } : undefined
   }
-  if (gear.includes('kurzhanteln') && HOME_WITH_DUMBBELLS.includes(ex.id) && !ex.locations.includes('home')) {
+  if (!ex.locations.includes('home') && HOME_WITH.some(([g, ids]) => gear.includes(g) && ids.includes(ex.id))) {
     return { ...ex, locations: [...ex.locations, 'home'] }
   }
   return ex

@@ -507,7 +507,7 @@ export default function StartPage() {
           <div>
             <div className="font-semibold">Was hast du zu Hause?</div>
             <p className="mt-1 text-sm text-gedimmt">
-              Klimmzugstange, Griffe, Bänder, Kurzhanteln, Gewichtsweste: Mit der Angabe bekommst du zu Hause passende Übungen und Alternativen vorgeschlagen.
+              Klimmzugstange, Griffe, Bänder, Kurzhanteln, Langhantel, Gewichtsweste: Mit der Angabe bekommst du zu Hause passende Übungen und Alternativen vorgeschlagen.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2">

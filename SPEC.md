@@ -508,6 +508,8 @@ Die App ist nicht mehr auf eine Person zugeschnitten. Gilt für neue Installatio
 - Gewichtsweste (15.12.2026): steht in der Equipment-Liste. Ohne Weste heißen die Westen-Übungen ohne den Zusatz „(Weste)" und zählen als Körpergewicht („Zusatz kg"). Wer schon mit Zusatzgewicht an Westen-Übungen trainiert hat, bekommt die Weste beim nächsten Start einmalig von selbst angekreuzt (`Settings.vestChecked`).
 - Startseite am Tag mit Training und Sport: oben steht, was laut Plan früher dran ist.
 
+- Nachtrag 26.12.2026: Langhantel und SZ-Stange als Equipment für zu Hause. Langhantel schaltet zu Hause frei, was ohne Ständer und Bank geht (rumänisches Kreuzheben, Kreuzheben, vorgebeugtes Rudern, Military Press, Curls, Hip Thrust, French Press); SZ-Stange Curls und French Press. Kniebeuge und Bankdrücken bleiben im Gym.
+
 ## 11o. Workouts passen sich dem Equipment an (15.12.2026, gebaut)
 
 - Mitgelieferte Home-Workouts zeigen keine Übung mehr, für die zu Hause das Equipment fehlt (`engine/fit.ts`). Sie wird gegen die ähnlichste machbare Übung getauscht, die noch nicht im Workout steht; Sätze bleiben, der Wiederholungsbereich kommt von der neuen Übung. Ohne Ersatz und bei Skill-Stufen (Front Lever ohne Stange) entfällt die Übung.
