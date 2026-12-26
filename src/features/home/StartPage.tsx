@@ -23,6 +23,7 @@ import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL as REASON_LABEL, format
 import DayStrip from './DayStrip.tsx'
 import MuscleMap from '../../ui/MuscleMap.tsx'
 import VolumeBars from '../../ui/VolumeBars.tsx'
+import TermInfo from '../../ui/Term.tsx'
 import type { PreviewState } from '../session/PreviewPage.tsx'
 import { useWeekPlan, type WeekSlot } from '../week/useWeekPlan.ts'
 
@@ -80,6 +81,28 @@ function HeroCard({ option, name, adjusted, simple, onStart, onOpen }: { option:
       <button type="button" onClick={onOpen} aria-label={`${name ?? template.name} ansehen`} className="taste-rahmen w-full">
         Workout ansehen und anpassen
       </button>
+      {simple && (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm text-gedimmt [&::-webkit-details-marker]:hidden">
+            Warum dieses Workout?
+            <ChevronDown size={16} className="shrink-0" aria-hidden />
+          </summary>
+          <div className="space-y-2 pb-1">
+            <p className="text-sm">{option.reason}</p>
+            {template.tuned && template.tuned.length > 0 && <p className="text-xs text-gedimmt">Für deine Wochenziele ergänzt: {template.tuned.join(', ')}.</p>}
+            {option.trimmed.length > 0 && <p className="text-xs text-gedimmt">Für die Zeit gekürzt, es entfällt: {option.trimmed.join(', ')}.</p>}
+            {option.gains.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {option.gains.slice(0, 4).map((g) => (
+                  <span key={g.target.id} className="chip">
+                    {g.target.label} +{formatSets(option.added[g.target.id])}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </details>
+      )}
     </div>
   )
 }
@@ -408,7 +431,7 @@ export default function StartPage() {
       {deload && (
         <div className="karte space-y-3 border-akzent p-4">
           <div>
-            <div className="font-semibold">Deload-Woche</div>
+            <div className="font-semibold">Deload-Woche{simple && <TermInfo term="deload" className="-my-2" />}</div>
             <p className="mt-1 text-sm text-gedimmt">
               {block.done === 0 && block.blockNo > 1 ? `Block ${block.blockNo - 1} ist geschafft. ` : ''}Bis{' '}
               {new Date(settings.deloadUntil!).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}{' '}
@@ -700,6 +723,50 @@ export default function StartPage() {
             </div>
           )}
         </section>
+      )}
+
+      {simple && (
+        <details className="karte">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            Volumen, letzte 7 Tage
+            <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
+          </summary>
+          <div className="space-y-3 px-4 pb-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center text-xs text-gedimmt">
+                Was heißt das?
+                <TermInfo term="volumen" />
+              </span>
+              <div className="flex shrink-0 rounded-lg bg-hoch p-0.5" role="group" aria-label="Ansicht">
+                {(
+                  [
+                    ['body', 'Körper'],
+                    ['bars', 'Balken'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={volumeView === id}
+                    onClick={() => {
+                      setVolumeView(id)
+                      localStorage.setItem('pumpi.volumen', id)
+                    }}
+                    className={`min-h-9 rounded-md px-3 text-xs font-semibold ${volumeView === id ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {volumeView === 'body' ? <MuscleMap muscles={suggestion.volume.muscles} targets={targets} sport={sport.muscles} /> : <VolumeBars targets={targets} groups={suggestion.volume.groups} />}
+            {deload && <p className="text-xs text-gedimmt">Deload-Woche: Diese Sätze zählen nicht mit, rote Balken sind jetzt in Ordnung.</p>}
+            <p className="flex items-center text-xs text-gedimmt">
+              Block {block.blockNo} · {block.done} von {block.length} Trainings
+              <TermInfo term="block" />
+            </p>
+          </div>
+        </details>
       )}
 
       <section className={simple ? 'hidden' : 'space-y-3'}>

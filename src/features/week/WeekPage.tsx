@@ -1,6 +1,7 @@
 import { aiCall, useAiCall, useAiStatus } from '../../ai/client.ts'
 import { ExplainAnswer } from '../../ai/contract.ts'
 import { explainFacts } from '../../ai/facts.ts'
+import TermInfo from '../../ui/Term.tsx'
 import { CalendarRange, Check, ChevronDown, ChevronRight, Pin, Plus, RefreshCw, X } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -163,6 +164,19 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
                 <div className="text-xs text-gedimmt">{assignment.option.reason}</div>
                 {assignment.option.template.tuned && assignment.option.template.tuned.length > 0 && (
                   <div className="mt-1 text-xs text-gedimmt">Für deine Wochenziele ergänzt: {assignment.option.template.tuned.join(', ')}.</div>
+                )}
+                {/* einfache Ansicht: was die Terminliste weglässt, steht hier */}
+                {settings?.simpleView === true && assignment.option.trimmed.length > 0 && (
+                  <div className="mt-1 text-xs text-gedimmt">Für die Zeit gekürzt, es entfällt: {assignment.option.trimmed.join(', ')}.</div>
+                )}
+                {settings?.simpleView === true && assignment.option.gains.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {assignment.option.gains.slice(0, 5).map((g) => (
+                      <span key={g.target.id} className="chip">
+                        {g.target.label} +{formatSets(assignment.option!.added[g.target.id])}
+                      </span>
+                    ))}
+                  </div>
                 )}
               </div>
               <button type="button" className="taste w-full" onClick={onPreview}>
@@ -600,7 +614,10 @@ export default function WeekPage() {
             </summary>
             <div className="px-4 pb-4">
               <VolumeBars targets={targets} groups={summary.volume.groups} />
-              <p className="mt-4 text-xs text-gedimmt">Geloggte Sätze dieser Woche plus das, was die offenen Termine bringen.</p>
+              <p className="mt-4 flex items-center text-xs text-gedimmt">
+                <span>Geloggte Sätze dieser Woche plus das, was die offenen Termine bringen.</span>
+                <TermInfo term="volumen" />
+              </p>
             </div>
           </details>
         ) : (
@@ -635,6 +652,32 @@ export default function WeekPage() {
           Auf Standardwoche zurücksetzen
         </button>
         <p className={simple ? 'hidden' : 'text-xs text-gedimmt'}>Neue Wochen starten mit der Standardwoche. Vergangene Tage bleiben beim Zurücksetzen unverändert.</p>
+        {simple && (
+          <details className="karte">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+              Weitere Aktionen
+              <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
+            </summary>
+            <div className="space-y-2 px-4 pb-4">
+              <button
+                type="button"
+                className="taste w-full"
+                onClick={() =>
+                  void saveWeekAsDefault(db, weekStart).then(() => {
+                    setSaved(true)
+                    setTimeout(() => setSaved(false), 2500)
+                  })
+                }
+              >
+                {saved ? 'Gespeichert' : 'Diese Termine als Standardwoche speichern'}
+              </button>
+              <button type="button" className="taste w-full text-gedimmt" onClick={() => void resetWeek(db, weekStart)}>
+                Auf Standardwoche zurücksetzen
+              </button>
+              <p className="text-xs text-gedimmt">Neue Wochen starten mit der Standardwoche. Vergangene Tage bleiben beim Zurücksetzen unverändert.</p>
+            </div>
+          </details>
+        )}
       </section>
 
       {openRow && <SlotSheet key={openRow.slot.id} row={openRow} weekStart={weekStart} onClose={() => setOpenId(null)} onPreview={() => navigate('/start', { state: previewOf(openRow) })} />}

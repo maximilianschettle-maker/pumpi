@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, Heart, Pencil, Plus } from 'lucide-react'
+import { ChevronDown, ChevronRight, Heart, Pencil, Plus, SlidersHorizontal } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -12,6 +12,8 @@ import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Exercise, Location, MuscleId, WorkoutTemplate } from '../../types.ts'
 import { LOCATION_LABEL, WEEKDAY_SHORT, formatSets, slotLabel } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
+import PlanSliders from './PlanSliders.tsx'
+import TermInfo from '../../ui/Term.tsx'
 
 function TemplateRow({
   template,
@@ -52,6 +54,8 @@ export default function PlanPage() {
   const settings = useSettings()
   // die Bibliothek zeigt immer nur einen Ort: halb so lang und passend zu dem, was man gerade sucht
   const [place, setPlace] = useState<Location>('gym')
+  // Volumenplan mit Reglern statt Balken: formt die Workouts des Standardplans
+  const [sliders, setSliders] = useState(false)
   const stored = useLiveQuery(async () => (await db.availabilityTemplates.toArray()).find((a) => a.isDefault)?.slots ?? [], [])
 
   const standard = useMemo(
@@ -79,6 +83,15 @@ export default function PlanPage() {
   // Muskeln ohne eigenes Ziel werden nur mitgezählt und angezeigt.
   const withTarget = new Set(targets.flatMap((t) => t.muscles))
   const noTarget = (Object.entries(week.muscles) as [MuscleId, number][]).filter(([m]) => !withTarget.has(m))
+  // Zeit je Workout: der längste Termin, an dem es in der Standardwoche steht
+  const slotMinutes = new Map<string, number>()
+  for (const e of entries) if (e.templateId) slotMinutes.set(e.templateId, Math.max(slotMinutes.get(e.templateId) ?? 0, e.minutes))
+  const sliderPanel = <PlanSliders standardIds={standard.map((t) => t.id)} slotMinutes={slotMinutes} targets={targets} exercises={exercises} settings={settings} onClose={() => setSliders(false)} />
+  const sliderButton = standard.length > 0 && (
+    <button type="button" className="taste w-full" onClick={() => setSliders(true)}>
+      <SlidersHorizontal size={16} aria-hidden /> Plan mit Reglern anpassen
+    </button>
+  )
 
   return (
     <div className="space-y-6">
@@ -105,18 +118,29 @@ export default function PlanPage() {
             Wochenvolumen im Standardplan
             <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
           </summary>
-          <div className="space-y-4 px-4 pb-4">
-            <VolumeBars targets={targets} groups={week.groups} />
-            <Link to="/ziele" className="taste w-full">
-              Ziele je Muskelgruppe anpassen
-            </Link>
-          </div>
+          {sliders ? (
+            <div className="px-4 pb-4">{sliderPanel}</div>
+          ) : (
+            <div className="space-y-4 px-4 pb-4">
+              <VolumeBars targets={targets} groups={week.groups} />
+              <p className="text-xs text-gedimmt">
+                <TermInfo term="volumen" className="float-right -mr-2 -mt-2" />
+                Harte Sätze pro Woche gegen das Ziel. Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5. Dicker Strich = Ziel, dünner Strich = Minimum.
+                {noTarget.length > 0 && ` Ohne eigenes Ziel: ${noTarget.map(([m, sets]) => `${MUSCLE_SHORT[m]} ${formatSets(sets)}`).join(' · ')}.`}
+              </p>
+              {sliderButton}
+              <Link to="/ziele" className="taste w-full">
+                Ziele je Muskelgruppe anpassen
+              </Link>
+            </div>
+          )}
         </details>
       )}
 
       <section className={entries.length === 0 || simple ? 'hidden' : 'space-y-3'}>
         <h2 className="ueberschrift">Wochenvolumen im Standardplan</h2>
-        <div className="karte p-4">
+        <div className={sliders ? 'karte p-4' : 'hidden'}>{sliders && !simple && sliderPanel}</div>
+        <div className={sliders ? 'hidden' : 'karte p-4'}>
           <VolumeBars targets={targets} groups={week.groups} />
           <p className="mt-4 text-xs text-gedimmt">
             Harte Sätze pro Woche gegen das Ziel. Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5. Dicker Strich = Ziel, dünner
@@ -127,7 +151,8 @@ export default function PlanPage() {
               Ohne eigenes Ziel: {noTarget.map(([m, sets]) => `${MUSCLE_SHORT[m]} ${formatSets(sets)}`).join(' · ')}
             </p>
           )}
-          <Link to="/ziele" className="taste mt-4 w-full">
+          {sliderButton && <div className="mt-4">{sliderButton}</div>}
+          <Link to="/ziele" className={`taste w-full ${sliderButton ? 'mt-2' : 'mt-4'}`}>
             Ziele je Muskelgruppe anpassen
           </Link>
         </div>

@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Play } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Play } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useExerciseMap } from '../../db/hooks.ts'
+import { useExerciseMap, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { runningSession, startSession } from '../../db/sessions.ts'
 import { PHASE_LABEL, flexDose, flexMinutes, flexSeconds, groupByPhase } from '../../engine/flex.ts'
@@ -15,6 +15,7 @@ export default function FlexWorkoutPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const exercises = useExerciseMap()
+  const simple = useSettings()?.simpleView === true
   const template = useLiveQuery(() => (id ? db.templates.get(id).then((t) => t ?? null) : null), [id])
   const running = useLiveQuery(() => runningSession(db).then((s) => s ?? null), [])
 
@@ -54,12 +55,38 @@ export default function FlexWorkoutPage() {
         <div className="mt-2 flex flex-wrap gap-1.5">
           <span className="chip">ca. {flexMinutes(template, exercises)} Min.</span>
           <span className="chip">{template.exercises.length} Übungen</span>
-          {hardest > 0 && <span className="chip">Technik bis {hardest} von 5</span>}
-          {load > 0 && <span className="chip">Belastung bis {load} von 5</span>}
+          {!simple && hardest > 0 && <span className="chip">Technik bis {hardest} von 5</span>}
+          {!simple && load > 0 && <span className="chip">Belastung bis {load} von 5</span>}
         </div>
       </div>
 
-      <div className="karte space-y-2 p-4 text-sm">
+      {simple && (
+        <div className="karte text-sm">
+          {template.note && <p className="px-4 pt-4">{template.note}</p>}
+          <details>
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 font-semibold [&::-webkit-details-marker]:hidden">
+              Details zum Workout
+              <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
+            </summary>
+            <div className="space-y-2 px-4 pb-4 text-gedimmt">
+              <p>
+                Technik bis {hardest} von 5 · Belastung bis {load} von 5
+              </p>
+              {stretched && (
+                <p>
+                  <span className="font-semibold text-schrift">Gedehnt:</span> {stretched}
+                </p>
+              )}
+              {active && (
+                <p>
+                  <span className="font-semibold text-schrift">Arbeiten aktiv mit:</span> {active}. Nur diese Übungen zählen als Sätze in dein Wochenvolumen.
+                </p>
+              )}
+            </div>
+          </details>
+        </div>
+      )}
+      <div className={simple ? 'hidden' : 'karte space-y-2 p-4 text-sm'}>
         {template.note && <p>{template.note}</p>}
         {stretched && (
           <p className="text-gedimmt">

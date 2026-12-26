@@ -30,6 +30,7 @@ import { cancelBeep, scheduleBeep, scheduleBeeps } from '../../ui/beep.ts'
 import { setsLabel } from '../../ui/labels.ts'
 import { askNotifyPermission, clearRestNotification, notifySupported } from '../../ui/notify.ts'
 import Stepper from '../../ui/Stepper.tsx'
+import TermInfo from '../../ui/Term.tsx'
 import { useWakeLock } from '../../ui/useWakeLock.ts'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
 import ReplaceSheet from './ReplaceSheet.tsx'
@@ -409,7 +410,10 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
         {block[0].phase && block[0].phase !== blocks[i - 1]?.[0].phase && <h2 className="ueberschrift pt-1">{PHASE_LABEL[block[0].phase]}</h2>}
         <div className={`karte ${block.length > 1 ? 'border-l-4 border-l-akzent' : ''}`}>
           {block.length > 1 && (
-            <div className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-wider text-akzent">Supersatz {block[0].supersetGroup}</div>
+            <div className="flex items-center px-3 pt-2 text-[11px] font-semibold uppercase tracking-wider text-akzent">
+              Supersatz {block[0].supersetGroup}
+              {settings?.simpleView === true && <TermInfo term="supersatz" className="-my-2" />}
+            </div>
           )}
           <div className="divide-y divide-rand">
             {block.map((p) => {
@@ -552,6 +556,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                             {logged && !ex.flex && (lastLog?.id === logged.id || rirFor === logged.id) && (
                               <div id={`rir-${logged.id}`} className="ml-5 mt-1.5 flex scroll-mb-3 items-center gap-1.5" role="group" aria-label="Wiederholungen in Reserve">
                                 <span className="text-xs text-gedimmt">RIR</span>
+                                {settings?.simpleView === true && <TermInfo term="rir" className="-mx-1.5" />}
                                 {RIR_CHOICES.map((r) => (
                                   <button
                                     key={r}

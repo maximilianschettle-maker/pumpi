@@ -663,3 +663,24 @@ Wunsch (Fazit der Freundin, 19 Punkte): Das Stretching-Modul soll zu einem Syste
 - Phase 1: Workout vor dem Start anpassen (Dauer, Übungen tauschen), im Player eine leichtere Variante wählen, Dehnintensität statt RIR abfragen, Skizzen zu den Übungen, die alten Dehn-Positionen in die Übungsdatenbank überführen.
 - Phase 2: die übrigen Übungen und Workouts (Inhalte kommen von der Freundin oder werden von ihr geprüft), Editor für eigene Flexibility-Workouts.
 - Phase 3 bis 5: Beweglichkeitsziele, Skills mit parallelen Voraussetzungen, Messwerte, Einstufung in drei Stufen, Sperren, Generator, Erholung und Wochenplanung.
+
+## 14. Einfache Ansicht ohne Verlust und Regler im Volumenplan (26.12.2026, gebaut)
+
+**Einfache Ansicht (Fazit der Freundin):** Sie darf weder Funktionen noch Informationen wegnehmen; der Unterschied liegt nur in der Aufbereitung. Die ausführliche Ansicht bleibt, wie sie war. In der einfachen Ansicht ist jetzt alles erreichbar, was vorher fehlte:
+
+- **Start:** Unter der Empfehlung klappt „Warum dieses Workout?" Begründung, Ergänzungen für die Wochenziele, Gekürztes und die Satz-Chips auf. „Volumen, letzte 7 Tage" (Körper oder Balken) ist eingeklappt statt weg, darin steht auch der Block-Zähler.
+- **Woche:** „Diese Termine als Standardwoche speichern" und „Auf Standardwoche zurücksetzen" stehen unter „Weitere Aktionen". Im Termin-Dialog stehen zusätzlich, was für die Zeit gekürzt wurde, und die Satz-Chips.
+- **Plan:** Der eingeklappte Volumenplan zeigt jetzt auch die Erklärzeile und die Muskeln ohne eigenes Ziel.
+- **Fachbegriffe:** Ein ⓘ neben RIR und Supersatz (im Training), Deload-Woche und Block (Start) sowie Volumen (Start, Woche, Plan) öffnet eine kurze Erklärung (`src/ui/Term.tsx`). Nur in der einfachen Ansicht.
+- **Flexibility-Vorschau:** Technik, Belastung, gedehnte und aktiv arbeitende Muskeln stehen unter „Details zum Workout"; der Sicherheitshinweis bleibt immer sichtbar.
+- Noch offen: Übungsliste, Ziele, Stats und Vorlagen-Editor sind in beiden Ansichten gleich und noch nicht auf „weniger Text, mehr Aufklapper" durchgesehen.
+
+**Regler im Volumenplan (Wunsch des Nutzers):** Im Plan unter „Wochenvolumen im Standardplan" öffnet „Plan mit Reglern anpassen" je Muskelgruppe einen Regler für die gewünschten Sätze pro Woche (`features/plan/PlanSliders.tsx`, `engine/shape.ts`).
+
+- **Vorschau zuerst:** Sobald ein Regler bewegt ist, zeigt die App je Workout, was sich ändern würde, und je Gruppe „vorher → nachher". Gespeichert wird erst mit „Plan so ändern"; danach gibt es „Rückgängig".
+- **Mehr Sätze:** wie die Feinabstimmung der Woche: erst ein Satz mehr bei einer Übung, die schon im Plan steht (höchstens 4 je Übung), sonst eine neue Übung in einem Workout desselben Körperbereichs. Kein Workout wird länger als sein Termin in der Standardwoche (ohne Termin: höchstens 10 Minuten länger).
+- **Weniger Sätze:** zuerst bei Isolationsübungen und Übungen mit vielen Sätzen; hat eine Übung nur noch einen Satz, entfällt sie. Ein Workout behält mindestens zwei Übungen. Nichts wird gestrichen, was eine andere Gruppe unter ihr Ziel oder ihren Wunsch drückt.
+- **Andere Gruppen:** Nicht bewegte Gruppen behalten ihren Stand und steigen nebenbei um höchstens einen Satz.
+- **Ziel folgt dem Regler:** Das Ziel der bewegten Gruppe wird auf den Wunsch gesetzt („Eigene Werte", die Spanne bleibt), damit Wochenplaner und Balken dazu passen.
+- **Geht ein Wunsch nicht auf,** sagt die Vorschau, wie weit sie kommt und warum (Zeit der Termine, Nebenwirkung auf andere Gruppen).
+- **Grenzen:** Die Regler ändern Sätze und Übungen in den vorhandenen Workouts. Sie legen kein neues Workout an, verschieben keine Übungen zwischen Workouts und ändern keine Termine. Geändert werden die gespeicherten Workouts des Standardplans, auch die mitgelieferten.
