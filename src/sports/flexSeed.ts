@@ -1,0 +1,27 @@
+import type { FlexKind, FlexMeta, FlexPhase, MuscleId, SportId } from '../types.ts'
+
+/** Eine mitgelieferte Flexibility-/Conditioning-Übung in Kurzform; `flex.ts` macht daraus einen `Exercise`-Eintrag. */
+export type FlexSeed = {
+  id: string
+  name: string
+  /** aktiv arbeitende Muskeln: zählen als Sätze */
+  primary?: MuscleId[]
+  secondary?: MuscleId[]
+  unit: 'reps' | 'seconds'
+  /** Vorgabe von–bis: Sekunden bzw. Wiederholungen, bei beidseitigen Übungen je Seite */
+  range: [number, number]
+  flex: FlexMeta
+}
+
+/** Ein mitgeliefertes Workout in Kurzform: je Übung Phase, Kennung und Sätze. Die Übungen dürfen aus jeder Inhaltsdatei stammen. */
+export type FlexTemplateSeed = {
+  id: string
+  name: string
+  note: string
+  flexKind: FlexKind
+  /** Überschrift, unter der das Workout steht, z. B. „Compression & Press" */
+  category: string
+  /** weitere Sportarten, unter denen es auch steht */
+  sports?: SportId[]
+  exercises: [FlexPhase, string, number][]
+}

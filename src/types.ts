@@ -103,6 +103,8 @@ export interface FlexMeta {
   cue: string
   /** Sicherheitshinweis */
   caution?: string
+  /** leichtere Variante in einem Satz, z. B. „Mit gebeugten Knien." Im Player wählbar. */
+  easier?: string
 }
 
 export interface Exercise {
