@@ -248,6 +248,14 @@ describe('suggest: Regeln', () => {
     // ohne die Regel und ab dem nächsten Tag zählt jede Belastung wie bisher
     expect(lastLoads(logs, ex, evening).has('bizeps')).toBe(true)
     expect(lastLoads(logs, ex, at(15, 7), { lightSameDay: true }).has('bizeps')).toBe(true)
+    // RIR: fünf lockere Sätze (3 in Reserve) zählen wie zweieinhalb, fünf harte wie fünf; ohne Angabe zählt ein Satz ganz
+    const five = (rir?: number) => [1, 2, 3, 4, 5].map((n) => ({ ...set('langhantel-curls', n, morning), rir }))
+    expect(lastLoads(five(3), ex, evening, { lightSameDay: true }).has('bizeps')).toBe(false)
+    expect(lastLoads(five(1), ex, evening, { lightSameDay: true }).has('bizeps')).toBe(true)
+    expect(lastLoads(five(), ex, evening, { lightSameDay: true }).has('bizeps')).toBe(true)
+    // vier harte Sätze reichen schon, sieben lockere auch
+    expect(lastLoads(five(0).slice(0, 4), ex, evening, { lightSameDay: true }).has('bizeps')).toBe(true)
+    expect(lastLoads([...five(4), ...five(4).slice(0, 2).map((l) => ({ ...l, id: l.id + 'x' }))], ex, evening, { lightSameDay: true }).has('bizeps')).toBe(true)
   })
 
   it('heute ausgelassen', () => {

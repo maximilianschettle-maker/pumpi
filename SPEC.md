@@ -825,3 +825,4 @@ Logik in `src/engine/flexPlan.ts`. Am Krafttraining, an der Empfehlung und am Wo
 
 - Startseite: Bei zwei Trainingsterminen am Tag gilt der nächste offene. Nach dem ersten Training steht das Workout des zweiten Termins direkt da (mit dessen Ort und Zeit). Ohne zweiten Termin: Hinweis und Knopf „Zweites Workout vorschlagen".
 - Erholung am selben Tag: Ein Muskel mit höchstens 3 Sätzen als Hauptmuskel an diesem Tag gilt für ein zweites Workout noch nicht als belastet (`LIGHT_SETS_SAME_DAY` in `engine/recovery.ts`). Ab dem nächsten Tag zählt die normale Erholung wie bisher. Gilt für Empfehlung und Wochenplaner, nicht für die Erholungs-Anzeigen.
+- Nachtrag: Die Sätze werden dabei nach RIR gewichtet (`setFatigue`): mit 3 oder mehr Wiederholungen in Reserve zählt ein Satz halb, sonst ganz, ohne Angabe ganz. Hintergrund: Laut Studienlage bestimmt die Nähe zum Muskelversagen die Erholungszeit mindestens so stark wie die Satzzahl; die Zahlen selbst sind Faustwerte.

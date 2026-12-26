@@ -11,10 +11,18 @@ export const RECOVERY_TOLERANCE_HOURS = 2
 export const FLEX_RECOVERY_LOAD = 3
 
 /**
- * Bis zu so vielen Sätzen als Hauptmuskel gilt ein Muskel am selben Tag noch nicht als belastet:
+ * Bis zu so vielen Sätzen als Hauptmuskel (gewichtet nach RIR, siehe `setFatigue`) gilt ein Muskel am selben Tag noch nicht als belastet:
  * Nach einem kurzen Workout darf ein zweites ihn noch einmal trainieren. Ab dem nächsten Tag zählt die normale Erholung.
  */
 export const LIGHT_SETS_SAME_DAY = 3
+
+/**
+ * Wie stark ein Satz für diese Regel zählt: Ermüdung hängt vor allem davon ab, wie nah der Satz am Muskelversagen war.
+ * Mit 3 oder mehr Wiederholungen in Reserve zählt er halb, sonst ganz; ohne RIR-Angabe vorsichtshalber ganz. Faustregel.
+ */
+export function setFatigue(l: Pick<SetLog, 'rir'>): number {
+  return l.rir !== undefined && l.rir >= 3 ? 0.5 : 1
+}
 
 type RecoverySettings = Pick<Settings, 'legRecoveryHours' | 'upperRecoveryHours'>
 
@@ -39,7 +47,7 @@ export function lastLoads(logs: SetLog[], exerciseById: Map<string, Exercise>, u
       if (l.isDeload || l.loggedAt > limit || new Date(l.loggedAt).toDateString() !== today) continue
       const ex = exerciseById.get(l.exerciseId)
       if (!ex || !counts(l, ex)) continue
-      for (const m of ex.primaryMuscles) setsToday.set(m, (setsToday.get(m) ?? 0) + 1)
+      for (const m of ex.primaryMuscles) setsToday.set(m, (setsToday.get(m) ?? 0) + setFatigue(l))
     }
   }
   for (const l of logs) {
