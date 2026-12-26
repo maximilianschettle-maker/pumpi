@@ -247,6 +247,8 @@ export interface Session {
   activity?: { minutes: number; effort?: number; intensity?: Intensity; strained?: MuscleId[]; weightKg?: number }
   /** Stretching: gehaltene Sekunden je Position */
   stretch?: { positionId: string; seconds: number }[]
+  /** Flexibility-Übungen, die in dieser Einheit in der leichteren Variante gemacht werden */
+  flexEasier?: string[]
   /** Warm-up vor dem Workout: die Schritte und welche davon abgehakt sind */
   warmup?: { items: WarmupItem[]; done: string[] }
 }
@@ -261,6 +263,8 @@ export interface SetLog {
   /** Wiederholungen, bei unit 'seconds' die Sekunden */
   reps: number
   rir?: number
+  /** Flexibility-Übungen statt RIR: gefühlte Intensität des Satzes, 1 leicht, 2 mittel, 3 stark */
+  feel?: 1 | 2 | 3
   substitutedFrom?: string
   loggedAt: string
   isDeload?: boolean

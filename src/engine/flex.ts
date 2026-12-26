@@ -98,3 +98,27 @@ export function flexHeld(logs: Pick<SetLog, 'exerciseId' | 'reps'>[], exerciseBy
   }
   return [...held].map(([positionId, seconds]) => ({ positionId, seconds }))
 }
+
+export type FlexLength = 'kurz' | 'normal' | 'lang'
+
+export const FEEL_LABEL: Record<1 | 2 | 3, string> = { 1: 'leicht', 2: 'mittel', 3: 'stark' }
+
+/** Phasen, in denen die lange Fassung einen Satz dazulegt: dort entsteht der Trainingsreiz. */
+const GROW_PHASES: FlexPhase[] = ['aktiv', 'kraft', 'passiv', 'skill']
+const MAX_FLEX_SETS = 4
+
+/**
+ * Ein Flexibility-Workout für diese eine Einheit anpassen: Übungen weglassen und die Länge wählen.
+ * - kurz: jede Übung mit mehreren Sätzen gibt einen Satz ab (keine fällt ganz weg)
+ * - lang: Übungen der aktiven Phasen, der Kraft, des gezielten Dehnens und des Skills bekommen einen Satz dazu (höchstens 4)
+ * Die Vorlage selbst bleibt unberührt.
+ */
+export function adjustFlex<T extends Pick<TemplateExercise, 'exerciseId' | 'sets' | 'phase'>>(list: T[], length: FlexLength, omitted: ReadonlySet<string> = new Set()): T[] {
+  return list
+    .filter((te) => !omitted.has(te.exerciseId))
+    .map((te) => {
+      if (length === 'kurz' && te.sets > 1) return { ...te, sets: te.sets - 1 }
+      if (length === 'lang' && te.phase && GROW_PHASES.includes(te.phase) && te.sets < MAX_FLEX_SETS) return { ...te, sets: te.sets + 1 }
+      return te
+    })
+}

@@ -57,6 +57,27 @@ const TERMS = {
       'Das ist Krafttraining für Hüftbeuger und Rumpf: Die Sätze zählen in dein Wochenvolumen, und die Muskeln brauchen danach Erholung wie nach anderem Krafttraining.',
     ],
   },
+  flexIntensitaet: {
+    title: 'Dehnung und Anstrengung',
+    text: [
+      'Statt der Wiederholungen in Reserve fragt die App hier, wie intensiv der Satz war: leicht, mittel oder stark.',
+      'Beim Dehnen ist leicht bis mittel richtig: mehr Zug bringt nicht mehr Beweglichkeit. Bei aktiven Übungen heißt stark, dass kaum noch etwas ging. Ein als leicht eingetragener Satz zählt nicht für die Erholung. Die Angabe ist freiwillig.',
+    ],
+  },
+  flexZeiten: {
+    title: 'Zeiten und Inhalte',
+    text: [
+      'Die Zeiten sind aus Sätzen, Haltezeiten, Seitenwechseln und Pausen gerechnet.',
+      'Übungen, Reihenfolge und Zeiten sind nicht von einer Trainerin oder einem Trainer geprüft.',
+    ],
+  },
+  flexGezaehlt: {
+    title: 'Was gezählt wird',
+    text: [
+      'Gezählt wird die gehaltene Zeit, bei Übungen nach Wiederholungen eine Schätzung.',
+      'Die Ziele (Minuten und, wenn du willst, Einheiten pro Woche) änderst du im Profil unter deinen Sportarten.',
+    ],
+  },
 } as const
 
 export type TermId = keyof typeof TERMS

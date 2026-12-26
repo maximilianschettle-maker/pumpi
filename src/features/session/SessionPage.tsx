@@ -13,6 +13,8 @@ import {
   replaceExercise,
   saveNotes,
   setLogId,
+  setFeel,
+  setFlexEasier,
   setRir,
   setWarmup,
   skipExercise,
@@ -20,7 +22,7 @@ import {
   unlogSet,
 } from '../../db/sessions.ts'
 import { deloadWeight } from '../../engine/block.ts'
-import { FLEX_SWITCH_SECONDS, METHOD_LABEL, PHASE_LABEL, flexRest, isFlexSession } from '../../engine/flex.ts'
+import { FEEL_LABEL, FLEX_SWITCH_SECONDS, METHOD_LABEL, PHASE_LABEL, flexRest, isFlexSession } from '../../engine/flex.ts'
 import { PLATEAU_TEXT, deloadHint, exerciseHistory, formatKg, hint, isPlateau, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
 import { REST_GUIDE, REST_SOURCE, clampRest, formatRest } from '../../engine/rest.ts'
 import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
@@ -39,6 +41,7 @@ import Stopwatch from './Stopwatch.tsx'
 import SessionSummary from './SessionSummary.tsx'
 
 const RIR_CHOICES = [0, 1, 2, 3]
+const FEEL_CHOICES = [1, 2, 3] as const
 /** Sekunden Vorlauf, um in die Position zu kommen, bevor die Stoppuhr läuft */
 const CLOCK_LEAD = 3
 
@@ -424,6 +427,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
               const isSkipped = skipped.has(p.exerciseId)
               const rows = Math.max(p.sets, ...today.map((l) => l.setNumber))
               const original = p.substitutedFrom ? exercises.get(p.substitutedFrom) : undefined
+              const easier = session.flexEasier?.includes(p.exerciseId) ?? false
               return (
                 <section key={p.exerciseId} className="p-2.5" aria-label={ex.name}>
                   <div className="flex items-start gap-2">
@@ -438,6 +442,19 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                         {' · '}
                         {isSkipped ? 'Übersprungen' : editing ? 'Haken setzen für gemachte Sätze, Haken antippen zum Zurücknehmen' : ex.flex ? flexHint(ex) : session.isDeload ? deloadHint(deloadMode, last) : hint(p, ex, last).text}
                       </p>
+                      {!isSkipped && !editing && ex.flex?.easier && (
+                        <div className="mt-1.5">
+                          <button
+                            type="button"
+                            aria-pressed={easier}
+                            onClick={() => void setFlexEasier(db, session.id, p.exerciseId, !easier)}
+                            className={`inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold ${easier ? 'border-akzent bg-akzent/15 text-akzent' : 'border-rand bg-hoch text-gedimmt'}`}
+                          >
+                            {easier ? 'Leichtere Variante gewählt' : 'Leichtere Variante'}
+                          </button>
+                          {easier && <p className="mt-1 text-xs text-schrift">{ex.flex.easier}</p>}
+                        </div>
+                      )}
                       {!isSkipped && !editing && !ex.flex && !session.isDeload && isPlateau(exerciseHistory(earlier, p.exerciseId)) && (
                         <p className="mt-1 text-xs text-gelb">{PLATEAU_TEXT}</p>
                       )}
@@ -507,7 +524,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                               {logged ? (
                                 <button
                                   type="button"
-                                  aria-label={`${ex.name} Satz ${setNumber}: RIR eintragen`}
+                                  aria-label={`${ex.name} Satz ${setNumber}: ${ex.flex ? 'Intensität' : 'RIR'} eintragen`}
                                   aria-expanded={lastLog?.id === logged.id || rirFor === logged.id}
                                   onClick={() => setRirFor(rirFor === logged.id ? null : logged.id)}
                                   className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gruen/10 text-lg font-semibold tabular-nums text-gruen active:opacity-70"
@@ -518,6 +535,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                                     {ex.unit === 'seconds' ? ' Sek.' : logged.weightKg > 0 ? '' : ' Wdh'}
                                   </span>
                                   {!ex.flex && <span className="text-xs font-normal">RIR {logged.rir === undefined ? '?' : logged.rir === 3 ? '3+' : logged.rir}</span>}
+                                  {ex.flex && logged.feel && <span className="text-xs font-normal">{FEEL_LABEL[logged.feel]}</span>}
                                 </button>
                               ) : (
                                 <>
@@ -554,6 +572,23 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                               >
                                 <Timer size={16} aria-hidden /> Stoppuhr starten
                               </button>
+                            )}
+                            {logged && ex.flex && (lastLog?.id === logged.id || rirFor === logged.id) && (
+                              <div id={`rir-${logged.id}`} className="ml-5 mt-1.5 flex scroll-mb-3 items-center gap-1.5" role="group" aria-label="Wie intensiv war der Satz?">
+                                <span className="text-xs text-gedimmt">{ex.primaryMuscles.length > 0 ? 'Anstrengung' : 'Dehnung'}</span>
+                                {settings?.simpleView === true && <TermInfo term="flexIntensitaet" className="-mx-1.5" />}
+                                {FEEL_CHOICES.map((f) => (
+                                  <button
+                                    key={f}
+                                    type="button"
+                                    aria-pressed={logged.feel === f}
+                                    onClick={() => void setFeel(db, logged.id, logged.feel === f ? undefined : f)}
+                                    className={`h-9 min-w-14 rounded-lg px-2 text-sm font-semibold ${logged.feel === f ? 'bg-akzent text-grund' : 'bg-hoch text-gedimmt'}`}
+                                  >
+                                    {FEEL_LABEL[f]}
+                                  </button>
+                                ))}
+                              </div>
                             )}
                             {logged && !ex.flex && (lastLog?.id === logged.id || rirFor === logged.id) && (
                               <div id={`rir-${logged.id}`} className="ml-5 mt-1.5 flex scroll-mb-3 items-center gap-1.5" role="group" aria-label="Wiederholungen in Reserve">

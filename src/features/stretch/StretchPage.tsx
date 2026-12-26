@@ -44,7 +44,10 @@ export default function StretchPage() {
       </div>
 
       <section className="space-y-3">
-        <h2 className="ueberschrift">Letzte 7 Tage</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="ueberschrift">Letzte 7 Tage</h2>
+          {simple && <TermInfo term="flexGezaehlt" className="-my-2 -mr-2" />}
+        </div>
         <div className="karte space-y-3 p-4">
           <div className="flex items-baseline justify-between gap-3">
             <span className="text-lg font-semibold tabular-nums">
@@ -71,7 +74,7 @@ export default function StretchPage() {
               </li>
             ))}
           </ul>
-          <p className="text-xs text-gedimmt">
+          <p className={simple ? 'hidden' : 'text-xs text-gedimmt'}>
             Gezählt wird die gehaltene Zeit, bei Übungen nach Wiederholungen eine Schätzung. Die Ziele änderst du im{' '}
             <Link to="/profil" className="underline">
               Profil

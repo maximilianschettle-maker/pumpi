@@ -1,14 +1,21 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChevronDown, Play } from 'lucide-react'
-import { useMemo } from 'react'
+import { ArrowLeft, ChevronDown, Minus, Play, Plus } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useExerciseMap, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { runningSession, startSession } from '../../db/sessions.ts'
-import { PHASE_LABEL, flexDose, flexMinutes, flexSeconds, groupByPhase } from '../../engine/flex.ts'
+import { PHASE_LABEL, adjustFlex, flexDose, flexMinutes, flexSeconds, groupByPhase, type FlexLength } from '../../engine/flex.ts'
+import TermInfo from '../../ui/Term.tsx'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { MuscleId } from '../../types.ts'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
+
+const LENGTHS: { id: FlexLength; label: string }[] = [
+  { id: 'kurz', label: 'Kurz' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'lang', label: 'Lang' },
+]
 
 /** Vorschau eines Flexibility-Workouts: Dauer, Phasen, Übungen. Gestartet läuft es im Trainingsplayer. */
 export default function FlexWorkoutPage() {
@@ -19,7 +26,13 @@ export default function FlexWorkoutPage() {
   const template = useLiveQuery(() => (id ? db.templates.get(id).then((t) => t ?? null) : null), [id])
   const running = useLiveQuery(() => runningSession(db).then((s) => s ?? null), [])
 
-  const groups = useMemo(() => (template ? groupByPhase(template.exercises) : []), [template])
+  // Anpassung nur für diese Einheit: Länge und weggelassene Übungen; die Vorlage bleibt, wie sie ist
+  const [length, setLength] = useState<FlexLength>('normal')
+  const [omitted, setOmitted] = useState<ReadonlySet<string>>(new Set())
+  // alle Übungen mit den Sätzen der gewählten Länge (auch die weggelassenen, damit man sie zurückholen kann)
+  const sized = useMemo(() => (template ? adjustFlex(template.exercises, length) : []), [template, length])
+  const planned = useMemo(() => sized.filter((te) => !omitted.has(te.exerciseId)), [sized, omitted])
+  const groups = useMemo(() => groupByPhase(sized), [sized])
 
   if (!exercises || template === undefined || running === undefined) return null
   if (!template || template.sport !== 'stretching') {
@@ -41,7 +54,7 @@ export default function FlexWorkoutPage() {
   const load = Math.max(0, ...known.map((e) => e.flex?.load ?? 0))
 
   async function start() {
-    const session = await startSession(db, template!, exercises!)
+    const session = await startSession(db, { ...template!, exercises: planned }, exercises!)
     navigate(`/training/${session.id}`, { replace: true })
   }
 
@@ -53,8 +66,8 @@ export default function FlexWorkoutPage() {
         </Link>
         <h1 className="text-2xl font-bold">{template.name}</h1>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <span className="chip">ca. {flexMinutes(template, exercises)} Min.</span>
-          <span className="chip">{template.exercises.length} Übungen</span>
+          <span className="chip">ca. {flexMinutes({ exercises: planned }, exercises)} Min.</span>
+          <span className="chip">{planned.length} Übungen</span>
           {!simple && hardest > 0 && <span className="chip">Technik bis {hardest} von 5</span>}
           {!simple && load > 0 && <span className="chip">Belastung bis {load} von 5</span>}
         </div>
@@ -100,23 +113,65 @@ export default function FlexWorkoutPage() {
         )}
       </div>
 
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Heute anpassen</h2>
+        <div className="flex rounded-xl bg-hoch p-1" role="group" aria-label="Länge des Workouts">
+          {LENGTHS.map((l) => (
+            <button
+              key={l.id}
+              type="button"
+              aria-pressed={length === l.id}
+              onClick={() => setLength(l.id)}
+              className={`min-h-11 flex-1 rounded-lg text-sm font-semibold ${length === l.id ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+            >
+              {l.label}
+              <span className="block text-[11px] font-normal tabular-nums">
+                ca. {flexMinutes({ exercises: adjustFlex(template.exercises, l.id, omitted) }, exercises)} Min.
+              </span>
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-gedimmt">
+          Gilt nur für diese Einheit. Einzelne Übungen lässt du mit dem Minus weg{simple ? '.' : '; kurz nimmt je Übung einen Satz weg, lang legt bei Kraft, aktiver Beweglichkeit und Dehnen einen dazu.'}
+        </p>
+      </section>
+
       {groups.map((g, i) => (
         <section key={i} className="space-y-2">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="ueberschrift">{g.phase ? PHASE_LABEL[g.phase] : 'Übungen'}</h2>
-            <span className="text-xs tabular-nums text-gedimmt">ca. {Math.max(1, Math.round(flexSeconds(g.items, exercises) / 60))} Min.</span>
+            <span className="text-xs tabular-nums text-gedimmt">
+              ca. {Math.round(flexSeconds(g.items.filter((te) => !omitted.has(te.exerciseId)), exercises) / 60)} Min.
+            </span>
           </div>
           <ul className="karte divide-y divide-rand">
             {g.items.map((te) => {
               const ex = exercises.get(te.exerciseId)
               if (!ex) return null
+              const out = omitted.has(te.exerciseId)
               return (
-                <li key={te.exerciseId} className="flex items-center gap-2 py-2 pl-4 pr-1">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium leading-snug">{ex.name}</div>
-                    <div className="mt-0.5 text-xs tabular-nums text-gedimmt">{flexDose(te, ex)}</div>
+                <li key={te.exerciseId} className="flex items-center gap-1 py-2 pl-4 pr-1">
+                  <div className={`min-w-0 flex-1 ${out ? 'opacity-50' : ''}`}>
+                    <div className={`font-medium leading-snug ${out ? 'line-through' : ''}`}>{ex.name}</div>
+                    <div className="mt-0.5 text-xs tabular-nums text-gedimmt">{out ? 'heute weggelassen' : flexDose(te, ex)}</div>
                   </div>
                   <InfoButton exercise={ex} />
+                  <button
+                    type="button"
+                    aria-label={out ? `${ex.name} doch machen` : `${ex.name} heute weglassen`}
+                    aria-pressed={out}
+                    onClick={() =>
+                      setOmitted((old) => {
+                        const next = new Set(old)
+                        if (out) next.delete(te.exerciseId)
+                        else next.add(te.exerciseId)
+                        return next
+                      })
+                    }
+                    className="flex h-10 w-10 shrink-0 items-center justify-center text-gedimmt active:opacity-70"
+                  >
+                    {out ? <Plus size={18} aria-hidden /> : <Minus size={18} aria-hidden />}
+                  </button>
                 </li>
               )
             })}
@@ -125,8 +180,12 @@ export default function FlexWorkoutPage() {
       ))}
 
       <p className="text-xs text-gedimmt">
-        Die Zeiten sind aus Sätzen, Haltezeiten, Seitenwechseln und Pausen gerechnet. Übungen, Reihenfolge und Zeiten sind nicht von einer Trainerin oder einem Trainer geprüft. Bei
-        stechendem Schmerz, Taubheit oder Schwindel brichst du die Übung ab; kommen Beschwerden wieder, lass sie ärztlich abklären.
+        {simple ? (
+          <TermInfo term="flexZeiten" className="float-right -mr-2 -mt-2" />
+        ) : (
+          'Die Zeiten sind aus Sätzen, Haltezeiten, Seitenwechseln und Pausen gerechnet. Übungen, Reihenfolge und Zeiten sind nicht von einer Trainerin oder einem Trainer geprüft. '
+        )}
+        Bei stechendem Schmerz, Taubheit oder Schwindel brichst du die Übung ab; kommen Beschwerden wieder, lass sie ärztlich abklären.
       </p>
 
       {running ? (
@@ -134,7 +193,7 @@ export default function FlexWorkoutPage() {
           Es läuft schon ein Training: dorthin wechseln
         </Link>
       ) : (
-        <button type="button" onClick={() => void start()} className="taste-akzent w-full text-base">
+        <button type="button" onClick={() => void start()} disabled={planned.length === 0} className="taste-akzent w-full text-base">
           <Play size={18} aria-hidden /> Workout starten
         </button>
       )}

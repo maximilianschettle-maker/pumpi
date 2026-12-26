@@ -203,6 +203,11 @@ export async function setRir(db: PumpiDB, id: string, rir: number | undefined): 
   await db.setLogs.update(id, { rir })
 }
 
+/** Flexibility-Übungen: gefühlte Intensität eines Satzes (1 leicht, 2 mittel, 3 stark); `undefined` nimmt sie zurück. */
+export async function setFeel(db: PumpiDB, id: string, feel: 1 | 2 | 3 | undefined): Promise<void> {
+  await db.setLogs.update(id, { feel })
+}
+
 async function updatePlan(db: PumpiDB, sessionId: string, change: (s: Session) => Partial<Session> | undefined): Promise<void> {
   await db.transaction('rw', db.sessions, async () => {
     const session = await db.sessions.get(sessionId)
@@ -218,6 +223,16 @@ export function skipExercise(db: PumpiDB, sessionId: string, exerciseId: string,
     if (skip) set.add(exerciseId)
     else set.delete(exerciseId)
     return { skippedExerciseIds: [...set] }
+  })
+}
+
+/** Merkt für diese Einheit, ob eine Flexibility-Übung in der leichteren Variante gemacht wird. */
+export function setFlexEasier(db: PumpiDB, sessionId: string, exerciseId: string, easier: boolean): Promise<void> {
+  return updatePlan(db, sessionId, (s) => {
+    const set = new Set(s.flexEasier ?? [])
+    if (easier) set.add(exerciseId)
+    else set.delete(exerciseId)
+    return { flexEasier: [...set] }
   })
 }
 

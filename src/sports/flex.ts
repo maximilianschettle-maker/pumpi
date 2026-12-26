@@ -62,7 +62,7 @@ const CORE_SEEDS: FlexSeed[] = [
     secondary: ['quads', 'core', 'glutes'],
     unit: 'seconds',
     range: [10, 15],
-    flex: { nameEn: 'Standing Leg Lift Hold', methods: ['aktiv', 'endrange', 'isometrisch', 'balance'], stretched: ['hamstrings'], region: 'beine', sides: true, level: 3, load: 3, rest: 15, how: ['Aufrecht stehen, bei Bedarf mit einer Hand festhalten.', 'Ein Bein gestreckt nach vorn so hoch heben wie möglich.', 'Oben halten, ohne mit dem Oberkörper nach hinten auszuweichen.'], cue: 'Lieber etwas tiefer und sauber als hoch und mit rundem Rücken.' },
+    flex: { nameEn: 'Standing Leg Lift Hold', methods: ['aktiv', 'endrange', 'isometrisch', 'balance'], stretched: ['hamstrings'], region: 'beine', sides: true, level: 3, load: 3, rest: 15, how: ['Aufrecht stehen, bei Bedarf mit einer Hand festhalten.', 'Ein Bein gestreckt nach vorn so hoch heben wie möglich.', 'Oben halten, ohne mit dem Oberkörper nach hinten auszuweichen.'], cue: 'Lieber etwas tiefer und sauber als hoch und mit rundem Rücken.', easier: 'Mit einer Hand an der Wand festhalten und das Bein nur bis Hüfthöhe heben.' },
   },
   {
     id: 'flex-arabesque-heben',
@@ -71,7 +71,7 @@ const CORE_SEEDS: FlexSeed[] = [
     secondary: ['hamstrings', 'unterer_ruecken'],
     unit: 'reps',
     range: [8, 10],
-    flex: { nameEn: 'Arabesque Lifts', methods: ['aktiv', 'endrange', 'stabilitaet'], stretched: ['hueftbeuger'], region: 'huefte', sides: true, level: 2, load: 3, rest: 15, repSeconds: 4, how: ['Mit den Händen an einer Stuhllehne oder Wand abstützen, Oberkörper leicht vorgeneigt.', 'Ein Bein gestreckt nach hinten heben, so hoch es ohne Ausweichen geht.', 'Oben kurz halten, langsam senken.'], cue: 'Beide Hüftknochen zeigen nach vorn. Die Höhe kommt aus der Hüfte, nicht aus dem Hohlkreuz.' },
+    flex: { nameEn: 'Arabesque Lifts', methods: ['aktiv', 'endrange', 'stabilitaet'], stretched: ['hueftbeuger'], region: 'huefte', sides: true, level: 2, load: 3, rest: 15, repSeconds: 4, how: ['Mit den Händen an einer Stuhllehne oder Wand abstützen, Oberkörper leicht vorgeneigt.', 'Ein Bein gestreckt nach hinten heben, so hoch es ohne Ausweichen geht.', 'Oben kurz halten, langsam senken.'], cue: 'Beide Hüftknochen zeigen nach vorn. Die Höhe kommt aus der Hüfte, nicht aus dem Hohlkreuz.', easier: 'Das Bein nur ein Stück vom Boden heben und kleiner arbeiten.' },
   },
   // Kraft im großen Bewegungsradius
   {
@@ -81,7 +81,7 @@ const CORE_SEEDS: FlexSeed[] = [
     secondary: ['adduktoren', 'glutes'],
     unit: 'reps',
     range: [4, 6],
-    flex: { nameEn: 'Eccentric Split Slides', methods: ['exzentrisch', 'endrange', 'loaded'], stretched: ['hamstrings', 'hueftbeuger'], region: 'beine', sides: true, level: 3, load: 4, rest: 30, repSeconds: 8, how: ['Im Kniestand das vordere Bein strecken, Ferse auf ein Tuch oder eine Socke auf glattem Boden. Hände auf Blöcke oder Stühle.', 'Die Ferse in etwa fünf Sekunden nach vorn gleiten lassen, so tief es kontrolliert geht.', 'Mit Hilfe der Hände wieder hochkommen.'], cue: 'Die Beine bremsen die Bewegung, du fällst nicht in den Spagat.', caution: SPLIT_CAUTION },
+    flex: { nameEn: 'Eccentric Split Slides', methods: ['exzentrisch', 'endrange', 'loaded'], stretched: ['hamstrings', 'hueftbeuger'], region: 'beine', sides: true, level: 3, load: 4, rest: 30, repSeconds: 8, how: ['Im Kniestand das vordere Bein strecken, Ferse auf ein Tuch oder eine Socke auf glattem Boden. Hände auf Blöcke oder Stühle.', 'Die Ferse in etwa fünf Sekunden nach vorn gleiten lassen, so tief es kontrolliert geht.', 'Mit Hilfe der Hände wieder hochkommen.'], cue: 'Die Beine bremsen die Bewegung, du fällst nicht in den Spagat.', easier: 'Nur ein kurzes Stück gleiten und mehr Gewicht auf die Hände nehmen.', caution: SPLIT_CAUTION },
   },
   {
     id: 'flex-spagat-isometrisch',
@@ -90,7 +90,7 @@ const CORE_SEEDS: FlexSeed[] = [
     secondary: ['glutes', 'quads'],
     unit: 'seconds',
     range: [15, 20],
-    flex: { nameEn: 'Isometric Split Hold', methods: ['isometrisch', 'endrange'], stretched: ['hamstrings', 'hueftbeuger'], region: 'beine', sides: true, level: 3, load: 4, rest: 20, how: ['In einen Spagat gehen, der noch gut zu halten ist, Hände auf Blöcke oder Stühle.', 'Beide Beine in den Boden drücken, als wolltest du sie zueinander ziehen.', 'Die Spannung halten und ruhig weiteratmen.'], cue: 'Etwa die Hälfte deiner Kraft reicht. Die Hüfte bleibt gerade nach vorn.', caution: SPLIT_CAUTION },
+    flex: { nameEn: 'Isometric Split Hold', methods: ['isometrisch', 'endrange'], stretched: ['hamstrings', 'hueftbeuger'], region: 'beine', sides: true, level: 3, load: 4, rest: 20, how: ['In einen Spagat gehen, der noch gut zu halten ist, Hände auf Blöcke oder Stühle.', 'Beide Beine in den Boden drücken, als wolltest du sie zueinander ziehen.', 'Die Spannung halten und ruhig weiteratmen.'], cue: 'Etwa die Hälfte deiner Kraft reicht. Die Hüfte bleibt gerade nach vorn.', easier: 'Höher bleiben und nur leicht in den Boden drücken.', caution: SPLIT_CAUTION },
   },
   // Gezielt dehnen
   {
@@ -105,7 +105,7 @@ const CORE_SEEDS: FlexSeed[] = [
     name: 'Couch Stretch',
     unit: 'seconds',
     range: [45, 60],
-    flex: { nameEn: 'Couch Stretch', methods: ['passiv', 'statisch'], stretched: ['quads', 'hueftbeuger'], region: 'beine', sides: true, level: 2, load: 2, rest: 0, how: ['Ein Knie dicht an die Wand, das Schienbein zeigt an der Wand nach oben.', 'Das andere Bein vorn aufstellen und den Oberkörper langsam aufrichten.'], cue: 'Po anspannen und nicht ins Hohlkreuz ausweichen. Ein Kissen unter dem Knie hilft.' },
+    flex: { nameEn: 'Couch Stretch', methods: ['passiv', 'statisch'], stretched: ['quads', 'hueftbeuger'], region: 'beine', sides: true, level: 2, load: 2, rest: 0, how: ['Ein Knie dicht an die Wand, das Schienbein zeigt an der Wand nach oben.', 'Das andere Bein vorn aufstellen und den Oberkörper langsam aufrichten.'], cue: 'Po anspannen und nicht ins Hohlkreuz ausweichen. Ein Kissen unter dem Knie hilft.', easier: 'Das Knie weiter weg von der Wand, der Oberkörper bleibt vorgeneigt.' },
   },
   {
     id: 'flex-halber-spagat',
@@ -120,7 +120,7 @@ const CORE_SEEDS: FlexSeed[] = [
     secondary: ['hamstrings'],
     unit: 'reps',
     range: [3, 3],
-    flex: { nameEn: 'PNF Hamstring Stretch', methods: ['pnf', 'isometrisch', 'passiv'], stretched: ['hamstrings'], region: 'beine', sides: true, level: 2, load: 3, rest: 15, repSeconds: 20, how: ['Auf dem Rücken ein gestrecktes Bein mit einem Band oder den Händen zu dir ziehen, bis es deutlich zieht.', 'Das Bein etwa sechs Sekunden gegen den Widerstand nach unten drücken.', 'Loslassen, ausatmen und das Bein etwa zwölf Sekunden etwas weiter heranziehen. Das ist eine Wiederholung.'], cue: 'Mit etwa halber Kraft drücken, nicht mit aller Gewalt: mehr Kraft bringt hier nicht mehr.' },
+    flex: { nameEn: 'PNF Hamstring Stretch', methods: ['pnf', 'isometrisch', 'passiv'], stretched: ['hamstrings'], region: 'beine', sides: true, level: 2, load: 3, rest: 15, repSeconds: 20, how: ['Auf dem Rücken ein gestrecktes Bein mit einem Band oder den Händen zu dir ziehen, bis es deutlich zieht.', 'Das Bein etwa sechs Sekunden gegen den Widerstand nach unten drücken.', 'Loslassen, ausatmen und das Bein etwa zwölf Sekunden etwas weiter heranziehen. Das ist eine Wiederholung.'], cue: 'Mit etwa halber Kraft drücken, nicht mit aller Gewalt: mehr Kraft bringt hier nicht mehr.', easier: 'Ohne Anspannen: das Bein nur halten und ruhig atmen.' },
   },
   // Skill
   {
@@ -128,7 +128,7 @@ const CORE_SEEDS: FlexSeed[] = [
     name: 'Gestützter Längsspagat',
     unit: 'seconds',
     range: [45, 60],
-    flex: { nameEn: 'Supported Front Split', methods: ['passiv', 'statisch'], stretched: ['hamstrings', 'hueftbeuger', 'quads'], region: 'beine', sides: true, level: 3, load: 3, rest: 15, how: ['Hände auf Blöcke oder zwei Stühle, das vordere Bein nach vorn und das hintere nach hinten gleiten lassen.', 'So tief gehen, wie du es ruhig atmend halten kannst.', 'Zum Herauskommen das Gewicht auf die Hände nehmen.'], cue: 'Die Hüfte zeigt gerade nach vorn, das hintere Knie zum Boden.', caution: SPLIT_CAUTION },
+    flex: { nameEn: 'Supported Front Split', methods: ['passiv', 'statisch'], stretched: ['hamstrings', 'hueftbeuger', 'quads'], region: 'beine', sides: true, level: 3, load: 3, rest: 15, how: ['Hände auf Blöcke oder zwei Stühle, das vordere Bein nach vorn und das hintere nach hinten gleiten lassen.', 'So tief gehen, wie du es ruhig atmend halten kannst.', 'Zum Herauskommen das Gewicht auf die Hände nehmen.'], cue: 'Die Hüfte zeigt gerade nach vorn, das hintere Knie zum Boden.', easier: 'Höhere Stützen nehmen oder das hintere Knie am Boden lassen und nur das vordere Bein strecken.', caution: SPLIT_CAUTION },
   },
   // Cooldown
   {

@@ -7,6 +7,9 @@ export const LEG_MUSCLES: readonly MuscleId[] = ['quads', 'hamstrings', 'glutes'
 /** Mi 07:00 → Fr 06:55 soll noch als 48 Stunden gelten. */
 export const RECOVERY_TOLERANCE_HOURS = 2
 
+/** Ab dieser Belastung (1–5) braucht eine Flexibility-Übung Erholung wie ein Kraftsatz. */
+export const FLEX_RECOVERY_LOAD = 3
+
 type RecoverySettings = Pick<Settings, 'legRecoveryHours' | 'upperRecoveryHours'>
 
 export function recoveryHours(muscle: MuscleId, settings: RecoverySettings): number {
@@ -24,6 +27,8 @@ export function lastLoads(logs: SetLog[], exerciseById: Map<string, Exercise>, u
     if (l.isDeload || l.loggedAt > limit) continue
     const ex = exerciseById.get(l.exerciseId)
     if (!ex) continue
+    // Flexibility-Übungen: nur was körperlich fordert, braucht Erholung (Belastung ab 3 von 5); ein leicht empfundener Satz nicht
+    if (ex.flex && (ex.flex.load < FLEX_RECOVERY_LOAD || l.feel === 1)) continue
     const at = new Date(l.loggedAt)
     for (const m of ex.primaryMuscles) {
       const prev = loads.get(m)
