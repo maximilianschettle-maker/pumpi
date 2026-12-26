@@ -22,7 +22,7 @@ export type FlexTemplateSeed = {
   minutes: number
   flexKind: FlexKind
   /** Überschrift, unter der das Workout steht, z. B. „Compression & Press" */
-  category: string
+  category?: string
   /** weitere Sportarten, unter denen es auch steht */
   sports?: SportId[]
   exercises: [FlexPhase, string, number][]

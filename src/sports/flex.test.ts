@@ -13,6 +13,7 @@ import { FLEX_METHODS, FLEX_PHASES, MUSCLE_IDS, type Exercise } from '../types.t
 import { FLEX_EXERCISES, FLEX_EXERCISE_BY_ID, FLEX_TEMPLATES, flexKindOf, sharedFlexContent } from './flex.ts'
 import { BALLET_SEEDS, BALLET_TEMPLATES } from './flexBallet.ts'
 import { COMPRESSION_SEEDS, COMPRESSION_TEMPLATES } from './flexCompression.ts'
+import { INTENSIVE_SEEDS, INTENSIVE_TEMPLATES } from './flexIntensive.ts'
 import { activeTemplates, exerciseActive } from './profile.ts'
 import { STRETCH_REGION_BY_ID } from './stretching.ts'
 
@@ -217,7 +218,7 @@ describe('Workouts für mehrere Sportarten', () => {
 })
 
 describe('Inhalte je Thema', () => {
-  const seeds = [...COMPRESSION_TEMPLATES, ...BALLET_TEMPLATES]
+  const seeds = [...INTENSIVE_TEMPLATES, ...COMPRESSION_TEMPLATES, ...BALLET_TEMPLATES]
 
   it('jedes Workout trifft seine Zielzeit auf 3 Minuten, hat eindeutige Übungen und beginnt mit dem Warm-up', () => {
     expect(new Set(seeds.map((t) => t.id)).size).toBe(seeds.length)
@@ -236,7 +237,7 @@ describe('Inhalte je Thema', () => {
 
   it('jede Übung der Themen-Dateien wird in mindestens einem Workout gebraucht', () => {
     const used = new Set(FLEX_TEMPLATES.flatMap((t) => t.exercises.map((te) => te.exerciseId)))
-    for (const s of [...COMPRESSION_SEEDS, ...BALLET_SEEDS]) expect(used.has(s.id), s.id).toBe(true)
+    for (const s of [...INTENSIVE_SEEDS, ...COMPRESSION_SEEDS, ...BALLET_SEEDS]) expect(used.has(s.id), s.id).toBe(true)
   })
 })
 })
