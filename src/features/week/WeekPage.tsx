@@ -397,12 +397,51 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
   )
 }
 
+const sessionTitle = (s: Session) => s.templateName ?? (s.sport ? MODULE_BY_ID.get(s.sport)?.name : undefined) ?? 'Freies Workout'
+// nachgetragene Trainings haben keine gemessene Dauer
+const sessionLength = (s: Session) => (s.backfilled ? undefined : (s.activity || s.stretch) && s.activity?.minutes ? s.activity.minutes : sessionMinutes(s))
+
+/** Ein Tag mit mehreren Trainings oder Einheiten: eine Kachel für den Tag, darin jedes mit Uhrzeit und Dauer zum Antippen. */
+function DayCard({ sessions, today, onSession }: { sessions: Session[]; today: boolean; onSession: (s: Session) => void }) {
+  const start = new Date(sessions[0].startedAt)
+  const total = sessions.reduce((sum, s) => sum + (sessionLength(s) ?? 0), 0)
+  return (
+    <li className="karte opacity-70">
+      <div className="flex items-baseline gap-2 px-4 pt-3 text-xs text-gedimmt">
+        <span className={`text-sm font-semibold ${today ? 'text-akzent' : 'text-schrift'}`}>
+          {WEEKDAY_SHORT[isoWeekday(start)]} {dateText(start)}
+        </span>
+        <span>
+          {sessions.length} Trainings{total > 0 ? ` · ${total} Min.` : ''}
+        </span>
+      </div>
+      <ul className="mt-1 divide-y divide-rand">
+        {sessions.map((s) => (
+          <li key={s.id}>
+            <button type="button" onClick={() => onSession(s)} className="flex min-h-12 w-full items-center gap-2 px-4 py-2 text-left active:opacity-70">
+              <Check size={16} className={`shrink-0 ${s.status === 'aborted' ? 'text-gedimmt' : 'text-gruen'}`} aria-hidden />
+              <div className="min-w-0 flex-1">
+                <div className={`truncate text-sm ${s.status === 'aborted' ? 'text-gedimmt' : 'text-gruen'}`}>{sessionTitle(s)}</div>
+                <div className="text-xs text-gedimmt">
+                  {timeOf(new Date(s.startedAt))}
+                  {sessionLength(s) !== undefined ? ` · ${sessionLength(s)} Min.` : ''}
+                  {s.status === 'aborted' ? ' · abgebrochen' : ''}
+                </div>
+              </div>
+              <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </li>
+  )
+}
+
 /** Ein Training oder eine Einheit ohne eigenen Termin: zusätzlich gemacht, etwa das zweite und dritte am selben Tag. */
 function ExtraCard({ session, today, onSession }: { session: Session; today: boolean; onSession: () => void }) {
   const start = new Date(session.startedAt)
   const unit = !!session.activity || !!session.stretch
-  // nachgetragene Trainings haben keine gemessene Dauer
-  const minutes = session.backfilled ? undefined : unit && session.activity?.minutes ? session.activity.minutes : sessionMinutes(session)
+  const minutes = sessionLength(session)
   return (
     <li className="karte opacity-70">
       <div className="px-4 py-3">
@@ -415,7 +454,7 @@ function ExtraCard({ session, today, onSession }: { session: Session; today: boo
           </span>
         </div>
         <div className={`mt-1 flex items-center gap-1.5 text-sm ${session.status === 'aborted' ? 'text-gedimmt' : 'text-gruen'}`}>
-          <Check size={16} aria-hidden /> {session.templateName ?? (session.sport ? MODULE_BY_ID.get(session.sport)?.name : undefined) ?? 'Freies Workout'}
+          <Check size={16} aria-hidden /> {sessionTitle(session)}
         </div>
       </div>
       <div className="border-t border-rand p-3">
@@ -561,7 +600,23 @@ export default function WeekPage() {
   const rows = data.slots.filter((r) => r.slot.weekStart === key)
   // Termine und zusätzlich Gemachtes in einer Liste nach Zeit: sonst fehlte, was ohne Termin trainiert wurde
   const extras = which === 'this' ? data.extras : []
-  const entries = [...rows.map((row) => ({ at: row.start.getTime(), row, extra: undefined })), ...extras.map((extra) => ({ at: new Date(extra.startedAt).getTime(), row: undefined, extra }))].sort((a, b) => a.at - b.at)
+  // Mehrere Trainings an einem Tag stehen zusammen in einer Kachel für den Tag, auch die mit eigenem Termin
+  const doneByDay = new Map<string, Session[]>()
+  for (const s of [...rows.flatMap((r) => (r.status === 'done' && r.session ? [r.session] : [])), ...extras]) {
+    const day = dayKey(new Date(s.startedAt))
+    doneByDay.set(day, [...(doneByDay.get(day) ?? []), s])
+  }
+  const grouped = new Set<string>()
+  const entries: { at: number; row?: WeekSlot; extra?: Session; day?: Session[] }[] = []
+  for (const [, list] of doneByDay) {
+    if (list.length < 2) continue
+    list.sort((a, b) => a.startedAt.localeCompare(b.startedAt))
+    for (const s of list) grouped.add(s.id)
+    entries.push({ at: new Date(list[0].startedAt).getTime(), day: list })
+  }
+  for (const row of rows) if (!row.session || !grouped.has(row.session.id)) entries.push({ at: row.start.getTime(), row })
+  for (const extra of extras) if (!grouped.has(extra.id)) entries.push({ at: new Date(extra.startedAt).getTime(), extra })
+  entries.sort((a, b) => a.at - b.at)
   const summary = data.plan.weeks.find((w) => w.weekStart === key)
   // die Deload-Woche betrifft die Woche, in der sie noch läuft
   const deloadWeek = deloadActive(settings, now) && weekStart.toISOString() < settings!.deloadUntil!
@@ -663,8 +718,10 @@ export default function WeekPage() {
         <h2 className="ueberschrift">Termine</h2>
         {entries.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Keine Termine in dieser Woche.</p>}
         <ul className="space-y-2">
-          {entries.map(({ row: r, extra }) =>
-            extra ? (
+          {entries.map(({ row: r, extra, day }) =>
+            day ? (
+              <DayCard key={`tag-${day[0].id}`} sessions={day} today={dayKey(new Date(day[0].startedAt)) === today} onSession={(s) => navigate(`/training/${s.id}`, { state: { back: '/woche' } })} />
+            ) : extra ? (
               <ExtraCard key={extra.id} session={extra} today={dayKey(new Date(extra.startedAt)) === today} onSession={() => navigate(`/training/${extra.id}`, { state: { back: '/woche' } })} />
             ) : r ? (
             <SlotCard
