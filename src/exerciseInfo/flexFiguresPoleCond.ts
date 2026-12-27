@@ -102,6 +102,10 @@ export const FIGURES: Record<string, Pose[]> = {
     P(40, 80, 178, [31, 42, 1], [62, 91, 1], { props: POLE(30), label: 'Pole auf der Schulter' }),
     P(56, 66, -90, [30, 50, 1], [60, 0], { head: -120, props: POLE(30), label: 'Hüfte heben, Füße am Boden' }),
   ],
+  pcSmFloorTuck: [
+    P(40, 86, 178, [31, 48, 1], [62, 91, 1], { props: POLE(30), label: 'im Sitzen, Pole auf der Schulter' }),
+    P(42, 76, -172, [31, 40, 1], [110, 10], { foot: 30, props: POLE(30), label: 'erst die Hüfte, dann die Knie' }),
+  ],
   pcSmTuck: [
     P(46, 59, 180, [41, 16, -1], STAND, { props: POLE(40), label: 'Rücken zur Pole, Cup Grip' }),
     P(47, 54, -170, [40, 14, -1], [110, 10], { foot: 30, props: POLE(40), label: 'Knie zur Brust' }),
@@ -110,13 +114,13 @@ export const FIGURES: Record<string, Pose[]> = {
   pcCaterpillar: [P(52, 40, 5, [56, 86, 1], [178, 178], { arm2: [56, 64, -1], foot: 180, head: 5, props: POLE(56), label: 'unterer Arm stützt, Beine klemmen' })],
   pcButterfly: [butterfly('unten drücken, oben ziehen')],
   pcAyesha: [
-    butterfly('Butterfly'),
-    P(46, 40, 20, [58, 84, 1], [-125, -125], { arm2: [58, 46, -1], leg2: [150, 150], foot: -125, foot2: 150, head: 20, props: POLE(58), label: 'Fuß kurz lösen' }),
+    P(46, 40, 20, [58, 84, 1], [58, 12, -1], { arm2: [58, 46, -1], leg2: [-110, -110], foot: 180, foot2: -110, head: 20, props: POLE(58), label: 'Extended Butterfly' }),
+    P(46, 40, 20, [58, 84, 1], [58, 10, -1], { arm2: [58, 46, -1], leg2: [58, 18, -1], foot: 180, foot2: 180, head: 20, props: POLE(58), label: 'Pike: beide Füße an der Pole' }),
   ],
   pcLegHang: [P(50, 44, 10, [54, 52, 1], [165, -70], { arm2: [54, 60, 1], leg2: [-105, -105], foot: -70, foot2: -105, head: 10, props: POLE(54), label: 'Kniekehle klemmt, Hände sichern' })],
   // an der Pole: Beine und Kontaktpunkte
   pcCrucifix: [
-    P(52, 50, 180, [54, 30, -1], [15, -15], { leg2: [25, -22], foot: 0, foot2: 0, props: POLE(54), label: 'Oberschenkel, Knie, Füße klemmen' }),
+    P(52, 50, 180, [54, 30, -1], [15, -15], { leg2: [25, -22], foot: 0, foot2: 0, props: POLE(54), label: 'Innenseiten der Knie klemmen' }),
     P(40, 60, -170, [54, 34, 1], [54, 74, 1], { leg2: [54, 80, 1], foot: 0, foot2: 0, props: POLE(54), label: 'Hüfte nach hinten unten' }),
   ],
   pcKneeHookFloor: [P(46, 82, -80, [85, 88], [125, -15], { leg2: [70, 91, -1], head: -90, foot: -15, props: POLE(60), label: 'Kniekehle zieht, Hüfte heben' })],
@@ -128,7 +132,10 @@ export const FIGURES: Record<string, Pose[]> = {
   pcBarLeg: [hang(HANG_LEGS), hang([90, 90], { foot: 180, label: 'Beine gestreckt heben' })],
   // Widerstandsband
   pcBandApart: [P(50, 60, 180, [90, 90], [3, 0], { sw: 9, hw: 4, props: [['line', 17, 36, 83, 36]], label: 'von vorn: Band auseinanderziehen' })],
-  pcBandRotation: [P(50, 60, 180, [0, 80], [3, 0], { sw: 9, hw: 4, props: [['line', 29, 50, 71, 50]], label: 'von vorn: Ellbogen am Körper, Unterarme nach außen' })],
+  pcBandRotation: [
+    P(50, 60, 180, [0, -70], [3, 0], { sw: 9, hw: 4, arm2: [-4, 4], props: [['line', 8, 50, 47.7, 52.1], ['line', 8, 44, 8, 56]], label: 'von vorn: Ellbogen am Körper, Handtuch darunter' }),
+    P(50, 60, 180, [0, 80], [3, 0], { sw: 9, hw: 4, arm2: [-4, 4], props: [['line', 8, 50, 70.8, 50.1], ['line', 8, 44, 8, 56]], label: 'Unterarm nach außen drehen' }),
+  ],
   pcBandLat: [
     P(46, 59, 180, [112, 112], STAND, { props: [['band', 88, 8]], label: 'Arme gestreckt' }),
     P(46, 59, 180, [15, 15], STAND, { props: [['band', 88, 8]], label: 'zu den Oberschenkeln ziehen' }),
@@ -154,11 +161,11 @@ export const FIGURES: Record<string, Pose[]> = {
     P(42, 64, 56, [81.5, 91.5, -1], [25, 91, 1], { foot: 20, head: 56, label: 'Hüfte hoch' }),
     P(40, 66, 66, [73, 91.5, 1], [23, 91, 1], { foot: 20, head: 66, label: 'Kopf vor den Händen senken' }),
   ],
-  pcPlankTap: [P(43.4, 76.2, 110, [66, 92, -1], [13.3, 87.1, 1], { arm2: [59, 67, 1], foot: 0, head: 100, label: 'Hand tippt an die Schulter' })],
+  pcPlankTap: [P(38.3, 83, 97, [0, 90], [5, 87, 1], { arm2: [57, 78, 1], foot: 0, head: 95, label: 'Unterarmstütz: Hand tippt an die Schulter' })],
   pcSeitstuetzBein: [P(42, 82, 103, [0, 90], [9, 89, 1], { arm2: [180, 180], leg2: [-80, -80], foot: 0, foot2: -80, label: 'oberes Bein heben' })],
   pcSquat: [standFree([85, 85]), P(38, 76, 150, [85, 85], [50, 91, 1], { label: 'Fersen bleiben am Boden' })],
   pcLunge: [standFree([20, -40]), P(46, 74, 180, [20, -40], [62, 91, 1], { leg2: [-20, -95], foot2: 0, label: 'hinteres Knie knapp über dem Boden' })],
-  pcBridgeOne: [P(46, 77.5, -64.5, [80, 85], [70, 91, 1], { leg2: [115, 115], foot2: 115, head: -95, label: 'ein Bein gestreckt, Becken waagerecht' })],
+  pcBridgeOne: [P(46, 77.5, -64.5, [50, 64, -1], [70, 91, 1], { leg2: [-170, 100], foot2: 150, head: -95, label: 'ein Knie zur Brust, Becken waagerecht' })],
   pcAddSqueeze: [P(48, 87, -90, [85, 88], [68, 91, 1], { head: -90, props: [['circle', 58, 77, 3]], label: 'Kissen zwischen den Knien drücken' })],
   pcUnterarm: [standFree([0, 90], 'Ellbogen am Körper, Unterarm nach vorn')],
 }
@@ -191,7 +198,7 @@ export const FIGURE_OF: Record<string, string> = {
   'flex-pole-iron-x-negativ': 'pcFlag',
   'flex-pole-handspring-kick': 'pcHandspringKick',
   'flex-pole-shoulder-mount-tabletop': 'pcSmTabletop',
-  'flex-pole-floor-shoulder-mount-tucks': 'pcFloorTuck',
+  'flex-pole-floor-shoulder-mount-tucks': 'pcSmFloorTuck',
   'flex-pole-shoulder-mount-knee-tucks': 'pcSmTuck',
   'flex-pole-shoulder-mount-negativ': 'pcInvertNeg',
   'flex-pole-caterpillar-stuetz': 'pcCaterpillar',
@@ -206,7 +213,6 @@ export const FIGURE_OF: Record<string, string> = {
   'flex-pole-crucifix-squats': 'pcCrucifix',
   'flex-pole-kniekehle-boden': 'pcKneeHookFloor',
   'flex-pole-leg-hang-gesichert': 'pcLegHang',
-  'flex-pole-brass-monkey-boden': 'pcKneeHookFloor',
   'flex-pole-superman-boden': 'pcSupermanFloor',
   'flex-pole-dead-hang': 'pcBarHang',
   'flex-pole-scapula-pull-ups': 'pcBarHang',

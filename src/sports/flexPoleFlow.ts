@@ -3,53 +3,86 @@ import type { FlexSeed, FlexTemplateSeed } from './flexSeed.ts'
 /**
  * Pole Flexibility & Mobility und Technique, Flow & Coordination (SPEC.md Abschnitt 16).
  * Auswahl, Sätze und Einstufungen sind selbst erarbeitet und nicht von einer Trainerin oder einem Trainer geprüft.
- * Aufbau der Beweglichkeits-Workouts nach SPEC.md 13 („Fachliche Prüfung"): dynamisch und aktiv zuerst, Kraft am Bewegungsende,
- * lange passive Halte danach, zum Schluss eine Linie, wie sie an der Pole vorkommt. Technik-Workouts sind Üben, kein Auspowern:
- * wenige saubere Wiederholungen je Seite, Pausen nach jedem Durchgang, an der drehenden Pole kurze Drehungen und aufhören vor dem Schwindel
- * (The Pole Physio, „Spin Pole Sickness"); Fußübungen angelehnt an PolePedia („Toe Point Exercises").
+ *
+ * Quellen (alle am 27.12.2026 geöffnet und gelesen; je Gruppe steht unten, was woher stammt):
+ * - GVE: Kamon/Morris, „Pole 101, Pole Fitness Instructor Manual" (Gravity Vertical Education, Ausgabe 2013),
+ *   tantrafitness.com/wp-content/uploads/2016/11/GVE-Pole-101Manual-optimized.pdf: Set-up, Pole Walk, Step and Turn, Pirouette,
+ *   Body Wave, Hip Circles, Momentum Spin, Fireman, Front Hook, Back Spin (Back Hook), Chair Spin, Pole Hold, Fireman Slides,
+ *   Pole Squat, Dehnungen an der Pole, Regeln fürs Dehnen (15 bis 30 Sek., später bis 60), Häufigkeit, „nie in die Pole springen".
+ * - polefreaks.com (Move-Seiten Fireman, Front Hook, Back Hook, Chair, Pirouette, Body Wave; „8 Tips For Fluid Choreography").
+ * - thepolephysio.com („Spin Pole Sickness", „Anatomy of a Jade Split", „Anatomy of a Backbend Part 1").
+ * - polepedia.com („Toe Point Exercises"), dancebibles.com (Chair Spin), citydance.org (Leg Waves, Fan Kick, nur Beschreibung).
+ * - daniwinks.squarespace.com („Front Split Slides"), pointemagazine.com („Extension Liftoffs"), gymnasticshq.com (Spagat halten),
+ *   thevibes.com („Stretching for Flexible Legs"), poleconvention.com („Tips to Improve Your Floor Jade").
+ * - orthoinfo.org (AAOS, Foot and Ankle Conditioning), ulh.nhs.uk (Ankle Sprain Exercises), leicspart.nhs.uk (Basic shoulder exercises),
+ *   ucalgary.ca/shred-injuries (weich landen).
+ * Nicht erreichbar oder ohne brauchbaren Inhalt: Spin City Beginners Pole Manual (404), studioveena.com (nur Startseite),
+ * polerage.com und polepedia.com/pole-dance-conditioning (nur Überblick), thepoledancer.com (Lehrplan ohne Übungsbeschreibung).
+ *
+ * OHNE QUELLE, die genau diese Übung beschreibt (eigene Ableitung, bitte von einer Trainerin oder einem Trainer prüfen lassen):
+ * - flex-polef-jade-boden: Seitlage als Vorübung ist eigene Idee; nur die Beinstellung folgt thepolephysio.com.
+ * - flex-polef-seitspagat-pole: Seitspagat im Stand mit der Pole als Stütze; belegt sind nur die allgemeinen Regeln.
+ * - flex-polef-standspagat-pole: belegt ist das Herunterwandern der Hände (GVE), das Beinheben dazu nicht.
+ * - flex-polef-straddle-aktiv-rueckenlage, flex-polef-beinlinie-sitz, flex-polef-beinlinien-pole: eigene Übungen.
+ * - flex-polef-schulter-aktivierung-pole: belegt ist nur die Haltung „Schultern aktiv" (GVE), nicht die Übungsform.
+ * - flex-polef-fan-kick-boden: belegt sind Beinkreise auf den Unterarmen (thevibes.com) und der Fan Kick an der Pole (citydance.org).
+ * - flex-polef-balance-pole-loesen: belegt ist der Einbeinstand mit gelöster Hand (orthoinfo.org), nicht Passé auf dem Ballen.
+ * - flex-polef-lean-away: abgeleitet aus Side Set-up und Pull-in Pole Walk (GVE).
+ * - flex-polef-boden-zu-stand, flex-polef-body-wave-boden, flex-polef-seitsitz-kniestand, flex-polef-leg-waves (nur benannt),
+ *   flex-polef-regrip-stand: keine schriftliche Anleitung gefunden.
+ * - Die Runden nach Zeit (bodenflow, flow-langsam, flow-ebenen, flow-frei) stützen sich nur auf allgemeine Tipps (polefreaks.com).
+ * Gestrichen nach der Recherche: Shoulder Roll (Rückwärtsrollen wird nur mit Hilfestellung gelehrt, us.humankinetics.com),
+ * kniende Rückbeuge an der Pole (keine Quelle), Absprung in den Tuck-Halt (GVE: nie in die Pole springen).
  */
-const SPLIT_CAUTION = 'Nur aufgewärmt. Geh bis zu einem leichten bis mittleren Ziehen, nicht bis an die Schmerzgrenze: mehr Zug bringt nicht mehr Beweglichkeit. Bei stechendem Schmerz sofort heraus.'
+const SPLIT_CAUTION = 'Nur aufgewärmt. Geh bis zu einem leichten bis mittleren Ziehen, nicht bis an die Schmerzgrenze: mehr Zug bringt nicht mehr Beweglichkeit. Nicht wippen. Bei stechendem Schmerz sofort heraus.'
 const HAMSTRING_CAUTION = 'Nur aufgewärmt und ohne Schwung. Bei einem Stich in der Oberschenkelrückseite oder in der Leiste sofort aufhören.'
-const BACK_CAUTION = 'Die Beuge verteilt sich über den ganzen Rücken, vor allem über den oberen. Po und Bauch bleiben leicht angespannt. Bei Druck oder Stechen im unteren Rücken sofort weniger tief gehen.'
-const SHOULDER_CAUTION = 'Sanft bleiben: leichter bis mittlerer Zug, kein Schmerz vorn in der Schulter. Bei Kribbeln im Arm oder Stechen sofort lösen.'
-const GRIP_CAUTION = 'Nur mit aufgewärmten Schultern und Handgelenken und mit trockenen Händen. Die Schultern bleiben aktiv nach unten gezogen, du hängst nie locker im Gelenk. Hör auf, sobald der Griff nachlässt.'
-const SPIN_CAUTION = 'Nur mit aufgewärmten Schultern und Handgelenken und mit trockenen Händen. Die Schultern bleiben aktiv nach unten gezogen, du hängst nie locker im Gelenk. Lass rund um die Pole Platz, setz die Füße leise ab und hör auf, sobald der Griff nachlässt.'
-const SPINNING_CAUTION = 'Fang langsam an und hör auf, bevor dir schwindelig oder übel wird: lieber kurze Drehungen mit langer Pause. Schau entspannt geradeaus, statt einen festen Punkt zu fixieren. Übe beide Richtungen. Bei akutem Schwindel gar nicht an die drehende Pole.'
+const BACK_CAUTION = 'Erst lang werden, dann beugen: die Beuge verteilt sich über den ganzen Rücken und knickt nicht an einer Stelle ab. Bauch und Po bleiben angespannt, der Kopf fällt nicht in den Nacken. Schmerz ist nie in Ordnung: bei Druck im unteren Rücken, Nackenschmerz, Schwindel oder Kribbeln in den Armen sofort aufhören.'
+const STRETCH_POLE_CAUTION = 'Nicht in die Pole hängen: die Schultern bleiben im Gelenk gehalten, die Muskeln lassen los. Leichter bis mittlerer Zug, kein Schmerz vorn in der Schulter. Bei Kribbeln im Arm sofort lösen.'
+const HOLD_CAUTION = 'Nicht in die Bewegung springen: stell dich auf die Zehenspitzen und heb nur die Füße ab, der Oberkörper bleibt auf seiner Höhe. Die Schulterblätter bleiben nach hinten unten gezogen, die Brust gehoben. Hör auf, sobald die Schultern zu den Ohren steigen oder der Griff nachlässt.'
+const SPIN_CAUTION = 'Erst wenn du dich im Pole Hold ein paar Sekunden halten kannst. Nicht in die Pole springen und nicht an ihr hängen: Schultern nach hinten unten, Bauch fest, die Hüfte bleibt von der Pole weg. Nur mit trockenen Händen und Platz rund um die Pole. Hör auf, sobald der Griff nachlässt.'
+const SPINNING_CAUTION = 'Fang langsamer an, als du denkst, und hör auf, bevor dir schwindelig oder übel wird: lieber kurze Drehungen mit langer Pause. Halt den Blick waagerecht und locker, fixiere keinen festen Punkt. Übe beide Richtungen. Bei akutem Schwindel gar nicht an die drehende Pole.'
 const KNEE_CAUTION = 'Trag Knieschoner oder übe auf einer Matte. Bei Schmerz im Knie die Bewegung kleiner machen oder weglassen.'
-const DYNAMIC_CAUTION = 'Nur aufgewärmt, ausgeruht und mit trockenen Händen. Bleib niedrig: die Füße sind nie mehr als ein paar Zentimeter über dem Boden. Leg eine Matte unter und hör auf, sobald die Landungen laut werden oder der Griff nachlässt.'
 
 export const POLE_FLOW_SEEDS: FlexSeed[] = [
-  // Beweglichkeit an der Pole: Warm-up und Mobilisation
+  // Warm-up und Mobilisation an der Pole.
+  // Quellen: GVE (Hip Circles mit den Händen an der Pole, Pole Squat, Bucking Horse Übung 1: gestrecktes Bein vor und zurück schwingen),
+  // gymnasticshq.com (Kicks nach vorn, zur Seite und nach hinten als aktive Beweglichkeit, je 10).
   {
     id: 'flex-polef-beinschwung',
     name: 'Beinschwünge an der Pole',
     unit: 'reps',
     range: [10, 12],
-    flex: { nameEn: 'Leg Swings at the Pole', methods: ['dynamisch', 'gelenk'], stretched: ['hamstrings', 'hueftbeuger', 'adduktoren'], region: 'huefte', sides: true, level: 1, load: 1, rest: 0, repSeconds: 2, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand hält auf Schulterhöhe.', 'Das äußere Bein locker vor und zurück schwingen, mit jedem Schwung etwas höher.', 'Nach der Hälfte mit dem Gesicht zur Pole drehen und das Bein seitlich hin und her schwingen.'], cue: 'Der Oberkörper bleibt aufrecht und ruhig. Das Bein schwingt, es wird nicht hochgerissen.' },
+    flex: { nameEn: 'Leg Swings at the Pole', methods: ['dynamisch', 'gelenk'], stretched: ['hamstrings', 'hueftbeuger', 'adduktoren'], region: 'huefte', sides: true, level: 1, load: 1, rest: 0, repSeconds: 2, needs: ['pole'], how: ['Seitlich zur Pole auf den Ballen stehen, die innere Hand hält etwa auf Halshöhe, der Ellbogen ist gebeugt.', 'Das äußere Bein gestreckt nach vorn und gerade nach hinten schwingen, mit jedem Schwung etwas höher.', 'Nach der Hälfte mit dem Gesicht zur Pole drehen und das Bein seitlich hin und her schwingen.'], cue: 'Der Oberkörper bleibt aufrecht und ruhig. Nach hinten darf sich die Hüfte etwas zur Seite öffnen, damit das Knie gestreckt bleibt.', caution: 'Klein anfangen und das Bein schwingen lassen, nicht hochreißen.' },
   },
   {
     id: 'flex-polef-hueftkreisen-pole',
     name: 'Hüftkreisen an der Pole',
     unit: 'reps',
-    range: [8, 10],
-    flex: { nameEn: 'Hip Circles at the Pole', methods: ['dynamisch', 'gelenk'], stretched: ['hueftbeuger', 'unterer_ruecken', 'adduktoren'], region: 'huefte', sides: true, level: 1, load: 1, rest: 0, repSeconds: 4, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand hält auf Kopfhöhe, die Füße stehen etwas breiter als die Hüfte.', 'Die Hüfte langsam und groß kreisen: zur Seite, nach hinten, zur anderen Seite, nach vorn.', 'Für die zweite Seite die Hand wechseln und in die andere Richtung kreisen.'], cue: 'Die Knie bleiben weich, die Schultern bleiben über den Füßen. Der Kreis kommt aus dem Becken.' },
+    range: [12, 16],
+    flex: { nameEn: 'Hip Circles at the Pole', methods: ['dynamisch', 'gelenk'], stretched: ['hueftbeuger', 'unterer_ruecken'], region: 'huefte', level: 1, load: 1, rest: 0, repSeconds: 4, needs: ['pole'], how: ['Mit dem Gesicht zur Pole stehen, etwa hüftbreit entfernt, beide Hände liegen auf Brusthöhe an der Pole, die Knie sind weich.', 'Das Becken nach vorn schieben, dann zur Seite, nach hinten und zur anderen Seite: die vier Punkte zu einem runden Kreis verbinden.', 'Nach der Hälfte der Wiederholungen die Richtung wechseln.'], cue: 'Nur das Becken kreist: Brust und Schultern bleiben ruhig und gerade zur Pole.', caution: 'Die Knie bleiben weich. Bei Ziehen im unteren Rücken den Kreis kleiner machen.' },
   },
   {
-    id: 'flex-polef-tiefe-hocke-pole',
-    name: 'Tiefe Hocke an der Pole mit Gewichtsverlagerung',
+    id: 'flex-polef-pole-squat',
+    name: 'Pole Squat mit Halten',
+    primary: ['quads', 'glutes'],
+    secondary: ['hamstrings', 'waden'],
     unit: 'reps',
     range: [8, 10],
-    flex: { nameEn: 'Pole-Assisted Deep Squat Shifts', methods: ['dynamisch', 'gelenk'], stretched: ['adduktoren', 'glutes', 'waden'], region: 'huefte', level: 1, load: 1, rest: 0, repSeconds: 5, needs: ['pole'], how: ['Vor der Pole stehen, beide Hände greifen auf Brusthöhe, die Füße stehen etwas breiter als die Hüfte.', 'An der Pole in die tiefe Hocke sinken, die Fersen bleiben am Boden.', 'Unten das Gewicht langsam von einem Fuß auf den anderen schieben und dabei das Knie nach außen drücken. Einmal hin und her ist eine Wiederholung.'], cue: 'Die Arme halten nur das Gleichgewicht. Die Brust bleibt aufgerichtet, die Knie zeigen über die Zehen.', easier: 'Nur so tief gehen, wie die Fersen am Boden bleiben.' },
+    flex: { nameEn: 'Pole Squat', methods: ['aktiv', 'isometrisch'], stretched: [], region: 'huefte', level: 1, load: 2, rest: 15, repSeconds: 6, needs: ['pole'], how: ['Mit dem Gesicht zur Pole stehen, etwa hüftbreit entfernt, beide Hände greifen auf Brusthöhe, die Füße stehen hüftbreit, die Zehen zeigen nach vorn.', 'Schultern aktiv, Brust gehoben: nach hinten in die Kniebeuge setzen, bis die Oberschenkel waagerecht sind.', 'Drei Sekunden halten und wieder aufstehen.'], cue: 'Weit nach hinten setzen, damit der Po arbeitet. Die Brust bleibt oben, du hängst nicht an der Pole.', easier: 'Weniger tief gehen und ohne Halten wieder aufstehen.', caution: 'Die Knie nicht weiter als bis zum rechten Winkel beugen und über den Knöcheln lassen.' },
   },
-  // Spagat an der Pole
+  // Spagat an der Pole.
+  // Quellen: pointemagazine.com (Extension Liftoffs: am höchsten Punkt abheben, 3 bis 4 Sek. halten, 4 je Bein, später 6 bis 8, zwei- bis dreimal pro Woche),
+  // daniwinks.squarespace.com (Front Split Slides an einer hohen, festen Stütze, 5 bis 12 Wiederholungen, vorderes Knie bei Überstreckung leicht beugen),
+  // gymnasticshq.com (langsam gleiten, Hüfte gerade, Halten 10/30/60 Sek. je nach Stand, nie erzwingen), GVE (Walk Down Pole Stretch; Dehnregeln),
+  // thepolephysio.com (Jade: vorderes Bein gestreckt, hinteres Bein gestreckt nach hinten und auswärts gedreht, kein voller Spagat nötig).
   {
     id: 'flex-polef-beinheben-halten-pole',
     name: 'Bein hochführen, loslassen, halten',
     primary: ['hueftbeuger'],
     secondary: ['quads', 'core'],
     unit: 'reps',
-    range: [5, 6],
-    flex: { nameEn: 'Leg Lift, Release and Hold at the Pole', methods: ['aktiv', 'endrange', 'isometrisch'], stretched: ['hamstrings'], region: 'beine', sides: true, level: 2, load: 3, rest: 20, repSeconds: 8, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand hält auf Schulterhöhe.', 'Das äußere Bein gestreckt nach vorn heben und mit der freien Hand an der Wade so hoch führen, wie es ohne Rundrücken geht.', 'Die Hand lösen und das Bein drei Sekunden aus eigener Kraft oben halten, dann langsam senken.'], cue: 'Das Bein darf nach dem Loslassen ein Stück sinken: wichtig ist, dass es nicht fällt. Standbein und Rücken bleiben lang.', easier: 'Das Knie beim Hochführen beugen und erst oben so weit strecken, wie es geht.', caution: HAMSTRING_CAUTION },
+    range: [4, 6],
+    flex: { nameEn: 'Leg Lift, Release and Hold (Extension Lift-offs)', methods: ['aktiv', 'endrange', 'isometrisch'], stretched: ['hamstrings'], region: 'beine', sides: true, level: 2, load: 3, rest: 20, repSeconds: 9, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand hält auf Schulterhöhe.', 'Das äußere Bein langsam gestreckt nach vorn heben, so hoch es aus eigener Kraft geht, und mit der freien Hand an der Wade stützen.', 'Das Bein von der Hand abheben, drei bis vier Sekunden halten, zurück in die Hand legen und vier bis fünf Sekunden lockern.'], cue: 'Der Rest des Körpers bleibt still: nur das Bein hebt sich ein kleines Stück. Ein Krampf im Oberschenkel ist am Anfang normal, dann kurz pausieren.', easier: 'Das Bein tiefer halten oder das Knie leicht beugen.', caution: 'Nur aufgewärmt und ohne Schwung. Wenn es vorn in der Hüfte kneift, das Bein tiefer nehmen. Bei einem Stich in der Oberschenkelrückseite sofort aufhören.' },
   },
   {
     id: 'flex-polef-standspagat-pole',
@@ -58,7 +91,7 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['hamstrings', 'unterer_ruecken'],
     unit: 'seconds',
     range: [15, 20],
-    flex: { nameEn: 'Pole-Assisted Standing Split', methods: ['aktiv', 'endrange', 'isometrisch', 'balance'], stretched: ['hamstrings', 'hueftbeuger'], region: 'beine', sides: true, level: 3, load: 3, rest: 20, needs: ['pole'], how: ['Vor der Pole stehen und mit beiden Händen auf Hüfthöhe greifen.', 'Mit langem Rücken nach vorn kippen und ein Bein gestreckt nach hinten oben heben.', 'Die Hände an der Pole tiefer wandern lassen, so weit das Standbein gestreckt bleibt, und das obere Bein aktiv weiter heben.'], cue: 'Beide Hüftknochen zeigen zum Boden. Das Bein steigt aus eigener Kraft, die Pole hält nur das Gleichgewicht.', easier: 'Die Hände auf Hüfthöhe lassen und das Bein nur bis zur Waagerechten heben.', caution: HAMSTRING_CAUTION },
+    flex: { nameEn: 'Pole-Assisted Standing Split', methods: ['aktiv', 'endrange', 'isometrisch', 'balance'], stretched: ['hamstrings', 'ruecken_lat'], region: 'beine', sides: true, level: 3, load: 3, rest: 20, needs: ['pole'], how: ['Mit dem Gesicht zur Pole stehen, etwa hüftbreit entfernt, beide Hände greifen auf Kopfhöhe.', 'Ausatmen und die Hände an der Pole nach unten wandern lassen, die Hüfte schiebt nach hinten, Rücken und Knie bleiben gestreckt.', 'Ein Bein gestreckt nach hinten oben heben und aus eigener Kraft halten.'], cue: 'Beide Hüftknochen zeigen zum Boden, der Rücken wird nicht rund. Das Bein steigt aus eigener Kraft, die Pole hält nur das Gleichgewicht.', easier: 'Die Hände auf Hüfthöhe lassen und das Bein nur bis zur Waagerechten heben.', caution: `${HAMSTRING_CAUTION} Nicht in die Pole hängen: die Schultern bleiben aktiv.` },
   },
   {
     id: 'flex-polef-spagat-slide-pole',
@@ -66,31 +99,31 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     primary: ['hamstrings', 'hueftbeuger'],
     secondary: ['adduktoren', 'glutes'],
     unit: 'reps',
-    range: [4, 6],
-    flex: { nameEn: 'Pole-Assisted Eccentric Split Slides', methods: ['exzentrisch', 'endrange', 'loaded'], stretched: ['hamstrings', 'hueftbeuger'], region: 'beine', sides: true, level: 3, load: 4, rest: 30, repSeconds: 8, needs: ['pole', 'glatt'], how: ['Seitlich dicht neben der Pole stehen, beide Hände greifen auf Brusthöhe. Der vordere Fuß steht auf einem Tuch oder in einer Socke auf glattem Boden.', 'Das vordere Bein in etwa fünf Sekunden nach vorn gleiten lassen und das hintere Knie Richtung Boden senken, so tief es kontrolliert geht.', 'Mit Hilfe der Arme an der Pole wieder hochkommen.'], cue: 'Die Beine bremsen, die Arme helfen nur beim Hochkommen. Die Hüfte zeigt gerade nach vorn.', easier: 'Nur ein kurzes Stück gleiten und mehr Gewicht an die Pole hängen.', caution: SPLIT_CAUTION },
+    range: [5, 8],
+    flex: { nameEn: 'Front Split Slides at the Pole', methods: ['exzentrisch', 'endrange', 'loaded'], stretched: ['hamstrings', 'hueftbeuger'], region: 'beine', sides: true, level: 3, load: 4, rest: 30, repSeconds: 8, needs: ['pole', 'glatt'], how: ['Neben der Pole knien, ein Bein gestreckt nach vorn, der Oberkörper aufrecht, beide Hände halten die Pole. Unter dem vorderen Fuß liegt ein Tuch, oder du trägst Socken auf glattem Boden.', 'Mit aufrechtem Oberkörper langsam in den Spagat gleiten, so tief es kontrolliert geht.', 'Mit beiden Beinen zurückarbeiten: die vordere Ferse in den Boden drücken und heranziehen, das hintere Knie nach vorn ziehen. Die Arme helfen an der Pole mit.'], cue: 'Die Beine ziehen dich zurück, die Arme helfen nur. Die Hüfte zeigt gerade nach vorn, der Oberkörper bleibt aufrecht.', easier: 'Nur ein kurzes Stück gleiten und mehr Gewicht an die Pole hängen.', caution: `${SPLIT_CAUTION} Wenn das vordere Knie überstreckt oder unangenehm ist, beug es leicht.` },
   },
   {
     id: 'flex-polef-spagat-pole',
     name: 'Längsspagat an der Pole',
     unit: 'seconds',
-    range: [45, 60],
-    flex: { nameEn: 'Pole-Supported Front Split', methods: ['passiv', 'statisch'], stretched: ['hamstrings', 'hueftbeuger', 'quads'], region: 'beine', sides: true, level: 3, load: 3, rest: 15, needs: ['pole'], how: ['Seitlich neben der Pole in den Kniestand gehen, beide Hände halten die Pole auf Brusthöhe.', 'Das vordere Bein nach vorn und das hintere nach hinten gleiten lassen, die Hände wandern an der Pole mit nach unten.', 'So tief gehen, wie du es ruhig atmend halten kannst. Zum Herauskommen an der Pole hochziehen.'], cue: 'Der Oberkörper bleibt aufrecht an der Pole, die Hüfte zeigt gerade nach vorn. Die Pole nimmt so viel Gewicht ab, wie du brauchst.', easier: 'Das hintere Knie am Boden lassen und nur das vordere Bein strecken.', caution: SPLIT_CAUTION },
+    range: [30, 60],
+    flex: { nameEn: 'Pole-Supported Front Split', methods: ['passiv', 'statisch'], stretched: ['hamstrings', 'hueftbeuger', 'quads'], region: 'beine', sides: true, level: 3, load: 3, rest: 15, needs: ['pole'], how: ['Neben der Pole knien und ein Bein nach vorn in den tiefen Ausfallschritt stellen, beide Hände halten die Pole.', 'Langsam in den Spagat gleiten, so weit es ohne Schmerz geht, die Hände wandern an der Pole mit nach unten.', 'Ruhig atmend halten. Zum Herauskommen an der Pole hochziehen.'], cue: 'Die Hüfte zeigt gerade nach vorn. Die Pole nimmt so viel Gewicht ab, wie du brauchst: halber Spagat, Dreiviertel-Spagat, dann erst ganz.', easier: 'Das hintere Knie am Boden lassen und nur das vordere Bein strecken.', caution: SPLIT_CAUTION },
   },
   {
     id: 'flex-polef-jade-boden',
-    name: 'Jade-Linie am Boden',
+    name: 'Jade-Linie in Seitlage',
     primary: ['glutes'],
-    secondary: ['bizeps', 'hueftbeuger'],
+    secondary: ['hamstrings', 'bizeps'],
     unit: 'seconds',
     range: [20, 30],
-    flex: { nameEn: 'Floor Jade Split (Hip Hold Line)', methods: ['aktiv', 'endrange', 'statisch'], stretched: ['hamstrings', 'hueftbeuger'], region: 'beine', sides: true, level: 3, load: 3, rest: 20, needs: [], how: ['Auf die Seite legen, der Kopf ruht auf dem unteren Arm.', 'Das untere Bein gestreckt nach vorn Richtung Kopf führen und mit der oberen Hand an Wade oder Knöchel halten.', 'Das obere Bein gestreckt nach hinten schieben, bis beide Beine möglichst eine Linie bilden, und halten.'], cue: 'Die Hüften bleiben übereinander, du kippst nicht auf den Rücken. Das hintere Bein arbeitet aktiv nach hinten: das ist die Linie des Jade Split.', easier: 'Das vordere Knie beugen und in der Kniekehle halten.', caution: SPLIT_CAUTION },
+    flex: { nameEn: 'Side-Lying Jade Split Line', methods: ['aktiv', 'endrange', 'statisch'], stretched: ['hamstrings', 'hueftbeuger', 'adduktoren'], region: 'beine', sides: true, level: 2, load: 2, rest: 20, needs: [], how: ['Auf die Seite legen, der Kopf ruht auf dem unteren Arm.', 'Das untere Bein gestreckt nach vorn Richtung Kopf führen und mit der oberen Hand an Wade oder Knöchel halten, ohne zu ziehen.', 'Das obere Bein erst gebeugt nach hinten führen, das Knie zeigt zur Decke, dann langsam strecken und aktiv nach hinten schieben. Halten.'], cue: 'Das hintere Bein arbeitet: Knie auswärts gedreht, Po angespannt. Das vordere Bein bleibt gestreckt, wird aber nicht näher herangezogen. Ein spitzer Winkel ist in Ordnung, ein voller Spagat ist nicht nötig.', easier: 'Das hintere Knie gebeugt lassen.', caution: `${SPLIT_CAUTION} Das ist nur eine Vorübung am Boden: den Jade Split selbst lernst du an der Pole mit einer Trainerin oder einem Trainer.` },
   },
   {
     id: 'flex-polef-seitspagat-pole',
     name: 'Seitspagat an der Pole',
     unit: 'seconds',
-    range: [45, 60],
-    flex: { nameEn: 'Pole-Supported Middle Split', methods: ['passiv', 'statisch'], stretched: ['adduktoren', 'hamstrings'], region: 'huefte', level: 3, load: 3, rest: 15, needs: ['pole'], how: ['Mit dem Gesicht zur Pole stehen, beide Hände greifen auf Brusthöhe.', 'Die Füße langsam nach außen gleiten lassen, die Zehen zeigen nach vorn oder leicht nach oben. Die Hände wandern an der Pole mit nach unten.', 'So tief gehen, wie du es ruhig atmend halten kannst. Zum Herauskommen an der Pole hochziehen und die Füße in kleinen Schritten zusammenholen.'], cue: 'Die Hüfte bleibt zwischen den Füßen und kippt nicht nach hinten. Die Pole trägt so viel Gewicht, wie du brauchst.', easier: 'Höher bleiben und die Knie leicht gebeugt lassen.', caution: 'Nur aufgewärmt. Leichter bis mittlerer Zug an der Innenseite reicht; bei Ziehen direkt am Knie oder stechendem Schmerz in der Leiste sofort heraus. Nicht wippen.' },
+    range: [30, 60],
+    flex: { nameEn: 'Pole-Supported Middle Split', methods: ['passiv', 'statisch'], stretched: ['adduktoren', 'hamstrings'], region: 'huefte', level: 3, load: 3, rest: 15, needs: ['pole'], how: ['Mit dem Gesicht zur Pole stehen, beide Hände greifen auf Brusthöhe.', 'Die Füße langsam nach außen gleiten lassen, die Zehen zeigen nach vorn. Die Hände wandern an der Pole mit nach unten.', 'So tief gehen, wie du es ruhig atmend halten kannst. Zum Herauskommen an der Pole hochziehen und die Füße in kleinen Schritten zusammenholen.'], cue: 'Die Hüfte bleibt zwischen den Füßen und kippt nicht nach hinten. Die Pole trägt so viel Gewicht, wie du brauchst.', easier: 'Höher bleiben und die Knie leicht gebeugt lassen.', caution: 'Nur aufgewärmt. Leichter bis mittlerer Zug an der Innenseite reicht; bei Ziehen direkt am Knie oder stechendem Schmerz in der Leiste sofort heraus. Nicht wippen. Lass dir diese Übung beim ersten Mal von einer Trainerin oder einem Trainer zeigen: die Füße können auf glattem Boden wegrutschen.' },
   },
   {
     id: 'flex-polef-straddle-aktiv-rueckenlage',
@@ -99,9 +132,13 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['adduktoren', 'hueftbeuger', 'core'],
     unit: 'reps',
     range: [8, 10],
-    flex: { nameEn: 'Supine Active Straddle (Inverted V Line)', methods: ['aktiv', 'endrange'], stretched: ['adduktoren', 'hamstrings'], region: 'huefte', level: 2, load: 2, rest: 20, repSeconds: 4, needs: [], how: ['Auf dem Rücken liegen, beide Beine gestreckt senkrecht nach oben, die Arme neben dem Körper.', 'Die Beine langsam so weit wie möglich zu einem V öffnen und am Ende zwei Sekunden aktiv weiter auseinanderziehen.', 'Langsam wieder schließen.'], cue: 'Knie und Zehen bleiben gestreckt, der untere Rücken bleibt am Boden. Das ist die Beinlinie von Inverted V und Chopper.', easier: 'Die Knie leicht beugen oder die Beine etwas von dir weg neigen.' },
+    flex: { nameEn: 'Supine Active Straddle (Inverted V Line)', methods: ['aktiv', 'endrange'], stretched: ['adduktoren', 'hamstrings'], region: 'huefte', level: 2, load: 2, rest: 20, repSeconds: 4, needs: [], how: ['Auf dem Rücken liegen, beide Beine gestreckt senkrecht nach oben, die Arme neben dem Körper.', 'Die Beine langsam so weit wie möglich zu einem V öffnen und am Ende zwei Sekunden aktiv weiter auseinanderziehen.', 'Langsam wieder schließen.'], cue: 'Knie und Zehen bleiben gestreckt, der untere Rücken bleibt in den Boden gedrückt. Das ist die Beinlinie von Inverted V und Chopper.', easier: 'Die Knie leicht beugen oder die Beine etwas von dir weg neigen.' },
   },
-  // Rückbeuge und Schultern an der Pole
+  // Rückbeuge und Schultern an der Pole.
+  // Quellen: GVE (Shoulder Slide: Pole neben der Wirbelsäule an der Schulter, Hände über Kopf, Bauch fest, leicht aufbiegen; Back Pole Stretch,
+  // Side Pole Stretch, Front Pole Stretch, „nicht in die Pole hängen", „Schultern aktiv": nach hinten unten, Brust gehoben),
+  // thepolephysio.com (Rückbeuge: Länge vor Tiefe, Last verteilen, nicht mit dem Nacken führen, Warnzeichen),
+  // leicspart.nhs.uk (Außenrotation isometrisch: Oberarm am Körper, Ellbogen im rechten Winkel, Handrücken drückt gegen die Wand, 10 Sek., 10 bis 20 Mal).
   {
     id: 'flex-polef-rueckbeuge-pole',
     name: 'Stehende Rückbeuge an der Pole',
@@ -109,46 +146,37 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['glutes', 'core'],
     unit: 'reps',
     range: [5, 6],
-    flex: { nameEn: 'Standing Pole Backbend', methods: ['aktiv', 'endrange', 'stabilitaet'], stretched: ['brust', 'hueftbeuger', 'ruecken_lat'], region: 'ruecken', level: 2, load: 2, rest: 30, repSeconds: 8, needs: ['pole'], how: ['Mit dem Rücken zur Pole stehen, die Fersen etwa eine Fußlänge davor. Beide Hände greifen über dem Kopf die Pole.', 'Den Po anspannen, die Hüfte nach vorn schieben und die Brust nach vorn oben heben, bis die Arme lang werden.', 'Drei Sekunden halten und Wirbel für Wirbel zurück an die Pole kommen.'], cue: 'Erst die Brust heben, dann beugen. Der Kopf folgt als Letztes und bleibt zwischen den Armen.', easier: 'Die Hände nur auf Kopfhöhe greifen und kleiner beugen.', caution: BACK_CAUTION },
-  },
-  {
-    id: 'flex-polef-kniende-rueckbeuge-pole',
-    name: 'Kniende Rückbeuge an der Pole',
-    primary: ['glutes', 'ruecken_oben'],
-    secondary: ['unterer_ruecken', 'quads'],
-    unit: 'seconds',
-    range: [15, 20],
-    flex: { nameEn: 'Kneeling Pole Backbend', methods: ['aktiv', 'endrange', 'statisch'], stretched: ['hueftbeuger', 'quads', 'brust'], region: 'ruecken', level: 3, load: 3, rest: 30, needs: ['pole'], how: ['Mit dem Rücken zur Pole knien, die Knie hüftbreit, die Füße liegen links und rechts neben der Pole.', 'Beide Hände greifen über dem Kopf nach hinten an die Pole.', 'Den Po anspannen, die Hüfte nach vorn schieben und die Brust nach oben öffnen. Halten und ruhig weiteratmen.'], cue: 'Die Hüfte bleibt über den Knien oder davor. Die Beuge kommt aus Hüfte und oberem Rücken, wie später bei Figuren mit Rückbeuge an der Pole.', easier: 'Die Hände tiefer greifen und nur die Brust heben, ohne die Hüfte weit vorzuschieben.', caution: BACK_CAUTION },
+    flex: { nameEn: 'Standing Pole Backbend', methods: ['aktiv', 'endrange', 'stabilitaet'], stretched: ['brust', 'ruecken_lat'], region: 'ruecken', level: 2, load: 2, rest: 30, repSeconds: 8, needs: ['pole'], how: ['Mit dem Rücken zur Pole stehen: die Pole liegt oben an einer Schulter, zwischen Schulterblatt und Wirbelsäule, nie auf der Wirbelsäule. Einen Schritt nach vorn gehen, die Schulter bleibt an der Pole.', 'Beide Hände greifen über dem Kopf von hinten an die Pole. Den Bauch anspannen und lang nach oben wachsen.', 'Die Brust heben und den Rücken leicht aufbiegen, der Blick geht schräg nach oben. Drei Sekunden halten, zurück, nach der Hälfte die Schulter wechseln.'], cue: 'Erst lang, dann beugen: die Brust führt, der Kopf folgt zuletzt. Es ist ein kleiner Bogen, kein tiefes Hohlkreuz.', easier: 'Nur die Brust heben und geradeaus schauen.', caution: BACK_CAUTION },
   },
   {
     id: 'flex-polef-brustoeffner-pole',
-    name: 'Schulteröffnung an der Pole',
+    name: 'Schulter- und Rückendehnung an der Pole',
     unit: 'seconds',
     range: [30, 45],
-    flex: { nameEn: 'Pole Shoulder Opener', methods: ['passiv', 'statisch'], stretched: ['ruecken_lat', 'brust', 'trizeps'], region: 'schultern', level: 1, load: 1, rest: 0, needs: ['pole'], how: ['Mit dem Gesicht zur Pole stehen, beide Hände greifen auf Hüfthöhe.', 'Zurückgehen, bis Arme und Rücken eine waagerechte Linie bilden, die Hüfte steht über den Füßen.', 'Die Brust zwischen den Armen Richtung Boden sinken lassen.'], cue: 'Die Rippen bleiben unten, damit die Dehnung in Schultern und Achseln ankommt und nicht im unteren Rücken.', caution: SHOULDER_CAUTION },
+    flex: { nameEn: 'Back Pole Stretch', methods: ['passiv', 'statisch'], stretched: ['ruecken_lat', 'brust', 'hamstrings'], region: 'schultern', level: 1, load: 1, rest: 0, needs: ['pole'], how: ['Mit dem Gesicht zur Pole stehen, etwa hüftbreit entfernt, beide Hände greifen auf Brusthöhe.', 'Gerade zur Pole bleiben, ausatmen und die Hüfte nach hinten schieben, die Knie bleiben gestreckt.', 'Für mehr Dehnung die Hände an der Pole tiefer wandern lassen, der Rücken bleibt lang.'], cue: 'Der Rücken wird lang, nicht rund. Stehen die Füße näher an der Pole, zieht es mehr in der Beinrückseite.', caution: STRETCH_POLE_CAUTION },
   },
   {
     id: 'flex-polef-lat-dehnung-pole',
     name: 'Seitliche Dehnung an der Pole',
     unit: 'seconds',
     range: [30, 45],
-    flex: { nameEn: 'Pole Side Body Stretch', methods: ['passiv', 'statisch'], stretched: ['ruecken_lat'], region: 'ruecken', sides: true, level: 1, load: 1, rest: 0, needs: ['pole'], how: ['Seitlich zur Pole stehen, die Füße dicht an der Pole. Die innere Hand greift auf Hüfthöhe, die äußere über den Kopf hinweg auf Kopfhöhe.', 'Die Hüfte von der Pole wegschieben, bis der Körper einen Bogen bildet.', 'In die gedehnte Seite atmen.'], cue: 'Brust und Hüfte zeigen nach vorn, du drehst dich nicht zur Pole. Die Arme halten, die Seite lässt los.', caution: SHOULDER_CAUTION },
+    flex: { nameEn: 'Side Pole Stretch', methods: ['passiv', 'statisch'], stretched: ['ruecken_lat'], region: 'ruecken', sides: true, level: 1, load: 1, rest: 0, needs: ['pole'], how: ['Seitlich zur Pole stehen, etwa hüftbreit entfernt. Die äußere Hand greift über den Kopf hinweg an die Pole, der Daumen zeigt nach oben.', 'Die innere Hand greift vor dem Körper auf Schulterhöhe, die Finger zeigen nach oben, der Unterarm liegt an der Pole.', 'Die Hüfte über den Füßen lassen, die obere Hand etwas tiefer nehmen und langsam zur Seite lehnen: die Hüfte schiebt von der Pole weg.'], cue: 'Brust und Hüfte zeigen nach vorn, du drehst dich nicht zur Pole. In die gedehnte Seite atmen.', caution: STRETCH_POLE_CAUTION },
   },
   {
     id: 'flex-polef-schulterstreckung-pole',
-    name: 'Schulterstreckung an der Pole',
+    name: 'Brust- und Schulterdehnung mit dem Rücken zur Pole',
     unit: 'seconds',
-    range: [30, 45],
-    flex: { nameEn: 'Pole Shoulder Extension Stretch', methods: ['passiv', 'statisch'], stretched: ['schulter_vorne', 'brust', 'bizeps'], region: 'schultern', level: 2, load: 1, rest: 0, needs: ['pole'], how: ['Mit dem Rücken zur Pole stehen und sie hinter dir mit beiden Händen auf Hüfthöhe greifen, die Daumen zeigen nach unten.', 'Einen kleinen Schritt nach vorn gehen und die Knie beugen, bis die gestreckten Arme hinter dir nach oben wandern.', 'Die Brust bleibt aufgerichtet. Halten und ruhig atmen.'], cue: 'Die Schultern kippen nicht nach vorn. Schon ein kleiner Weg reicht, diese Richtung ist bei den meisten steif.', caution: SHOULDER_CAUTION },
+    range: [20, 30],
+    flex: { nameEn: 'Front Pole Stretch', methods: ['passiv', 'statisch'], stretched: ['schulter_vorne', 'brust', 'bizeps'], region: 'schultern', level: 1, load: 1, rest: 0, needs: ['pole'], how: ['Mit dem Rücken an der Pole stehen und sie hinter dir mit beiden Händen auf Hüfthöhe greifen.', 'Den Rücken gerade lassen und leicht nach vorn lehnen, bis es vorn an Schultern, Brust und Armen zieht.', 'Die Hände so nachfassen, dass es angenehm ist.'], cue: 'Ein kleiner Weg reicht. Die Schultern kippen nicht nach vorn, die Brust bleibt gehoben.', caution: STRETCH_POLE_CAUTION },
   },
   {
     id: 'flex-polef-schulter-aktivierung-pole',
-    name: 'Schulter-Aktivierung im Stand an der Pole',
-    primary: ['ruecken_lat'],
-    secondary: ['ruecken_oben', 'unterarme'],
+    name: 'Schultern aktivieren im Side Set-up',
+    primary: ['ruecken_oben', 'ruecken_lat'],
+    secondary: ['schulter_hinten'],
     unit: 'reps',
     range: [8, 10],
-    flex: { nameEn: 'Standing Pole Shoulder Shrugs', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 1, load: 2, rest: 15, repSeconds: 3, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand greift mit gestrecktem Arm über dem Kopf.', 'Die Knie leicht beugen und etwas Gewicht in den Arm hängen: die Schulter steigt zum Ohr.', 'Die Schulter mit gestrecktem Arm aktiv nach unten ziehen, kurz halten, wieder steigen lassen.'], cue: 'Der Ellbogen bleibt gestreckt, die Bewegung ist nur wenige Zentimeter groß. Die untere Stellung ist die, in der du an der Pole immer hängst.', caution: 'Die Füße tragen den größten Teil des Gewichts. Bei Schmerz in der Schulter weniger Gewicht in den Arm geben.' },
+    flex: { nameEn: 'Shoulder Engagement Drill', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 1, load: 1, rest: 15, repSeconds: 3, needs: ['pole'], how: ['Seitlich zur Pole stehen, etwa eine Fußlänge entfernt. Die innere Hand greift mit gestrecktem Arm auf Augenhöhe, Handgelenk und Ellbogen bilden eine gerade Linie.', 'Die Schulter locker zum Ohr steigen lassen.', 'Dann aktiv machen: Schulterblatt nach hinten unten ziehen, Brust heben, zwei Sekunden halten.'], cue: 'Der Ellbogen bleibt gestreckt, aber nicht durchgedrückt. Die aktive Stellung ist die, in der du bei jedem Spin und jedem Halt bleibst.', caution: 'Beide Füße bleiben fest am Boden, du hängst kein Gewicht in den Arm. Nicht zu hoch greifen: sonst lässt sich die Schulter nicht nach unten ziehen.' },
   },
   {
     id: 'flex-polef-aussenrotation-pole',
@@ -156,17 +184,20 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     primary: ['schulter_hinten'],
     secondary: ['ruecken_oben'],
     unit: 'seconds',
-    range: [10, 15],
-    flex: { nameEn: 'Isometric Shoulder External Rotation at the Pole', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 1, load: 2, rest: 15, needs: ['pole'], how: ['Seitlich neben der Pole stehen, den Ellbogen des inneren Arms rechtwinklig beugen und fest an die Taille legen.', 'Den Handrücken von innen gegen die Pole legen.', 'Mit dem Handrücken nach außen gegen die Pole drücken, als wolltest du den Unterarm aufdrehen, und halten.'], cue: 'Etwa die Hälfte deiner Kraft reicht. Der Ellbogen bleibt am Körper, die Schulter bleibt tief.', caution: 'Ohne Schmerz drücken. Bei Stechen in der Schulter die Kraft halbieren.' },
+    range: [10, 10],
+    flex: { nameEn: 'Isometric Shoulder External Rotation at the Pole', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 1, load: 2, rest: 15, needs: ['pole'], how: ['Seitlich neben der Pole stehen, den Oberarm des inneren Arms eng am Körper, den Ellbogen im rechten Winkel.', 'Den Handrücken von innen an die Pole legen.', 'Mit dem Handrücken gegen die Pole drücken und zehn Sekunden halten.'], cue: 'Der Ellbogen bleibt am Körper, die Schulter steigt nicht hoch. Mit mittlerer Kraft drücken und weiteratmen.', caution: 'Ohne Schmerz drücken. Bei Stechen in der Schulter die Kraft halbieren oder aufhören.' },
   },
-  // Point, Beinlinien und Füße
+  // Point, Beinlinien und Füße.
+  // Quellen: polepedia.com „Toe Point Exercises" (Point and Unpoint, Socks On and Off je 1 Min., Seated Foot Stretch 30 Sek. je Stellung und je Fuß,
+  // Zehen nicht einkrallen), ulh.nhs.uk (Band: Fuß nach außen und nach innen, 2 bis 3 Sätze), orthoinfo.org (Wadenheben 2 × 10, Einbeinstand bis 30 Sek.),
+  // thevibes.com (auf den Unterarmen liegend das Bein in großen Kreisen führen), citydance.org (Fan Kick: Rumpf und Becken fächern die Beine weit).
   {
     id: 'flex-polef-point-stufen',
     name: 'Flex, halbe Spitze, Point in Rückenlage',
     primary: ['waden'],
     unit: 'reps',
     range: [10, 12],
-    flex: { nameEn: 'Point and Unpoint (Flex, Demi-Point, Point)', methods: ['aktiv', 'gelenk'], stretched: ['hamstrings'], region: 'beine', level: 1, load: 1, rest: 15, repSeconds: 4, needs: [], how: ['Auf dem Rücken liegen, die Hände auf der Brust, beide Beine gestreckt nach oben.', 'Die Füße anziehen (Flex), dann durch die Ballen nach oben schieben, die Zehen zeigen noch zu dir (halbe Spitze), dann die Zehen lang strecken (Point).', 'Auf demselben Weg zurück: erst die Zehen, dann der Ballen, dann die Ferse.'], cue: 'Die Zehen werden lang, nicht eingekrallt. Die Knie bleiben gestreckt, der Fuß bleibt in einer Linie mit dem Schienbein und knickt nicht nach innen.', easier: 'Die Beine an eine Wand lehnen oder im Sitzen mit gestreckten Beinen üben.', caution: 'Bei einem Krampf in Fußsohle oder Wade kurz lockern und mit weniger Spannung weitermachen.' },
+    flex: { nameEn: 'Point and Unpoint (Flex, Demi-Point, Point)', methods: ['aktiv', 'gelenk'], stretched: ['hamstrings'], region: 'beine', level: 1, load: 1, rest: 15, repSeconds: 4, needs: [], how: ['Auf dem Rücken liegen, die Hände auf der Brust, beide Beine gestreckt nach oben.', 'Die Füße anziehen (Flex), dann durch die Ballen nach oben schieben, die Zehen zeigen noch zu dir (halbe Spitze), dann die Zehen lang strecken (Point).', 'Auf demselben Weg zurück: erst die Zehen, dann der Ballen, dann die Ferse.'], cue: 'Die Zehen werden lang, nicht eingekrallt. Die Beine bleiben gestreckt und angespannt.', easier: 'Die Beine weniger hoch nehmen oder im Sitzen mit gestreckten Beinen üben.', caution: 'Die Füße nicht überanstrengen: bei einem Krampf in Fußsohle oder Wade kurz lockern und mit weniger Spannung weitermachen.' },
   },
   {
     id: 'flex-polef-socke-an-aus',
@@ -175,7 +206,7 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['waden', 'quads'],
     unit: 'seconds',
     range: [45, 60],
-    flex: { nameEn: 'Socks On and Off', methods: ['aktiv', 'dynamisch'], stretched: ['hamstrings'], region: 'beine', level: 2, load: 2, rest: 20, needs: [], how: ['Auf dem Rücken liegen, die Hände auf der Brust, beide Beine gestreckt nach oben, die Füße im Point.', 'Mit den Zehen eines Fußes langsam am anderen Bein entlang nach unten streichen, als würdest du eine Kniestrumpf-Socke ausziehen, und wieder hinauf.', 'Die Seite wechseln und ohne Eile im Wechsel weitermachen.'], cue: 'Beide Füße bleiben die ganze Zeit im Point, das obere Bein bleibt gestreckt und still.', easier: 'Den Kopf ablegen und nur bis zum Knie streichen.' },
+    flex: { nameEn: 'Socks On and Off', methods: ['aktiv', 'dynamisch'], stretched: ['hamstrings'], region: 'beine', level: 2, load: 2, rest: 20, needs: [], how: ['Auf dem Rücken liegen, die Hände auf der Brust, beide Beine gestreckt nach oben, die Zehen locker gestreckt.', 'Ein Bein senken und dabei mit den Zehen am anderen Bein entlang nach unten streichen, als würdest du einen Kniestrumpf ausziehen. Vor dem Boden umkehren und wieder hinauf.', 'Die Seite wechseln und ohne Eile im Wechsel weitermachen.'], cue: 'Nicht hetzen: die Muskeln bleiben die ganze Zeit angespannt, das obere Bein bleibt gestreckt und still.', easier: 'Nur bis zum Knie streichen.' },
   },
   {
     id: 'flex-polef-beinlinie-sitz',
@@ -184,7 +215,7 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['waden'],
     unit: 'reps',
     range: [8, 10],
-    flex: { nameEn: 'Seated Knee Lock and Point', methods: ['aktiv', 'isometrisch'], stretched: ['hamstrings'], region: 'beine', level: 1, load: 2, rest: 15, repSeconds: 5, needs: [], how: ['Aufrecht im Langsitz sitzen, die Hände neben der Hüfte.', 'Die Oberschenkel fest anspannen und die Knie durchdrücken, bis die Fersen leicht vom Boden abheben.', 'Die Füße über die halbe Spitze in den Point strecken, drei Sekunden halten, lösen.'], cue: 'Erst das Knie, dann der Fuß: ein gestrecktes Knie und lange Zehen machen die Beinlinie. Die Kniescheiben zeigen zur Decke.', easier: 'Ein Bein nach dem anderen strecken.', caution: 'Wenn deine Knie überstrecken, drück sie nur bis zur geraden Linie durch.' },
+    flex: { nameEn: 'Seated Knee Lock and Point', methods: ['aktiv', 'isometrisch'], stretched: ['hamstrings'], region: 'beine', level: 1, load: 2, rest: 15, repSeconds: 5, needs: [], how: ['Aufrecht im Langsitz sitzen, die Hände neben der Hüfte.', 'Die Oberschenkel fest anspannen und die Knie strecken, bis die Fersen leicht vom Boden abheben.', 'Die Füße über die halbe Spitze in den Point strecken, drei Sekunden halten, lösen.'], cue: 'Erst das Knie, dann der Fuß: ein gestrecktes Knie und lange, nicht eingekrallte Zehen machen die Beinlinie.', easier: 'Ein Bein nach dem anderen strecken.', caution: 'Wenn deine Knie überstrecken, drück sie nur bis zur geraden Linie durch.' },
   },
   {
     id: 'flex-polef-beinlinien-pole',
@@ -193,22 +224,22 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['quads', 'waden', 'core'],
     unit: 'reps',
     range: [4, 5],
-    flex: { nameEn: 'Leg Line Extensions at the Pole', methods: ['aktiv', 'balance'], stretched: [], region: 'beine', sides: true, level: 2, load: 2, rest: 15, repSeconds: 12, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand hält auf Schulterhöhe.', 'Das äußere Bein gestreckt nach vorn über den Boden schleifen, bis nur noch die Zehenspitze den Boden berührt, dann ein Stück anheben und zwei Sekunden halten.', 'Zurück in den Stand, dann dasselbe zur Seite und nach hinten. Alle drei Richtungen sind eine Wiederholung.'], cue: 'Knie durchgestreckt, Zehen lang, der Fuß knickt nicht nach innen. Das Becken bleibt ruhig, auch nach hinten.', easier: 'Die Zehenspitze am Boden lassen und nicht anheben.' },
+    flex: { nameEn: 'Leg Line Extensions at the Pole', methods: ['aktiv', 'balance'], stretched: [], region: 'beine', sides: true, level: 2, load: 2, rest: 15, repSeconds: 12, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand hält auf Schulterhöhe.', 'Das äußere Bein gestreckt nach vorn über den Boden schleifen, bis nur noch die Zehenspitze den Boden berührt, dann ein Stück anheben und zwei Sekunden halten.', 'Zurück in den Stand, dann dasselbe zur Seite und nach hinten. Alle drei Richtungen sind eine Wiederholung.'], cue: 'Knie gestreckt, Zehen lang. Das Becken bleibt ruhig, auch nach hinten.', easier: 'Die Zehenspitze am Boden lassen und nicht anheben.' },
   },
   {
     id: 'flex-polef-sprunggelenk-band',
     name: 'Fuß gegen das Theraband nach außen und innen',
     primary: ['waden'],
     unit: 'reps',
-    range: [12, 15],
-    flex: { nameEn: 'Banded Ankle Eversion and Inversion', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 1, load: 2, rest: 15, repSeconds: 3, needs: ['band'], how: ['Im Langsitz das Theraband um den Vorfuß legen und das Ende seitlich festhalten oder um den anderen Fuß führen.', 'Den Fuß aus dem Sprunggelenk langsam gegen den Zug nach außen drehen und langsam zurück.', 'Nach der Hälfte der Wiederholungen den Zug von der anderen Seite kommen lassen und den Fuß nach innen drehen.'], cue: 'Nur der Fuß bewegt sich, Knie und Unterschenkel bleiben still. Diese Muskeln halten den Fuß im Point gerade und das Sprunggelenk auf dem Ballen stabil.', easier: 'Ohne Band üben.' },
+    range: [8, 10],
+    flex: { nameEn: 'Banded Ankle Eversion and Inversion', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 1, load: 2, rest: 15, repSeconds: 4, needs: ['band'], how: ['Im Sitzen ein Bein strecken. Das Theraband seitlich an etwas Festem befestigen oder festhalten und um die Außenseite des Vorfußes legen.', 'Den Fuß langsam gegen den Zug nach außen drücken und langsam zurück.', 'Nach der Hälfte der Wiederholungen kommt der Zug von der anderen Seite: den Fuß nach innen drücken.'], cue: 'Nur der Fuß bewegt sich, Knie und Unterschenkel bleiben still. Diese Muskeln halten das Sprunggelenk auf dem Ballen und bei Landungen stabil.', easier: 'Ohne Band üben.', caution: 'Ohne Schmerz üben. Wenn dein Sprunggelenk öfter wegknickt, lass es von einer Fachperson ansehen.' },
   },
   {
     id: 'flex-polef-zehendehnung-kniestand',
-    name: 'Zehen- und Fußdehnung im Fersensitz',
+    name: 'Zehen- und Fußdehnung im Sitzen auf den Fersen',
     unit: 'seconds',
-    range: [40, 60],
-    flex: { nameEn: 'Kneeling Toe and Foot Stretch', methods: ['passiv', 'statisch'], stretched: ['waden'], region: 'beine', level: 1, load: 1, rest: 0, needs: [], how: ['Im Kniestand die Zehen aufstellen und den Po langsam Richtung Fersen senken, bis es an Zehen und Fußsohle zieht.', 'Nach der Hälfte der Zeit die Fußrücken flach ablegen und auf die Fersen setzen, bis es am Fußrücken zieht.'], cue: 'Die Fersen zeigen gerade nach oben und fallen nicht nach außen. Die Hände am Boden nehmen so viel Gewicht ab, wie du brauchst.', easier: 'Die Hände vor den Knien aufstützen und nur einen Teil des Gewichts auf die Füße geben.', caution: 'Nicht bei Schmerzen im Fuß, Sprunggelenk oder Knie. Sanft bleiben und nicht wippen.' },
+    range: [60, 60],
+    flex: { nameEn: 'Seated Foot Stretch', methods: ['passiv', 'statisch'], stretched: ['waden'], region: 'beine', sides: true, level: 1, load: 1, rest: 0, needs: [], how: ['Aufrecht auf den Unterschenkeln sitzen. Einen Fuß ein Stück nach vorn neben das andere Knie stellen und die Zehen aufstellen, sodass es an Zehen und Fußsohle zieht. 30 Sekunden halten.', 'Dann den Fuß umdrehen: der Fußrücken liegt am Boden, die Zehen sind lang. Noch einmal 30 Sekunden halten.', 'Danach der andere Fuß.'], cue: 'Das Gewicht bleibt auf dem Bein am Boden, du setzt dich nicht auf den gedehnten Fuß. Das Sprunggelenk bleibt gerade und knickt nicht nach außen.', easier: 'Mit den Händen am Boden oder an einer Wand abstützen.', caution: 'Nicht bei Schmerzen in Fuß oder Sprunggelenk. Sanft bleiben und nicht wippen.' },
   },
   {
     id: 'flex-polef-fan-kick-boden',
@@ -217,9 +248,13 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['quads', 'adduktoren'],
     unit: 'reps',
     range: [5, 6],
-    flex: { nameEn: 'Floor Fan Kick', methods: ['aktiv', 'dynamisch'], stretched: ['hamstrings', 'adduktoren'], region: 'huefte', sides: true, level: 2, load: 3, rest: 20, repSeconds: 5, needs: [], how: ['Im Sitz leicht zurücklehnen, die Hände stützen hinter der Hüfte, die Beine liegen gestreckt zu einer Seite.', 'Das obere Bein gestreckt in einem großen Bogen über die Mitte zur anderen Seite führen, das zweite Bein folgt mit etwas Abstand.', 'Beide Beine auf der anderen Seite leise ablegen. Für die zweite Seite in die andere Richtung fächern.'], cue: 'Beide Knie bleiben gestreckt, die Füße im Point. Die Beine malen ein großes V in die Luft, die Brust bleibt offen.', easier: 'Auf die Unterarme zurücklehnen oder die Knie leicht beugen.', caution: HAMSTRING_CAUTION },
+    flex: { nameEn: 'Floor Fan Kick', methods: ['aktiv', 'dynamisch'], stretched: ['hamstrings', 'adduktoren'], region: 'huefte', sides: true, level: 2, load: 3, rest: 20, repSeconds: 5, needs: [], how: ['Auf die Unterarme zurücklehnen, die Beine liegen gestreckt zu einer Seite.', 'Das obere Bein gestreckt in einem großen Bogen über die Mitte zur anderen Seite führen, das zweite Bein folgt mit etwas Abstand.', 'Beide Beine auf der anderen Seite leise ablegen. Für die zweite Seite in die andere Richtung fächern.'], cue: 'Rumpf und Becken führen, die Beine fächern weit und bleiben gestreckt. Die Brust bleibt offen.', easier: 'Nur ein Bein kreisen lassen, das andere bleibt aufgestellt am Boden.', caution: HAMSTRING_CAUTION },
   },
-  // Technik: Gehen, Drehen, Schwung
+  // Technik: Gehen, Drehen, Wellen, Schwung, Halten.
+  // Quellen: GVE (Side Set-up und Pole Walk: Arm gestreckt, Handgelenk gerade, Hüfte weg von der Pole, auf den Ballen drehen, nach oben schauen;
+  // Step and Turn; 360 Pirouette; Body Waves mit Sicherheitsregel für die Knie; Momentum Spin alias Step Around Spin: Schwung aus dem Hinauslehnen,
+  // nicht aus dem Beinschwung, beide Richtungen; Pole Hold: 10 bis 15 Wiederholungen, bis 3 Sätze, bis 5 Sek. halten, nicht springen),
+  // polefreaks.com (Pirouette: auf dem inneren Fuß unter dem Arm zur Pole drehen; Body Wave: Kopf, Brust, Bauch, Becken, die Hand hält nur locker).
   {
     id: 'flex-polef-pole-walk',
     name: 'Pole Walk',
@@ -227,25 +262,25 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['core', 'glutes'],
     unit: 'seconds',
     range: [45, 60],
-    flex: { nameEn: 'Pole Walk', methods: ['dynamisch', 'balance'], stretched: [], region: 'beine', sides: true, level: 1, load: 1, rest: 0, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand greift etwa auf Kopfhöhe, der Arm ist fast gestreckt.', 'Auf den Ballen langsam um die Pole gehen: der äußere Fuß beginnt, die Zehenspitze schleift bei jedem Schritt über den Boden nach vorn.', 'Für die zweite Seite die Hand wechseln und in die andere Richtung gehen.'], cue: 'Brust offen, Schulter tief, der Abstand zur Pole bleibt gleich. Jeder Schritt rollt von der Zehenspitze über den Ballen ab.', easier: 'Mit ganzen Füßen gehen und erst später auf die Ballen steigen.' },
+    flex: { nameEn: 'Pole Walk', methods: ['dynamisch', 'balance'], stretched: [], region: 'beine', sides: true, level: 1, load: 1, rest: 0, needs: ['pole'], how: ['Seitlich zur Pole stehen, etwa eine Fußlänge entfernt. Die innere Hand greift mit gestrecktem Arm hoch an die Pole, die Schulter ist aktiv, das Handgelenk gerade.', 'Um die Pole gehen und bei jedem Schritt auf dem Ballen leicht zur Pole hin drehen. Die Hüfte lehnt von der Pole weg.', 'Für die zweite Seite auf dem äußeren Fuß drehen, die Hand wechseln und in die andere Richtung gehen.'], cue: 'Der Arm bleibt lang mit weichem Ellbogen, du ziehst dich nicht zur Pole. Schau nach vorn oben, nicht auf die Hände. Die Hand greift locker und wickelt sich nicht um die Pole.', easier: 'Langsamer gehen und die Hand etwas tiefer nehmen.' },
   },
   {
     id: 'flex-polef-step-around',
-    name: 'Step Around',
+    name: 'Step Around (Step and Turn)',
     primary: ['waden'],
-    secondary: ['core', 'ruecken_lat'],
+    secondary: ['core', 'glutes'],
     unit: 'reps',
     range: [5, 6],
-    flex: { nameEn: 'Step Around (Pivot)', methods: ['dynamisch', 'balance'], stretched: [], region: 'beine', sides: true, level: 1, load: 1, rest: 0, repSeconds: 6, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand greift auf Kopfhöhe, der Arm ist lang.', 'Mit dem inneren Fuß einen Schritt nach vorn dicht an die Pole setzen und auf dem Ballen drehen. Das äußere Bein schwingt gestreckt in einem weiten Bogen um die Pole.', 'Mit dem Rücken zur Pole ankommen, die Füße schließen und weitergehen.'], cue: 'Vom Arm weglehnen, die Hüfte führt die Drehung. Die Drehung passiert auf dem Ballen, nicht auf der Ferse.', easier: 'Langsam in zwei kleinen Schritten drehen, ohne Schwung.' },
+    flex: { nameEn: 'Step Around (Step and Turn)', methods: ['dynamisch', 'balance'], stretched: [], region: 'beine', sides: true, level: 1, load: 1, rest: 0, repSeconds: 6, needs: ['pole'], how: ['Seitlich zur Pole stehen und nach vorn schauen, die innere Hand liegt auf Brusthöhe an der Pole.', 'Mit dem äußeren Fuß einen Schritt nach vorn vor die Pole setzen und auf den Zehenspitzen bleiben.', 'Auf diesem Fuß drehen, bis du in die Gegenrichtung schaust, und dabei die Hand wechseln.'], cue: 'Das Gewicht wandert ganz vom inneren auf das äußere Bein. Der freie Arm darf weit ausholen und die Drehung führen.', easier: 'Erst den Fuß setzen, kurz stehen, dann drehen.', caution: 'Das Knie beim Schritt nicht nach vorn schieben, es stößt sonst an die Pole.' },
   },
   {
     id: 'flex-polef-richtungswechsel',
-    name: 'Richtungswechsel mit Handwechsel',
+    name: 'Richtungswechsel im Pole Walk',
     primary: ['waden'],
     secondary: ['core'],
     unit: 'reps',
     range: [5, 6],
-    flex: { nameEn: 'Change of Direction with Hand Switch', methods: ['dynamisch', 'balance'], stretched: [], region: 'beine', sides: true, level: 2, load: 1, rest: 15, repSeconds: 6, needs: ['pole'], how: ['Im Pole Walk zwei Schritte um die Pole gehen.', 'Auf beiden Ballen eine halbe Drehung zur Pole hin machen, dabei greift die neue innere Hand auf Kopfhöhe und die alte löst sich.', 'Ohne anzuhalten zwei Schritte in die neue Richtung gehen. Das ist eine Wiederholung.'], cue: 'Erst greifen, dann loslassen: eine Hand ist immer an der Pole. Der Kopf dreht zuletzt.', easier: 'Vor dem Wechsel kurz mit geschlossenen Füßen stehen bleiben.' },
+    flex: { nameEn: 'Change of Direction in the Pole Walk', methods: ['dynamisch', 'balance'], stretched: [], region: 'beine', sides: true, level: 2, load: 1, rest: 15, repSeconds: 8, needs: ['pole'], how: ['Im Pole Walk drei Schritte um die Pole gehen.', 'Auf dem äußeren Fuß zur Pole hin drehen und dabei den führenden Arm wechseln.', 'Ohne anzuhalten drei Schritte in die neue Richtung gehen. Das ist eine Wiederholung.'], cue: 'Erst greifen, dann loslassen: eine Hand ist immer an der Pole. Auch nach dem Wechsel bleibt der Arm lang und die Hüfte von der Pole weg.', easier: 'Vor dem Wechsel kurz mit geschlossenen Füßen stehen bleiben.' },
   },
   {
     id: 'flex-polef-pirouette',
@@ -254,119 +289,130 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['core', 'glutes'],
     unit: 'reps',
     range: [4, 6],
-    flex: { nameEn: 'Pole Pirouette', methods: ['dynamisch', 'balance'], stretched: [], region: 'beine', sides: true, level: 2, load: 2, rest: 15, repSeconds: 6, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand greift locker über dem Kopf, der Daumen zeigt nach unten.', 'Auf die Ballen steigen und mit einem Schritt des äußeren Beins unter dem eigenen Arm hindurch eine ganze Drehung machen.', 'Die Hand dreht locker um die Pole mit. Mit geschlossenen Füßen auf den Ballen ankommen, dann die Fersen senken.'], cue: 'Lang nach oben wachsen, der Bauch ist fest. Die Hand führt nur, sie zieht nicht.', easier: 'Erst eine halbe Drehung üben und mit dem Rücken zur Pole ankommen.', caution: 'Die Hand greift locker, damit sich Handgelenk und Schulter nicht verdrehen. Auf rutschigem Boden barfuß üben.' },
+    flex: { nameEn: 'Pole Pirouette (360)', methods: ['dynamisch', 'balance'], stretched: [], region: 'beine', sides: true, level: 2, load: 2, rest: 15, repSeconds: 6, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand greift hoch an die Pole, der Ellbogen ist gestreckt, die Schulter nach hinten unten gezogen. Einen hüftbreiten Schritt von der Pole weg stehen.', 'Auf dem inneren Fuß drehen: den Körper zum hohen Arm hin und unter ihm hindurch eindrehen, als wolltest du in die eigene Achsel schauen. Das freie Bein holt aus und hilft.', 'Die äußere Hand darf zur Stütze locker an die Pole kommen, die Finger zeigen nach unten. Weiterdrehen bis in die Ausgangsstellung und die untere Hand lösen.'], cue: 'Hoch genug greifen, damit du Platz unter dem Arm hast. Auf die Zehenspitzen gehen macht das Drehen leichter.', easier: 'Nur eine halbe Drehung, bis der Rücken an der Pole lehnt.', caution: 'Die obere Hand greift locker und dreht mit, damit sich Handgelenk und Schulter nicht verdrehen.' },
   },
   {
     id: 'flex-polef-body-wave-pole',
     name: 'Body Wave an der Pole',
     primary: ['core'],
-    secondary: ['unterer_ruecken', 'glutes'],
+    secondary: ['unterer_ruecken', 'quads'],
     unit: 'reps',
     range: [6, 8],
-    flex: { nameEn: 'Body Wave at the Pole', methods: ['dynamisch', 'gelenk', 'aktiv'], stretched: [], region: 'ruecken', level: 1, load: 1, rest: 15, repSeconds: 6, needs: ['pole'], how: ['Mit dem Gesicht zur Pole stehen, eine Fußlänge Abstand, beide Hände greifen auf Kopfhöhe.', 'Nacheinander zur Pole schieben: erst die Brust, dann die Rippen, dann die Hüfte. Die Knie beugen leicht mit.', 'Die Welle über den Po nach hinten auslaufen lassen und von vorn beginnen. Nach der Hälfte von unten nach oben rollen.'], cue: 'Ein Körperteil nach dem anderen: je langsamer, desto besser spürst du jeden Abschnitt.', caution: 'Klein anfangen. Bei Ziehen im unteren Rücken die Welle flacher machen.' },
+    flex: { nameEn: 'Body Wave at the Pole', methods: ['dynamisch', 'gelenk', 'aktiv'], stretched: [], region: 'ruecken', level: 1, load: 1, rest: 15, repSeconds: 6, needs: ['pole'], how: ['Mit dem Gesicht zur Pole stehen, etwa eine Fußlänge entfernt, die Hände liegen locker auf Schulterhöhe an der Pole.', 'Nacheinander zur Pole bringen: Brust, Bauch, Hüfte. Die Beine sind dabei gestreckt.', 'Zurücklehnen, die Schulterblätter öffnen und den Rücken von der Pole wegrollen, die Knie beugen dabei. Ohne Pause von vorn.'], cue: 'Ein Körperteil nach dem anderen, in einer fließenden Bewegung. Die Hände halten nur das Gleichgewicht, sie tragen kein Gewicht.', easier: 'Die Welle kleiner machen.', caution: 'Die Knie nicht weiter als bis zum rechten Winkel beugen. Bei Ziehen im unteren Rücken die Welle flacher machen.' },
   },
   {
     id: 'flex-polef-momentum-schwung',
-    name: 'Schwung holen ohne Abheben',
-    primary: ['glutes', 'core'],
-    secondary: ['ruecken_lat', 'unterarme', 'hueftbeuger'],
+    name: 'Momentum Spin: ein Fuß bleibt am Boden',
+    primary: ['ruecken_lat', 'core'],
+    secondary: ['ruecken_oben', 'bizeps', 'quads', 'glutes'],
     unit: 'reps',
-    range: [6, 8],
-    flex: { nameEn: 'Momentum Prep (Step and Swing)', methods: ['dynamisch', 'aktiv'], stretched: [], region: 'huefte', sides: true, level: 1, load: 2, rest: 15, repSeconds: 5, needs: ['pole'], how: ['Seitlich zur Pole stehen. Die innere Hand greift hoch mit langem Arm, die äußere auf Brusthöhe.', 'Einen Schritt mit dem inneren Fuß dicht an die Pole setzen und das äußere Bein gestreckt in einem weiten Bogen nach vorn außen schwingen.', 'Den Schwung auf dem Ballen des inneren Fußes um die Pole auslaufen lassen, ohne abzuheben, und mit beiden Füßen ankommen.'], cue: 'Der Schwung kommt aus Schritt und Bein, nicht aus einem Ruck der Arme. Vom oberen Arm weglehnen, die Schultern bleiben tief.', easier: 'Das Bein nur knapp über dem Boden schwingen.', caution: GRIP_CAUTION },
+    range: [4, 6],
+    flex: { nameEn: 'Momentum Spin (Grounded Spin)', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 1, load: 2, rest: 15, repSeconds: 6, needs: ['pole'], how: ['Im Set-up vor der Pole stehen: eine Hand auf Augenhöhe, die andere eine halbe Fußlänge darunter, die Arme lang, die Hüfte weit nach hinten, die Knie weich, das Gewicht auf den Ballen.', 'Ein Bein etwa 45 Grad zur Seite von der Pole wegstrecken und den Körper leicht in diese Richtung lehnen.', 'Der Standfuß dreht auf dem Ballen: einen ganzen Kreis um die Pole ziehen, das gestreckte Bein bleibt die ganze Zeit an seinem Platz. Am Ende die Füße an derselben Stelle wechseln.'], cue: 'Der Schwung kommt aus dem Hinauslehnen, nicht aus einem Beinschwung. Reicht er nicht, streck das Bein weiter von der Pole weg. Die Hüfte bleibt immer von der Pole weg.', easier: 'Nur einen halben Kreis ziehen.', caution: 'Schultern aktiv lassen und nicht an der Pole hängen. Die Arme bleiben lang mit weichem Ellbogen, du ziehst dich nicht zur Pole.' },
   },
   {
-    id: 'flex-polef-spin-griff-tuck',
-    name: 'Spin-Griff halten, Füße abheben',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'schulter_hinten'],
-    unit: 'seconds',
-    range: [5, 8],
-    flex: { nameEn: 'Spin Grip Hold with Feet Lifted', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, needs: ['pole'], how: ['Seitlich zur Pole stehen. Die innere Hand greift hoch mit langem Arm, die äußere auf Brusthöhe.', 'Die Schultern nach unten ziehen, den Bauch anspannen und beide Knie anziehen, bis die Füße knapp über dem Boden schweben.', 'Ruhig halten und die Füße leise wieder absetzen. Dann die Seite wechseln.'], cue: 'Der obere Arm zieht, der untere stabilisiert, die Ellbogen bleiben nah am Körper. Sinken die Schultern zu den Ohren, ist der Satz vorbei.', easier: 'Nur einen Fuß abheben, die andere Fußspitze bleibt am Boden.', caution: GRIP_CAUTION },
+    id: 'flex-polef-pole-hold',
+    name: 'Pole Hold: Füße abheben',
+    primary: ['ruecken_lat', 'bizeps'],
+    secondary: ['unterarme', 'core', 'ruecken_oben', 'schulter_hinten', 'brust'],
+    unit: 'reps',
+    range: [6, 10],
+    flex: { nameEn: 'Pole Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', level: 2, load: 3, rest: 30, repSeconds: 5, needs: ['pole'], how: ['Dicht vor der Pole stehen, der Oberkörper berührt sie. Eine Hand greift auf Kopfhöhe, die andere direkt darüber, die Handflächen zeigen zueinander. Der untere Ellbogen ist etwa rechtwinklig.', 'Schultern und Bauch anspannen, Brust heben, auf die Zehenspitzen stellen.', 'Ausatmen und die Füße durch Beugen der Knie vom Boden lösen, kurz halten, absetzen. Im nächsten Satz ist die andere Hand oben.'], cue: 'Nicht zu fest greifen: die Schultern arbeiten, nicht die Finger. Steigere die Haltezeit je Wiederholung bis auf fünf Sekunden.', easier: 'Nur einen Fuß abheben und eine Sekunde halten.', caution: HOLD_CAUTION },
   },
-  // Technik: Spins
+  // Technik: Spins an der festen Pole.
+  // Quellen: GVE (Fireman Spin, Knee Spin, Front Hook Spin, Back Spin alias Back Hook, Chair Spin; Reihenfolge vom Einfachen zum Schweren,
+  // jeder Spin erst aus dem Stand und auf beiden Seiten, dann mit Pole Walk; Kombinationen wie „Pole Walk into Fireman Spin"),
+  // polefreaks.com (Fireman: Innenseiten der Oberschenkel an der Pole; Front Hook: inneres Bein hakt, äußerer Fuß stößt ab, Füße zusammen, Knie auseinander;
+  // Back Hook: das innere Bein hakt in der Kniekehle, das äußere Bein kommt gebeugt dazu), dancebibles.com (Chair: äußere Hand auf Brusthöhe hält die Hüfte von der Pole).
   {
     id: 'flex-polef-fireman-spin',
     name: 'Fireman Spin',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'adduktoren'],
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core', 'hueftbeuger', 'adduktoren'],
     unit: 'reps',
     range: [3, 4],
-    flex: { nameEn: 'Fireman Spin', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 1, load: 3, rest: 30, repSeconds: 10, needs: ['pole'], how: ['Seitlich zur Pole stehen. Die innere Hand greift hoch mit langem Arm, die äußere auf Brusthöhe.', 'Mit dem inneren Fuß einen Schritt an die Pole setzen, das äußere Bein nach vorn schwingen und beide Beine an die Pole bringen: die Pole liegt zwischen Knien und Knöcheln.', 'Mit dem Schwung um die Pole drehen und die Füße leise absetzen, bevor der Schwung zu Ende ist.'], cue: 'Erst der Schwung, dann die Beine an die Pole. Schultern tief, Knie drücken zusammen, Blick geradeaus.', easier: 'Ohne Schwung: aus dem Stand beide Knie an die Pole heben und zwei Sekunden halten.', caution: SPIN_CAUTION },
+    flex: { nameEn: 'Fireman Spin', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, repSeconds: 10, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand greift hoch mit langem Arm. Mit dem inneren Fuß einen Schritt setzen, das äußere Bein etwa 45 Grad zur Seite heben und mit dem Körper von der Pole weglehnen.', 'Die äußere Hand kommt vor der Brust an die Pole, der Daumen zeigt nach oben. Das äußere Bein mit gebeugtem Knie an die Pole legen.', 'Das innere Bein folgt auf die andere Seite der Pole: die Pole liegt zwischen den Beinen, die Füße sind in der Luft. Ausdrehen und die Füße leise absetzen.'], cue: 'Der Körper lehnt hinaus und macht den Schwung, nicht das Bein. Die Hüfte bleibt von der Pole weg, die Arme bleiben lang, die Beine drücken die Pole zusammen.', easier: 'Der Momentum Spin mit einem Fuß am Boden.', caution: `${SPIN_CAUTION} Die Pole gehört an die weiche Innenseite von Oberschenkel und Knie, nicht auf den Knochen.` },
   },
   {
     id: 'flex-polef-front-hook-spin',
     name: 'Front Hook Spin',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'hamstrings'],
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core', 'hamstrings', 'glutes'],
     unit: 'reps',
     range: [3, 4],
-    flex: { nameEn: 'Front Hook Spin', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 1, load: 3, rest: 30, repSeconds: 10, needs: ['pole'], how: ['Seitlich zur Pole stehen. Die innere Hand greift hoch mit langem Arm, die äußere auf Brusthöhe.', 'Mit dem inneren Fuß einen Schritt setzen und das äußere Bein weit nach vorn um die Pole schwingen.', 'Das innere Bein von vorn mit der Kniekehle an die Pole haken, das äußere Bein hinten anwinkeln und vorwärts um die Pole drehen. Leise landen.'], cue: 'Die Brust bleibt offen und zeigt in Drehrichtung. Die Knie sind auf einer Höhe, die Füße im Point.', easier: 'Erst ohne Abheben: einhaken, auf dem Ballen drehen und die Form im Stehen einnehmen.', caution: SPIN_CAUTION },
+    flex: { nameEn: 'Front Hook Spin', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, repSeconds: 10, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand greift hoch mit langem Arm. Die äußere Hand kommt vor der Brust an die Pole.', 'Das innere Bein mit der Kniekehle an die Pole haken, der äußere Fuß stößt sich vom Boden ab. Die Hüfte schiebt nach vorn.', 'Sind beide Beine in der Luft, die Zehen hinter der Pole zusammenbringen, die Knie bleiben weit auseinander: die Beine bilden ein Dreieck. Zum Boden ausdrehen.'], cue: 'Der obere Arm trägt das meiste Gewicht, die Schulter bleibt aktiv. Die Hüfte schiebt die ganze Zeit nach vorn.', easier: 'Erst ohne Abheben: einhaken und die Form im Stehen einnehmen.', caution: `${SPIN_CAUTION} Die Pole muss sicher in der Kniekehle liegen, bevor der zweite Fuß abhebt.` },
   },
   {
     id: 'flex-polef-back-hook-spin',
     name: 'Back Hook Spin',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'hamstrings'],
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core', 'hamstrings', 'glutes'],
     unit: 'reps',
     range: [3, 4],
-    flex: { nameEn: 'Back Hook Spin', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, repSeconds: 10, needs: ['pole'], how: ['Seitlich zur Pole stehen. Die innere Hand greift hoch, die äußere auf Brusthöhe.', 'Das äußere Bein nach hinten um die Pole schwingen und rückwärts in die Drehung fallen lassen.', 'Das innere Bein mit der Kniekehle von hinten an die Pole haken, das äußere Bein angewinkelt dazunehmen und rückwärts um die Pole drehen. Leise landen.'], cue: 'Der Blick geht über die äußere Schulter nach hinten, die Hüfte dreht zuerst. Nicht in den oberen Arm fallen: die Schulter bleibt tief.', easier: 'Erst den Rückwärtsschritt mit Drehung auf dem Ballen üben, ohne abzuheben.', caution: SPIN_CAUTION },
+    flex: { nameEn: 'Back Hook Spin (Back Spin)', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, repSeconds: 10, needs: ['pole'], how: ['Seitlich zur Pole stehen. Die innere Hand greift auf Kopfhöhe mit gebeugtem Ellbogen, die äußere über dem Kopf, der Daumen zeigt nach oben.', 'Den Körper von der Pole weglehnen, bis der obere Arm lang ist, und das äußere Knie gebeugt anheben: oberer Arm und Knie bilden eine Linie.', 'Nach hinten in die Drehung fallen lassen. Der Standfuß dreht, das Standbein legt sich mit der Kniekehle um die Pole und hebt ab. Rückwärts zum Boden ausdrehen.'], cue: 'Es ist das innere Bein, das hakt: am Ende liegt die Pole in seiner Kniekehle, und zwischen Körper und Pole bleibt Platz. Der Kopf fällt nicht zuerst nach hinten.', easier: 'Erst nur das Zurückfallen mit Drehung auf dem Standfuß üben, ohne abzuheben.', caution: `${SPIN_CAUTION} Übe den Spin erst aus dem Stand, bevor du ihn aus dem Pole Walk machst. Lass ihn dir beim ersten Mal zeigen: man sieht nicht, wohin man dreht.` },
   },
   {
     id: 'flex-polef-chair-spin',
     name: 'Chair Spin',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'hueftbeuger'],
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core', 'hueftbeuger', 'quads'],
     unit: 'reps',
     range: [3, 4],
-    flex: { nameEn: 'Chair Spin', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, repSeconds: 10, needs: ['pole'], how: ['Seitlich zur Pole stehen. Die innere Hand greift hoch mit langem Arm, die äußere auf Hüfthöhe, der Arm drückt gestreckt gegen die Pole.', 'Mit dem inneren Fuß einen Schritt setzen und das äußere Bein nach vorn schwingen.', 'Beide Knie geschlossen anheben, als würdest du auf einem Stuhl sitzen, und um die Pole drehen. Leise landen.'], cue: 'Der obere Arm zieht, der untere drückt den Körper von der Pole weg. Knie und Füße bleiben zusammen, die Oberschenkel waagerecht.', easier: 'Mit beiden Händen oben greifen oder nur ein Knie anheben.', caution: 'Der untere Arm belastet das Handgelenk: nur mit aufgewärmten Handgelenken und wenigen Wiederholungen. Die Schultern bleiben aktiv nach unten gezogen. Bei Schmerz im Handgelenk beide Hände oben greifen.' },
+    flex: { nameEn: 'Chair Spin', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 3, load: 4, rest: 45, repSeconds: 10, needs: ['pole'], how: ['Aus dem Pole Walk: die innere Hand greift etwa auf Augenhöhe mit langem Arm. Die äußere Hand kommt vor der Brust mit offener Handfläche an die Pole: sie hält die Richtung und die Hüfte von der Pole weg.', 'Mit dem inneren Fuß einen Schritt setzen. Das äußere Bein löst sich hinten gestreckt vom Boden und zieht weit von der Pole weg einen Halbkreis nach vorn.', 'Kommt es vorn an, hebt das innere Bein ab: beide Knie beugen und kommen nach vorn oben, als würdest du sitzen. Zum Landen die Füße aufsetzen.'], cue: 'Der obere Arm trägt fast das ganze Gewicht, seitlich neben der Pole. Genug Schwung nach außen nehmen: dann bleibt das untere Handgelenk frei von Druck.', easier: 'Beim Fireman Spin bleiben, bis er auf beiden Seiten sicher ist.', caution: `${SPIN_CAUTION} Fortgeschrittener Spin: ein Arm trägt das Gewicht. Kein Druck auf das untere Handgelenk und kein Griff mit tief gestütztem Arm, solange dir das niemand gezeigt hat.` },
   },
   {
     id: 'flex-polef-spin-folge',
     name: 'Zwei Spins verbinden',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'waden'],
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core', 'waden'],
     unit: 'reps',
     range: [3, 4],
-    flex: { nameEn: 'Linking Two Spins', methods: ['dynamisch', 'stabilitaet', 'balance'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 45, repSeconds: 15, needs: ['pole'], how: ['Einen Spin wählen, den du sicher kannst, zum Beispiel den Fireman Spin, und leise landen.', 'Ohne anzuhalten mit einem Step Around oder zwei Schritten im Pole Walk weitergehen.', 'Einen zweiten Spin anschließen und sauber im Stand enden. Das ist eine Wiederholung.'], cue: 'Der Übergang zählt so viel wie die Spins: weiche Landung, lange Schritte, kein Nachgreifen.', easier: 'Zweimal denselben Spin nehmen und dazwischen kurz stehen bleiben.', caution: SPIN_CAUTION },
+    flex: { nameEn: 'Linking Two Spins', methods: ['dynamisch', 'stabilitaet', 'balance'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 45, repSeconds: 15, needs: ['pole'], how: ['Einen Spin wählen, den du auf beiden Seiten sicher kannst, zum Beispiel den Fireman Spin, und leise landen.', 'Mit einem Übergang weitergehen: zwei, drei Schritte im Pole Walk oder ein Step Around. Der Übergang ist deine Atempause.', 'Einen zweiten Spin anschließen und sauber im Stand enden. Das ist eine Wiederholung.'], cue: 'Vor jedem Spin neu aufbauen: Arm lang, Schulter aktiv, Hüfte weg von der Pole. Der Übergang zählt so viel wie die Spins.', easier: 'Zweimal denselben Spin nehmen und dazwischen kurz stehen bleiben.', caution: SPIN_CAUTION },
   },
-  // Technik: drehende Pole
+  // Technik: drehende Pole.
+  // Quelle: thepolephysio.com „Spin Pole Sickness" (langsamer anfangen als geplant, Drehungen von 5 bis 10 Sek. und allmählich länger, weniger Umdrehungen,
+  // Pausen bis zur Erholung, nah an der Pole wird es schneller, Weglehnen oder ein gestrecktes Bein bremst, Blick waagerecht und locker, nicht fixieren,
+  // aufhören vor der Übelkeit, beide Richtungen, bei akutem Schwindel nicht an die Pole). GVE: an der drehenden Pole ist die Bewegung schwerer zu kontrollieren.
   {
     id: 'flex-polef-spinning-gewoehnung',
     name: 'Gewöhnungsrunden an der drehenden Pole',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core'],
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core'],
     unit: 'reps',
     range: [3, 4],
-    flex: { nameEn: 'Spinning Pole Acclimatisation Rounds', methods: ['stabilitaet', 'balance'], stretched: [], region: 'schultern', sides: true, level: 1, load: 2, rest: 45, repSeconds: 15, needs: ['pole'], how: ['Die Pole auf Drehen stellen. Die innere Hand greift hoch, die äußere auf Brusthöhe.', 'Mit einem einzigen kleinen Schritt Schwung geben, beide Knie an die Pole nehmen und fünf bis zehn Sekunden ruhig mitdrehen.', 'Einen Fuß absetzen, die Drehung ausbremsen und stehen bleiben, bis sich alles ruhig anfühlt.'], cue: 'Viel weniger Schwung als an der festen Pole: ein kleiner Schritt reicht. Augen locker auf Augenhöhe, nichts fixieren.', easier: 'Einen Fuß am Boden lassen und nur eine halbe Runde mitgehen.', caution: SPINNING_CAUTION },
+    flex: { nameEn: 'Spinning Pole Acclimatisation Rounds', methods: ['stabilitaet', 'balance'], stretched: [], region: 'schultern', sides: true, level: 1, load: 2, rest: 45, repSeconds: 15, needs: ['pole'], how: ['Die Pole auf Drehen stellen. Im Set-up greifen: eine Hand auf Augenhöhe, die andere etwas darunter.', 'Mit einem einzigen kleinen Schritt Schwung geben, die Knie an die Pole nehmen wie beim Fireman Spin und fünf bis zehn Sekunden ruhig mitdrehen.', 'Einen Fuß absetzen, die Drehung ausbremsen und stehen bleiben, bis sich alles ruhig anfühlt. Erst dann die nächste Runde.'], cue: 'Viel weniger Schwung als an der festen Pole: ein kleiner Schritt reicht. Den Blick waagerecht und locker lassen, nichts fixieren.', easier: 'Einen Fuß am Boden lassen und nur eine halbe Runde mitgehen.', caution: SPINNING_CAUTION },
   },
   {
     id: 'flex-polef-spinning-tempo',
     name: 'Tempo steuern: eng und weit',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'hueftbeuger'],
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core', 'hueftbeuger'],
     unit: 'reps',
     range: [3, 4],
-    flex: { nameEn: 'Speed Control: Tuck In and Extend', methods: ['stabilitaet', 'balance', 'dynamisch'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 45, repSeconds: 15, needs: ['pole'], how: ['An der drehenden Pole mit wenig Schwung in eine Haltung mit angezogenen Knien gehen.', 'Knie und Körper eng an die Pole ziehen: die Drehung wird schneller.', 'Dann ein Bein lang zur Seite strecken und den Körper von der Pole weglehnen: die Drehung wird langsamer. Füße absetzen.'], cue: 'Nah an der Pole heißt schnell, weit weg heißt langsam. Wird es dir zu schnell, streck zuerst ein Bein aus.', easier: 'Nur das Verlangsamen üben: Bein ausstrecken und absetzen.', caution: SPINNING_CAUTION },
+    flex: { nameEn: 'Speed Control: Close In and Lean Away', methods: ['stabilitaet', 'balance', 'dynamisch'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 45, repSeconds: 15, needs: ['pole'], how: ['An der drehenden Pole mit wenig Schwung in eine Haltung mit angezogenen Knien gehen.', 'Knie und Körper näher an die Pole bringen: die Drehung wird schneller.', 'Dann von der Pole weglehnen und ein Bein lang von der Pole wegstrecken: die Drehung wird langsamer. Füße absetzen.'], cue: 'Nah an der Pole heißt schnell, weit weg heißt langsam. Wird es dir zu schnell, streck zuerst ein Bein oder einen Arm aus.', easier: 'Nur das Verlangsamen üben: Bein ausstrecken und absetzen.', caution: SPINNING_CAUTION },
   },
   {
     id: 'flex-polef-spinning-pose-halten',
     name: 'Haltung in der Drehung halten',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'hueftbeuger'],
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core', 'hueftbeuger'],
     unit: 'seconds',
-    range: [8, 12],
-    flex: { nameEn: 'Holding a Shape on Spinning Pole', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 45, needs: ['pole'], how: ['An der drehenden Pole mit wenig Schwung in die Haltung eines Spins gehen, den du sicher kannst, zum Beispiel Chair oder Fireman.', 'Die Haltung ruhig halten, ohne nachzugreifen: Schultern tief, Füße im Point.', 'Kontrolliert absetzen, ausdrehen lassen und die Seite wechseln.'], cue: 'An der drehenden Pole zählt die saubere Form, nicht der Schwung. Atme weiter.', easier: 'Kürzer halten oder ein Knie tiefer lassen.', caution: SPINNING_CAUTION },
+    range: [5, 10],
+    flex: { nameEn: 'Holding a Shape on Spinning Pole', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 45, needs: ['pole'], how: ['An der drehenden Pole mit wenig Schwung in die Haltung eines Spins gehen, den du an der festen Pole sicher kannst, zum Beispiel Fireman.', 'Die Haltung ruhig halten, ohne nachzugreifen: Schultern aktiv, Zehen gestreckt.', 'Kontrolliert absetzen, ganz zur Ruhe kommen und die Seite wechseln.'], cue: 'Fang mit fünf Sekunden an und verlängere erst, wenn es sich gut anfühlt. Atme weiter.', easier: 'Kürzer halten oder einen Fuß am Boden mitlaufen lassen.', caution: SPINNING_CAUTION },
   },
   {
     id: 'flex-polef-spinning-pose-wechsel',
     name: 'Haltungen in der Drehung wechseln',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'hueftbeuger'],
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core', 'hueftbeuger'],
     unit: 'reps',
     range: [2, 3],
-    flex: { nameEn: 'Changing Shapes on Spinning Pole', methods: ['dynamisch', 'stabilitaet', 'balance'], stretched: [], region: 'schultern', sides: true, level: 3, load: 3, rest: 60, repSeconds: 20, needs: ['pole'], how: ['An der drehenden Pole mit wenig Schwung in eine erste Haltung gehen, zum Beispiel Fireman.', 'Langsam in eine zweite Haltung wechseln, zum Beispiel Chair, und dann ein Bein lang strecken.', 'Jede Haltung etwa eine Umdrehung zeigen, dann kontrolliert absetzen. Das ist eine Wiederholung.'], cue: 'Die Wechsel sind langsam und nah an der Pole. Jede Bewegung ändert das Tempo: rechne damit und halte die Schultern tief.', easier: 'Zwischen den Haltungen die Füße kurz absetzen.', caution: SPINNING_CAUTION },
+    flex: { nameEn: 'Changing Shapes on Spinning Pole', methods: ['dynamisch', 'stabilitaet', 'balance'], stretched: [], region: 'schultern', sides: true, level: 3, load: 3, rest: 60, repSeconds: 15, needs: ['pole'], how: ['An der drehenden Pole mit wenig Schwung in eine erste Haltung gehen, zum Beispiel Fireman.', 'Langsam in eine zweite Haltung wechseln, zum Beispiel ein Bein lang strecken.', 'Jede Haltung etwa eine Umdrehung zeigen, dann kontrolliert absetzen. Das ist eine Wiederholung.'], cue: 'Die Wechsel sind langsam. Jede Bewegung ändert das Tempo: zur Pole hin wird es schneller, von ihr weg langsamer.', easier: 'Zwischen den Haltungen die Füße kurz absetzen.', caution: SPINNING_CAUTION },
   },
-  // Technik: Balance
+  // Technik: Balance, Übergänge, Kombinationen.
+  // Quellen: orthoinfo.org (Einbeinstand: an etwas Festem halten, Hände lösen, sobald es geht, bis 30 Sek.), GVE (Side Set-up: Hüfte weg von der Pole;
+  // Pull-in Pole Walk: den Körper mit dem inneren Arm zur Pole ziehen; Spins „zum Boden ausdrehen", beim Front Hook auf den Knien landen;
+  // „nicht zum Boden fallen lassen, Schultern aktiv"; Übergänge als Atempause; Routine Stück für Stück aufbauen),
+  // polefreaks.com „8 Tips For Fluid Choreography" (langsam anfangen, nur sichere Elemente, weiche Übergänge).
   {
     id: 'flex-polef-balance-pole-loesen',
     name: 'Passé auf dem Ballen, Hand lösen',
@@ -374,18 +420,17 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['core', 'glutes'],
     unit: 'seconds',
     range: [10, 15],
-    flex: { nameEn: 'Relevé Passé Balance with Hand Release', methods: ['balance', 'stabilitaet', 'isometrisch'], stretched: [], region: 'beine', sides: true, level: 2, load: 2, rest: 15, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand liegt locker auf Schulterhöhe an der Pole.', 'Den äußeren Fuß mit der Zehenspitze an das Knie des Standbeins ziehen und auf den Ballen steigen.', 'Die Hand ein paar Zentimeter von der Pole lösen und die Balance halten. Bei Bedarf kurz antippen.'], cue: 'Lang nach oben wachsen, der Blick ruht auf einem Punkt. Das Sprunggelenk des Standbeins knickt nicht nach außen.', easier: 'Die Ferse am Boden lassen oder die Hand an der Pole behalten.' },
+    flex: { nameEn: 'Relevé Passé Balance with Hand Release', methods: ['balance', 'stabilitaet', 'isometrisch'], stretched: [], region: 'beine', sides: true, level: 2, load: 2, rest: 15, needs: ['pole'], how: ['Seitlich zur Pole stehen, die innere Hand liegt locker auf Schulterhöhe an der Pole.', 'Den äußeren Fuß mit der Zehenspitze an das Knie des Standbeins ziehen und auf den Ballen steigen.', 'Die Hand lösen, sobald es geht, und die Balance halten. Bei Bedarf wieder an die Pole fassen.'], cue: 'Lang nach oben wachsen, der Blick ruht auf einem Punkt. Das Sprunggelenk des Standbeins knickt nicht nach außen.', easier: 'Die Ferse am Boden lassen oder die Hand an der Pole behalten.' },
   },
   {
     id: 'flex-polef-lean-away',
-    name: 'Weglehnen und zurückholen',
-    primary: ['ruecken_lat', 'core'],
-    secondary: ['unterarme', 'bizeps', 'schulter_hinten'],
+    name: 'Weglehnen und zur Pole ziehen',
+    primary: ['bizeps', 'ruecken_lat'],
+    secondary: ['core', 'unterarme', 'ruecken_oben'],
     unit: 'reps',
     range: [6, 8],
-    flex: { nameEn: 'Lean Away and Return', methods: ['stabilitaet', 'aktiv', 'balance'], stretched: [], region: 'schultern', sides: true, level: 1, load: 2, rest: 20, repSeconds: 5, needs: ['pole'], how: ['Seitlich zur Pole stehen, beide Füße dicht an der Pole, die innere Hand greift auf Schulterhöhe.', 'Den Körper gestreckt wie ein Brett zur Seite von der Pole weglehnen, bis der Arm lang ist.', 'Kurz halten und über die Schulter und den Rücken zurück in den Stand ziehen.'], cue: 'Die Schulter bleibt tief, auch wenn der Arm lang ist. Die Hüfte knickt nicht ein: Kopf, Hüfte und Füße bleiben eine Linie.', easier: 'Mit beiden Händen greifen und weniger weit lehnen.', caution: GRIP_CAUTION },
+    flex: { nameEn: 'Lean Away and Pull In', methods: ['stabilitaet', 'aktiv', 'balance'], stretched: [], region: 'schultern', sides: true, level: 1, load: 2, rest: 20, repSeconds: 5, needs: ['pole'], how: ['Im Side Set-up stehen: seitlich zur Pole, die innere Hand greift hoch mit gestrecktem Arm, die Schulter ist aktiv.', 'Die Hüfte von der Pole weglehnen, bis der Arm lang ist, Brust gehoben, Bauch fest.', 'Mit dem inneren Arm langsam zur Pole ziehen, bis der Ellbogen etwa rechtwinklig ist und der Körper dicht an der Pole steht. Langsam wieder hinauslehnen.'], cue: 'Der Ellbogen ist beim Hinauslehnen gestreckt, aber nicht durchgedrückt. Die Schulter bleibt hinten unten, auch wenn der Arm lang ist.', easier: 'Weniger weit lehnen und die Füße dichter an der Pole lassen.', caution: 'Beide Füße bleiben am Boden und tragen dein Gewicht. Nicht in die Schulter hängen.' },
   },
-  // Technik: Übergänge und Kombinationen
   {
     id: 'flex-polef-boden-zu-stand',
     name: 'Vom Boden in den Stand an der Pole',
@@ -393,27 +438,30 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['core', 'ruecken_lat'],
     unit: 'reps',
     range: [4, 5],
-    flex: { nameEn: 'Floor to Standing at the Pole', methods: ['dynamisch', 'aktiv', 'balance'], stretched: [], region: 'beine', sides: true, level: 1, load: 2, rest: 20, repSeconds: 8, needs: ['pole'], how: ['Neben der Pole knien, die innere Hand greift auf Kopfhöhe.', 'Das äußere Bein zur Seite aufstellen, die Hüfte nach hinten oben schieben und beide Beine strecken, der Oberkörper bleibt zunächst unten.', 'Den Rücken Wirbel für Wirbel aufrollen, bis du stehst. Langsam auf demselben Weg zurück auf die Knie.'], cue: 'Die Hüfte führt, der Kopf kommt zuletzt. Die Beine drücken dich hoch, die Hand an der Pole führt nur.', easier: 'Über einen Ausfallschritt aufstehen.', caution: KNEE_CAUTION },
+    flex: { nameEn: 'Floor to Standing at the Pole', methods: ['dynamisch', 'aktiv', 'balance'], stretched: [], region: 'beine', sides: true, level: 1, load: 2, rest: 20, repSeconds: 8, needs: ['pole'], how: ['Neben der Pole knien, die innere Hand greift auf Kopfhöhe.', 'Das äußere Bein aufstellen, die Hüfte nach hinten oben schieben und beide Beine strecken, der Oberkörper bleibt zunächst unten.', 'Den Rücken Wirbel für Wirbel aufrollen, bis du stehst. Langsam auf demselben Weg zurück auf die Knie.'], cue: 'Die Hüfte führt, der Kopf kommt zuletzt. Die Beine drücken dich hoch, die Hand an der Pole führt nur.', easier: 'Über einen Ausfallschritt aufstehen.', caution: KNEE_CAUTION },
   },
   {
     id: 'flex-polef-spin-zu-boden',
-    name: 'Spin zum Boden auflösen',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'quads'],
+    name: 'Spin zum Boden ausdrehen',
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core', 'quads'],
     unit: 'reps',
     range: [3, 4],
-    flex: { nameEn: 'Spin to Floor Exit', methods: ['dynamisch', 'stabilitaet', 'exzentrisch'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, repSeconds: 12, needs: ['pole'], how: ['Einen Fireman Spin oder einen anderen sicheren Spin mit wenig Schwung beginnen.', 'In der Drehung langsam an der Pole tiefer sinken, die Arme bremsen.', 'Mit dem äußeren Fuß zuerst aufsetzen und weich auf ein Knie oder in den Seitsitz gleiten. Eine Hand bleibt an der Pole.'], cue: 'Du lässt dich herunter, du fällst nicht. Je tiefer du schon bist, desto leiser kommst du an.', easier: 'Aus dem Stand ohne Spin an der Pole auf ein Knie sinken.', caution: 'Nur mit aufgewärmten Schultern und Handgelenken. Die Knie nie auf den Boden fallen lassen: Knieschoner tragen oder auf einer Matte üben. Hör auf, sobald der Griff nachlässt.' },
+    flex: { nameEn: 'Spinning Down to the Floor', methods: ['dynamisch', 'stabilitaet', 'exzentrisch'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, repSeconds: 12, needs: ['pole'], how: ['Einen Spin beginnen, den du sicher kannst, zum Beispiel Fireman oder Front Hook.', 'In der Drehung an der Pole tiefer sinken: Schultern und Bauch bleiben angespannt und bremsen.', 'Weich auf den Füßen oder auf den Knien ankommen. Eine Hand bleibt an der Pole.'], cue: 'Du drehst dich hinunter, du fällst nicht. Je tiefer du schon bist, desto leiser kommst du an.', easier: 'Aus dem Stand ohne Spin an der Pole auf ein Knie sinken.', caution: `${SPIN_CAUTION} Nie auf die Knie fallen lassen: Knieschoner tragen oder auf einer Matte üben.` },
   },
   {
     id: 'flex-polef-kombi-drei',
     name: 'Dreier-Kombination üben',
-    primary: ['ruecken_lat', 'unterarme'],
-    secondary: ['bizeps', 'core', 'quads', 'waden'],
+    primary: ['ruecken_lat', 'ruecken_oben'],
+    secondary: ['bizeps', 'unterarme', 'core', 'quads', 'waden'],
     unit: 'reps',
     range: [3, 4],
-    flex: { nameEn: 'Three-Move Combination', methods: ['dynamisch', 'stabilitaet', 'balance'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 60, repSeconds: 25, needs: ['pole'], how: ['Drei Elemente festlegen, die du einzeln sicher kannst, zum Beispiel Pole Walk mit Step Around, ein Spin und der Weg zum Boden.', 'Die Folge langsam und ohne Stopp durchtanzen und im Stand oder am Boden mit einer klaren Endhaltung enden.', 'Alle Wiederholungen auf einer Seite, dann dieselbe Folge zur anderen Seite.'], cue: 'Erst langsam und sauber, dann flüssig. Lege vor dem Start fest, welche Hand und welcher Fuß jeden Übergang beginnt.', easier: 'Nur zwei Elemente verbinden.', caution: SPIN_CAUTION },
+    flex: { nameEn: 'Three-Move Combination', methods: ['dynamisch', 'stabilitaet', 'balance'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 60, repSeconds: 25, needs: ['pole'], how: ['Drei Elemente festlegen, die du einzeln und auf beiden Seiten sicher kannst, zum Beispiel Pole Walk, Fireman Spin und der Weg zum Boden.', 'Erst jedes Element mit dem davor und dem danach verbinden, dann die ganze Folge langsam durchtanzen und mit einer klaren Endhaltung enden.', 'Alle Wiederholungen auf einer Seite, dann dieselbe Folge zur anderen Seite.'], cue: 'Langsam anfangen: das gibt dir Zeit, jede Bewegung zu halten und Fehler aufzufangen. Was noch nicht sicher klappt, kommt nicht in die Folge.', easier: 'Nur zwei Elemente verbinden.', caution: SPIN_CAUTION },
   },
-  // Technik: Floorwork
+  // Technik: Floorwork und Flow.
+  // Quellen: citydance.org (Leg Waves alias Bicycles: Bodenarbeit ohne Pole, locker und fließend, die Welle weit oder eng), polefreaks.com „8 Tips For Fluid
+  // Choreography" (langsam anfangen, Ebenen wechseln, wenn man feststeckt, frei zur Musik bewegen, nur Elemente, die sicher klappen, weiche Übergänge).
+  // Für Body Wave am Boden und Seitsitz zum Kniestand wurde keine schriftliche Anleitung gefunden (siehe Liste oben).
   {
     id: 'flex-polef-body-wave-boden',
     name: 'Body Wave im Vierfüßlerstand',
@@ -421,7 +469,7 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['trizeps', 'unterer_ruecken'],
     unit: 'reps',
     range: [6, 8],
-    flex: { nameEn: 'Kneeling Floor Body Wave', methods: ['dynamisch', 'aktiv', 'gelenk'], stretched: ['ruecken_lat'], region: 'ruecken', level: 2, load: 2, rest: 15, repSeconds: 6, needs: [], how: ['Aus dem Vierfüßlerstand den Po zu den Fersen schieben, die Arme bleiben lang.', 'Die Brust dicht über dem Boden nach vorn zwischen die Hände tauchen: erst das Kinn, dann die Brust, dann der Bauch.', 'Die Arme strecken, den Rücken rund machen und den Po wieder zu den Fersen schieben.'], cue: 'Die Welle läuft vom Kopf bis zum Becken durch. Die Ellbogen bleiben beim Tauchen nah am Körper.', easier: 'Die Brust höher lassen und die Welle kleiner machen.', caution: 'Nur mit aufgewärmten Handgelenken. Bei Schmerz im Handgelenk auf den Fäusten oder Unterarmen stützen.' },
+    flex: { nameEn: 'Kneeling Floor Body Wave', methods: ['dynamisch', 'aktiv', 'gelenk'], stretched: ['ruecken_lat'], region: 'ruecken', level: 2, load: 2, rest: 15, repSeconds: 6, needs: [], how: ['Aus dem Vierfüßlerstand den Po zu den Fersen schieben, die Arme bleiben lang.', 'Die Brust dicht über dem Boden nach vorn zwischen die Hände tauchen: erst das Kinn, dann die Brust, dann der Bauch.', 'Die Arme strecken, den Rücken rund machen und den Po wieder zu den Fersen schieben.'], cue: 'Die Welle läuft vom Kopf bis zum Becken durch. Die Ellbogen bleiben beim Tauchen nah am Körper.', easier: 'Die Brust höher lassen und die Welle kleiner machen.', caution: 'Nur mit aufgewärmten Handgelenken. Bei Schmerz im Handgelenk auf den Fäusten oder Unterarmen stützen. Bei Druck im unteren Rücken kleiner arbeiten.' },
   },
   {
     id: 'flex-polef-leg-waves',
@@ -430,7 +478,7 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['quads'],
     unit: 'seconds',
     range: [30, 45],
-    flex: { nameEn: 'Leg Waves (Bicycles)', methods: ['aktiv', 'dynamisch'], stretched: ['hamstrings'], region: 'huefte', level: 1, load: 2, rest: 20, needs: [], how: ['Auf dem Rücken liegen, auf die Unterarme gestützt oder flach, beide Beine gestreckt nach oben.', 'Ein Knie zur Brust ziehen, den Fuß am anderen Bein entlang nach oben führen und das Bein wieder strecken.', 'Währenddessen beginnt das andere Bein: beide Beine laufen langsam wie Wellen gegeneinander.'], cue: 'Jedes Bein wird oben ganz gestreckt, die Füße bleiben im Point. Langsam ist schwerer und schöner als schnell.', easier: 'Flach auf dem Rücken liegen und die Beine weniger hoch führen.' },
+    flex: { nameEn: 'Leg Waves (Bicycles)', methods: ['aktiv', 'dynamisch'], stretched: ['hamstrings'], region: 'huefte', level: 1, load: 2, rest: 20, needs: [], how: ['Auf dem Rücken liegen, auf die Unterarme gestützt oder flach, beide Beine nach oben.', 'Ein Knie zur Brust ziehen, den Fuß am anderen Bein entlang nach oben führen und das Bein wieder strecken.', 'Währenddessen beginnt das andere Bein: beide Beine laufen langsam wie Wellen gegeneinander.'], cue: 'Locker und fließend bleiben, dann wird die Welle weich. Du kannst sie weit oder eng machen.', easier: 'Flach auf dem Rücken liegen und die Beine weniger hoch führen.' },
   },
   {
     id: 'flex-polef-seitsitz-kniestand',
@@ -439,16 +487,7 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['core'],
     unit: 'reps',
     range: [5, 6],
-    flex: { nameEn: 'Side Sit to High Kneel', methods: ['dynamisch', 'aktiv', 'stabilitaet'], stretched: ['hueftbeuger'], region: 'huefte', sides: true, level: 2, load: 2, rest: 20, repSeconds: 6, needs: [], how: ['Im Seitsitz sitzen: beide Knie gebeugt, die Unterschenkel liegen zu einer Seite, die Hand der anderen Seite stützt.', 'Die Hüfte in einem Bogen nach vorn oben schieben, bis du im hohen Kniestand bist, der freie Arm schwingt mit.', 'Langsam auf derselben Seite wieder absetzen.'], cue: 'Die Hüfte führt die Bewegung, der Po setzt leise auf. Übe erst mit Hand, später ohne.', easier: 'Beide Hände am Boden lassen.', caution: KNEE_CAUTION },
-  },
-  {
-    id: 'flex-polef-schulterrolle',
-    name: 'Shoulder Roll',
-    primary: ['core'],
-    secondary: ['hueftbeuger', 'schulter_hinten'],
-    unit: 'reps',
-    range: [3, 4],
-    flex: { nameEn: 'Shoulder Roll', methods: ['dynamisch', 'stabilitaet'], stretched: ['unterer_ruecken'], region: 'ruecken', sides: true, level: 3, load: 2, rest: 30, repSeconds: 8, needs: [], how: ['Auf einer Matte sitzen, die Knie gebeugt. Den Kopf zu einer Schulter neigen und das Ohr dort halten.', 'Langsam nach hinten abrollen und die Beine über die freie Schulter führen: der Kopf weicht zur Seite aus, die Rolle läuft schräg über die Schulter.', 'Auf Knie und Hände ankommen. Zurück in den Sitz und alle Wiederholungen über dieselbe Schulter, dann wechseln.'], cue: 'Die Rolle geht schräg von einer Schulter zur gegenüberliegenden Hüfte, nie gerade über den Nacken. Langsam rollen, die Hände bremsen.', easier: 'Nur zurückrollen, bis die Knie über der Schulter sind, und wieder in den Sitz schaukeln.', caution: 'Nie über den Nacken oder den Kopf rollen und nur auf einer Matte üben. Bei Nackenbeschwerden weglassen. Lass dir die Rolle beim ersten Mal von einer Trainerin oder einem Trainer zeigen.' },
+    flex: { nameEn: 'Side Sit to High Kneel', methods: ['dynamisch', 'aktiv', 'stabilitaet'], stretched: ['hueftbeuger'], region: 'huefte', sides: true, level: 2, load: 2, rest: 20, repSeconds: 6, needs: [], how: ['Im Seitsitz sitzen: beide Knie gebeugt, die Unterschenkel liegen zu einer Seite, die Hand der anderen Seite stützt.', 'Die Hüfte in einem Bogen nach vorn oben schieben, bis du im hohen Kniestand bist.', 'Langsam auf derselben Seite wieder absetzen.'], cue: 'Die Hüfte führt die Bewegung, der Po setzt leise auf.', easier: 'Beide Hände am Boden lassen.', caution: KNEE_CAUTION },
   },
   {
     id: 'flex-polef-bodenflow',
@@ -457,9 +496,8 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['glutes', 'quads', 'schulter_vorne'],
     unit: 'seconds',
     range: [60, 90],
-    flex: { nameEn: 'Free Floorwork Sequence', methods: ['dynamisch', 'aktiv'], stretched: [], region: 'huefte', level: 2, load: 2, rest: 45, needs: [], how: ['Drei bis vier Elemente wählen, zum Beispiel Body Wave, Seitsitz zum Kniestand, Leg Waves und Fan Kick.', 'Die Elemente langsam und ohne Pause aneinanderhängen: jede Bewegung endet dort, wo die nächste beginnt.', 'Im zweiten Durchgang zur anderen Seite beginnen.'], cue: 'Kein Tempo: fülle jeden Weg ganz aus. Die Hände setzen leise auf, die Füße bleiben im Point.', easier: 'Nur zwei Elemente im Wechsel verbinden.', caution: KNEE_CAUTION },
+    flex: { nameEn: 'Free Floorwork Sequence', methods: ['dynamisch', 'aktiv'], stretched: [], region: 'huefte', level: 2, load: 2, rest: 45, needs: [], how: ['Drei bis vier Elemente wählen, die du einzeln sicher kannst, zum Beispiel Body Wave, Seitsitz zum Kniestand, Leg Waves und Fan Kick.', 'Die Elemente langsam und ohne Pause aneinanderhängen: jede Bewegung endet dort, wo die nächste beginnt.', 'Im zweiten Durchgang zur anderen Seite beginnen.'], cue: 'Langsam anfangen und jeden Weg ganz ausfüllen. Die Hände setzen leise auf.', easier: 'Nur zwei Elemente im Wechsel verbinden.', caution: `${KNEE_CAUTION} Keine Rollen über Schulter oder Nacken ohne Anleitung.` },
   },
-  // Technik: Flow
   {
     id: 'flex-polef-flow-langsam',
     name: 'Slow Flow: so langsam wie möglich',
@@ -467,7 +505,7 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['waden', 'ruecken_lat', 'glutes'],
     unit: 'seconds',
     range: [60, 90],
-    flex: { nameEn: 'Slow Flow', methods: ['dynamisch', 'balance', 'stabilitaet'], stretched: [], region: 'beine', level: 1, load: 2, rest: 30, needs: ['pole'], how: ['Zwei einfache Elemente wählen, zum Beispiel Pole Walk und Body Wave oder Step Around.', 'Beide im Wechsel so langsam wie möglich bewegen: jeder Schritt und jede Welle dauert mindestens vier Zählzeiten.', 'Im zweiten Durchgang zur anderen Seite beginnen.'], cue: 'Nie ganz anhalten und nichts beschleunigen. Wo du wackelst, fehlt noch Kontrolle: genau dort langsam bleiben.', easier: 'Nur den Pole Walk so langsam wie möglich gehen.' },
+    flex: { nameEn: 'Slow Flow', methods: ['dynamisch', 'balance', 'stabilitaet'], stretched: [], region: 'beine', level: 1, load: 2, rest: 30, needs: ['pole'], how: ['Zwei einfache Elemente wählen, zum Beispiel Pole Walk und Body Wave oder Step Around.', 'Beide im Wechsel so langsam wie möglich bewegen.', 'Im zweiten Durchgang zur anderen Seite beginnen.'], cue: 'Langsam gibt dir Zeit, jede Bewegung zu halten, und zeigt dir, wo du noch wackelst. Nie ganz anhalten.', easier: 'Nur den Pole Walk so langsam wie möglich gehen.' },
   },
   {
     id: 'flex-polef-flow-ebenen',
@@ -476,7 +514,7 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['glutes', 'ruecken_lat', 'unterarme'],
     unit: 'seconds',
     range: [60, 90],
-    flex: { nameEn: 'Level Changes: Standing, Pole, Floor', methods: ['dynamisch', 'aktiv', 'balance'], stretched: [], region: 'beine', level: 2, load: 3, rest: 45, needs: ['pole'], how: ['Im Stand an der Pole beginnen, zum Beispiel mit Pole Walk oder Body Wave.', 'Fließend nach unten gehen: an der Pole in die Hocke oder auf ein Knie sinken, am Boden eine Bewegung zeigen.', 'An der Pole wieder aufstehen und von vorn. Im zweiten Durchgang zur anderen Seite beginnen.'], cue: 'Jeder Wechsel der Höhe ist eine eigene Bewegung, kein Hinsetzen und Aufstehen. Die Hüfte führt nach unten und nach oben.', easier: 'Nur bis in die Hocke gehen und nicht auf den Boden.', caution: KNEE_CAUTION },
+    flex: { nameEn: 'Level Changes: Standing, Pole, Floor', methods: ['dynamisch', 'aktiv', 'balance'], stretched: [], region: 'beine', level: 2, load: 3, rest: 45, needs: ['pole'], how: ['Im Stand an der Pole beginnen, zum Beispiel mit Pole Walk oder Body Wave.', 'Fließend nach unten gehen: an der Pole in die Kniebeuge oder auf ein Knie sinken, am Boden eine Bewegung zeigen.', 'An der Pole wieder aufstehen und von vorn. Im zweiten Durchgang zur anderen Seite beginnen.'], cue: 'Wenn du nicht weiterweißt, wechsle die Ebene: das öffnet einen neuen Weg. Hinunter und hinauf sind eigene Bewegungen, kein Hinsetzen und Aufstehen.', easier: 'Nur bis in die Kniebeuge gehen und nicht auf den Boden.', caution: KNEE_CAUTION },
   },
   {
     id: 'flex-polef-flow-frei',
@@ -485,58 +523,67 @@ export const POLE_FLOW_SEEDS: FlexSeed[] = [
     secondary: ['ruecken_lat', 'quads', 'waden', 'unterarme'],
     unit: 'seconds',
     range: [120, 180],
-    flex: { nameEn: 'Freestyle Flow to Music', methods: ['dynamisch', 'balance'], stretched: [], region: 'beine', level: 2, load: 3, rest: 60, needs: ['pole'], how: ['Ein ruhiges Lied anmachen und ohne Plan um die Pole tanzen.', 'Nur Elemente nehmen, die du sicher kannst: Gehen, Drehungen, Wellen, einfache Spins, Wege zum Boden und zurück.', 'Ohne Stopp bis zum Ende der Zeit bewegen. Im zweiten Durchgang eine Vorgabe setzen, zum Beispiel nur die schwächere Seite oder nur langsam.'], cue: 'Es gibt keine Fehler: wenn dir nichts einfällt, geh weiter um die Pole. Atme hörbar aus, das hält die Bewegung weich.', easier: 'Nur eine Minute tanzen oder ohne Spins.', caution: 'Keine neuen oder unsicheren Figuren im freien Tanzen. Hör auf, sobald der Griff nachlässt.' },
+    flex: { nameEn: 'Freestyle Flow to Music', methods: ['dynamisch', 'balance'], stretched: [], region: 'beine', level: 2, load: 3, rest: 60, needs: ['pole'], how: ['Ein ruhiges Lied anmachen und dich ohne Plan zur Musik um die Pole bewegen.', 'Nur Elemente nehmen, die du sicher kannst: Gehen, Drehungen, Wellen, einfache Spins, Wege zum Boden und zurück.', 'Ohne Stopp bis zum Ende der Zeit bewegen. Merk dir, was von selbst kommt: das sind deine Bewegungen.'], cue: 'Es gibt keine Fehler: wenn dir nichts einfällt, geh weiter um die Pole. Weiteratmen, wer die Luft anhält, wird hastig und steif.', easier: 'Nur eine Minute tanzen oder ohne Spins.', caution: 'Keine neuen oder unsicheren Figuren im freien Tanzen. Hör auf, sobald der Griff nachlässt.' },
   },
-  // Technik: Vorbereitung auf dynamische Bewegungen
+  // Technik: Vorbereitung auf dynamische Bewegungen.
+  // Quellen: ucalgary.ca/shred-injuries (weich und leise landen, Knie und Hüfte geben nach, Knie über die kleinen Zehen, vom Ballen zur Ferse abrollen, 10 bis 12 Wiederholungen),
+  // GVE (Pole Hold, Pole Hold Knees Up und Fireman Slides: je 10 bis 15 Wiederholungen, bis 3 Sätze, 5 Sek. halten, kontrolliert zum Boden gleiten und auf den Ballen
+  // landen; durchgehend: nicht in die Pole springen, zwischen den Wiederholungen Schultern und Rumpf neu aufbauen; Momentum Spin in beide Richtungen).
+  // Für das Umgreifen am Boden wurde keine Quelle gefunden (siehe Liste oben).
   {
     id: 'flex-polef-landung-sprung',
     name: 'Leise landen aus kleinen Sprüngen',
     primary: ['quads', 'glutes'],
     secondary: ['waden', 'core'],
     unit: 'reps',
-    range: [6, 8],
-    flex: { nameEn: 'Soft Landing Jumps', methods: ['dynamisch', 'stabilitaet', 'exzentrisch'], stretched: [], region: 'beine', level: 1, load: 2, rest: 30, repSeconds: 4, needs: [], how: ['Hüftbreit stehen, leicht in die Knie gehen und nur wenige Zentimeter hochspringen.', 'Auf den Ballen landen, über die Ferse abrollen und mit Knie und Hüfte nachgeben, bis du in einer halben Kniebeuge stehst.', 'Zwei Sekunden ruhig stehen, aufrichten, von vorn.'], cue: 'Die Landung soll man nicht hören. Die Knie zeigen über die Zehen und fallen nicht nach innen.', easier: 'Ohne Sprung: auf die Ballen steigen und in die halbe Kniebeuge sinken.', caution: 'Auf festem, rutschfestem Boden üben. Bei Schmerz in Knie oder Sprunggelenk nur die Variante ohne Sprung.' },
+    range: [8, 10],
+    flex: { nameEn: 'Soft Landing Jumps', methods: ['dynamisch', 'stabilitaet', 'exzentrisch'], stretched: [], region: 'beine', level: 1, load: 2, rest: 30, repSeconds: 4, needs: [], how: ['Hüftbreit stehen, Knie und Hüfte leicht gebeugt, und nur wenige Zentimeter hochspringen.', 'Auf den Ballen landen und bis zur Ferse abrollen, Knie und Hüfte geben weich nach, der Po geht leicht nach hinten.', 'Kurz ruhig stehen, aufrichten, von vorn.'], cue: 'Weich und leise landen. Die Knie schieben nach außen über die kleinen Zehen und fallen nicht nach innen.', easier: 'Ohne Sprung: auf die Ballen steigen und in die halbe Kniebeuge sinken.', caution: 'Auf festem, rutschfestem Boden üben, ohne Pole. Bei Schmerz in Knie oder Sprunggelenk nur die Variante ohne Sprung.' },
   },
   {
     id: 'flex-polef-regrip-stand',
     name: 'Umgreifen mit den Füßen am Boden',
     primary: ['unterarme', 'ruecken_lat'],
-    secondary: ['schulter_hinten', 'core', 'bizeps'],
+    secondary: ['ruecken_oben', 'core', 'bizeps'],
     unit: 'reps',
     range: [6, 8],
-    flex: { nameEn: 'Grounded Regrip Drill', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 2, rest: 20, repSeconds: 4, needs: ['pole'], how: ['Vor der Pole stehen, die Füße dicht an der Pole, beide Hände greifen auf Brust- und Kopfhöhe. Mit langem Körper leicht zurücklehnen.', 'Die obere Hand kurz lösen und sofort eine Handbreit höher oder tiefer wieder fest greifen.', 'Alle Wiederholungen mit einer Hand, dann die Hände tauschen.'], cue: 'Die Füße bleiben am Boden. Die haltende Schulter bleibt tief und fest, während die andere Hand in der Luft ist. Erst langsam, dann schneller.', easier: 'Aufrechter stehen, damit weniger Gewicht an den Händen hängt.', caution: GRIP_CAUTION },
+    flex: { nameEn: 'Grounded Regrip Drill', methods: ['dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 2, rest: 20, repSeconds: 4, needs: ['pole'], how: ['Im Set-up vor der Pole stehen: eine Hand auf Augenhöhe, die andere etwas darunter, die Hüfte nach hinten, beide Füße fest am Boden.', 'Die obere Hand kurz lösen und sofort eine Handbreit höher oder tiefer wieder fest greifen.', 'Alle Wiederholungen mit einer Hand, dann die Hände tauschen.'], cue: 'Die haltende Schulter bleibt hinten unten, während die andere Hand in der Luft ist. Erst langsam, dann schneller.', easier: 'Aufrechter stehen, damit weniger Zug auf den Händen ist.', caution: 'Die Füße tragen dein Gewicht und bleiben am Boden. Umgreifen in der Luft gehört nicht hierher: das lernst du nur mit einer Trainerin oder einem Trainer und mit Matte.' },
   },
   {
     id: 'flex-polef-schwung-kontrolle',
-    name: 'Schwung aufbauen und abfangen',
+    name: 'Momentum Spin mit Stopp und Richtungswechsel',
     primary: ['core', 'ruecken_lat'],
-    secondary: ['glutes', 'hueftbeuger', 'unterarme'],
+    secondary: ['ruecken_oben', 'quads', 'glutes', 'unterarme'],
     unit: 'reps',
-    range: [5, 6],
-    flex: { nameEn: 'Swing and Stop Control', methods: ['dynamisch', 'stabilitaet', 'exzentrisch'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, repSeconds: 6, needs: ['pole'], how: ['Seitlich zur Pole stehen. Die innere Hand greift hoch mit langem Arm, die äußere auf Brusthöhe.', 'Das äußere Bein gestreckt kräftig nach vorn außen schwingen und den Körper auf dem Ballen des inneren Fußes mitdrehen lassen.', 'Den Schwung nach einer halben Drehung mit Bauch, Rücken und dem Aufsetzen des Fußes aktiv abbremsen und ruhig stehen.'], cue: 'Du bestimmst, wo der Schwung endet, nicht umgekehrt. Die Schultern bleiben tief, der Körper bleibt beim Bremsen fest.', easier: 'Mit weniger Schwung und einer Vierteldrehung.', caution: DYNAMIC_CAUTION },
+    range: [4, 6],
+    flex: { nameEn: 'Momentum Spin with Stop and Reverse', methods: ['dynamisch', 'stabilitaet', 'exzentrisch'], stretched: [], region: 'schultern', sides: true, level: 2, load: 2, rest: 20, repSeconds: 8, needs: ['pole'], how: ['Im Set-up vor der Pole stehen und einen Momentum Spin beginnen: ein Bein 45 Grad zur Seite, hinauslehnen, der Standfuß dreht auf dem Ballen.', 'Nach einem halben Kreis den freien Fuß aufsetzen und die Drehung mit festem Bauch und aktiven Schultern anhalten.', 'Ruhig stehen, dann denselben halben Kreis in die Gegenrichtung zurück. Hin und zurück ist eine Wiederholung.'], cue: 'Du bestimmst, wo der Schwung endet. Die Hüfte bleibt beim Bremsen von der Pole weg, die Arme bleiben lang.', easier: 'Nur einen Viertelkreis ziehen.', caution: 'Schultern aktiv lassen und nicht an der Pole hängen. Schwung nie mit einem Beinschwung erzwingen.' },
   },
   {
-    id: 'flex-polef-landung-pole',
-    name: 'Von der Pole aus niedriger Höhe landen',
-    primary: ['quads', 'ruecken_lat'],
-    secondary: ['glutes', 'waden', 'unterarme', 'core'],
+    id: 'flex-polef-pole-hold-knie',
+    name: 'Pole Hold mit Knien hoch',
+    primary: ['ruecken_lat', 'bizeps', 'core'],
+    secondary: ['hueftbeuger', 'unterarme', 'ruecken_oben', 'schulter_hinten', 'brust'],
     unit: 'reps',
-    range: [4, 5],
-    flex: { nameEn: 'Low-Height Pole Landings', methods: ['dynamisch', 'stabilitaet', 'exzentrisch'], stretched: [], region: 'beine', level: 2, load: 3, rest: 30, repSeconds: 6, needs: ['pole'], how: ['Vor der Pole stehen, beide Hände greifen knapp über Kopfhöhe.', 'Die Schultern nach unten ziehen und die Knie anziehen, bis die Füße wenige Zentimeter über dem Boden sind.', 'Die Beine nach unten strecken und leise landen: Ballen, Ferse, dann mit Knie und Hüfte nachgeben. Die Hände bleiben an der Pole.'], cue: 'Die Arme lassen dich kontrolliert herunter, die Beine fangen ab. Eine laute Landung heißt: zu hoch oder zu müde.', easier: 'Nur einen Fuß abheben und absetzen.', caution: DYNAMIC_CAUTION },
+    range: [5, 8],
+    flex: { nameEn: 'Pole Hold with Knees Up', methods: ['isometrisch', 'stabilitaet', 'kompression'], stretched: [], region: 'schultern', level: 3, load: 4, rest: 45, repSeconds: 6, needs: ['pole'], how: ['Dicht vor der Pole stehen wie beim Pole Hold: eine Hand auf Kopfhöhe, die andere direkt darüber, der untere Ellbogen etwa rechtwinklig.', 'Brust heben, Schultern und Bauch anspannen, auf die Zehenspitzen stellen und die Füße vom Boden lösen.', 'Die Knie nach vorn oben heben, bis die Oberschenkel waagerecht sind, kurz halten und kontrolliert absetzen. Im nächsten Satz ist die andere Hand oben.'], cue: 'Der Oberkörper bewegt sich nicht nach oben oder unten. Ein fester Bauch macht die Beine leicht. Zwischen den Wiederholungen Schultern und Rumpf neu aufbauen.', easier: 'Beim Pole Hold bleiben: nur die Füße abheben.', caution: HOLD_CAUTION },
   },
   {
-    id: 'flex-polef-sprung-tuck',
-    name: 'Kleiner Absprung in den Tuck-Halt',
-    primary: ['ruecken_lat', 'core'],
-    secondary: ['bizeps', 'unterarme', 'hueftbeuger', 'quads'],
+    id: 'flex-polef-fireman-slide',
+    name: 'Fireman Slide: halten und kontrolliert gleiten',
+    primary: ['ruecken_lat', 'bizeps', 'unterarme'],
+    secondary: ['core', 'ruecken_oben', 'quads', 'waden'],
     unit: 'reps',
-    range: [4, 5],
-    flex: { nameEn: 'Small Jump to Tuck Hold', methods: ['dynamisch', 'stabilitaet', 'isometrisch'], stretched: [], region: 'schultern', level: 3, load: 4, rest: 45, repSeconds: 6, needs: ['pole'], how: ['Vor der Pole stehen, beide Hände greifen auf Kopfhöhe, die Schultern sind schon nach unten gezogen.', 'Mit einem kleinen Absprung beide Knie zur Brust ziehen und den Körper zwei Sekunden ruhig an der Pole halten.', 'Die Beine strecken und leise auf den Ballen landen, mit Knie und Hüfte nachgeben.'], cue: 'Der Sprung ist klein, die Spannung groß: die Arme fangen keinen Ruck ab, weil die Schultern vorher fest sind. Nach jeder Wiederholung kurz neu aufbauen.', easier: 'Ohne Sprung: die Knie aus dem Stand anziehen und halten.', caution: DYNAMIC_CAUTION },
+    range: [5, 8],
+    flex: { nameEn: 'Fireman Slides', methods: ['isometrisch', 'stabilitaet', 'exzentrisch'], stretched: [], region: 'schultern', level: 2, load: 3, rest: 30, repSeconds: 8, needs: ['pole'], how: ['Dicht vor der Pole stehen wie beim Pole Hold, auf die Zehenspitzen stellen und die Füße durch Beugen der Knie vom Boden lösen.', 'Fünf Sekunden halten.', 'Den Griff ein wenig lockern und kontrolliert zum Boden gleiten: auf den Ballen landen, Knie und Hüfte geben nach. Im nächsten Satz ist die andere Hand oben.'], cue: 'Schultern und Bauch bleiben auch beim Gleiten angespannt. Du bestimmst das Tempo, die Landung ist leise.', easier: 'Kürzer halten und früher absetzen.', caution: `${HOLD_CAUTION} Nur aus dieser niedrigen Höhe üben.` },
   },
 ]
 
 export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
-  // Pole Flexibility & Mobility
+  // Pole Flexibility & Mobility.
+  // Aufbau nach SPEC.md 13: dynamisch und aktiv zuerst, Kraft am Bewegungsende, passive Halte danach, zum Schluss eine Linie von der Pole.
+  // Dosierung geprüft gegen: GVE (statisch 15 bis 30 Sek., mit mehr Beweglichkeit bis 60; zwei bis drei Wiederholungen je Dehnung; nie kalt, nie wippen,
+  // nie in den Schmerz; beide Seiten gleich; Dehnen ist täglich möglich), gymnasticshq.com (Spagat 10/30/60 Sek. je nach Stand),
+  // pointemagazine.com und thevibes.com (aktive Beweglichkeit zwei- bis dreimal pro Woche), daniwinks.squarespace.com (Slides 5 bis 12 Wiederholungen),
+  // orthoinfo.org und ulh.nhs.uk (Fuß: 2 bis 3 Sätze, Wadenheben 10 bis 15, Einbeinstand 30 Sek., Dehnen 20 bis 30 Sek.), leicspart.nhs.uk (isometrisch 10 Sek.).
   {
     id: 'flex-polef-pole-splits',
     name: 'Pole Splits & Active Flexibility',
@@ -545,7 +592,7 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
     category: 'Pole Flexibility & Mobility',
     sports: ['pole'],
     poleSetting: 'on',
-    note: 'Spagat mit der Pole als Stütze: erst aktiv (Bein hochführen und halten, Standspagat), dann Kraft am Bewegungsende mit Slides, danach lange Halte und zum Schluss die Linie des Jade Split. Du brauchst die Pole, Socken oder ein Tuch auf glattem Boden und eine Matte. Zwei Einheiten pro Woche reichen, nicht direkt vor schwerem Pole-Training.',
+    note: 'Spagat mit der Pole als Stütze: erst aktiv (Bein hochführen und halten, Standspagat), dann Kraft am Bewegungsende mit Slides, danach ruhige Halte und zum Schluss die Jade-Linie in Seitlage. Du brauchst die Pole, Socken oder ein Tuch auf glattem Boden und eine Matte. Zwei bis drei Einheiten pro Woche reichen, nicht direkt vor schwerem Pole-Training.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-polef-beinschwung', 1],
@@ -570,7 +617,7 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
     category: 'Pole Flexibility & Mobility',
     sports: ['pole'],
     poleSetting: 'off',
-    note: 'Kraft für den Längsspagat ohne Pole: Hüftstrecker und Beinrückseite arbeiten in großer Länge, dazu Slides und isometrische Halte, danach gezieltes Dehnen und die Jade-Linie am Boden. Du brauchst eine glatte Fläche, ein Tuch oder Socken, zwei Blöcke oder Stühle, eine freie Wand und eine Matte. Zwei Einheiten pro Woche mit mindestens einem Tag Pause dazwischen.',
+    note: 'Kraft für den Längsspagat ohne Pole: Hüftstrecker und Beinrückseite arbeiten in großer Länge, dazu Slides und isometrische Halte, danach gezieltes Dehnen und die Jade-Linie in Seitlage. Du brauchst eine glatte Fläche, ein Tuch oder Socken, zwei Blöcke oder Stühle, eine freie Wand und eine Matte. Zwei Einheiten pro Woche mit mindestens einem Tag Pause dazwischen.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-beinpendel', 1],
@@ -627,7 +674,7 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
     category: 'Pole Flexibility & Mobility',
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Rückbeuge für Pole-Figuren: Brustwirbelsäule und Schultern beweglich machen, Po und Rückenstrecker aktivieren, dann die Beuge aus eigener Kraft üben und erst danach passiv dehnen. Am Ende steht die kniende Rückbeuge an der Pole. Du brauchst die Pole und eine Matte. Zwei Einheiten pro Woche; nicht an Tagen mit Rückenbeschwerden.',
+    note: 'Rückbeuge für Pole-Figuren: Brustwirbelsäule und Schultern beweglich machen, Po und Rückenstrecker aktivieren, die Beuge aus eigener Kraft üben und erst danach passiv dehnen. Am Ende steht die kleine Rückbeuge im Stand an der Pole. Immer erst lang werden, dann beugen, und nie in den Schmerz. Du brauchst die Pole und eine Matte. Zwei Einheiten pro Woche; nicht bei Rücken- oder Nackenbeschwerden.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -637,14 +684,13 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
       ['aktivierung', 'flex-glute-bridge', 2],
       ['aktiv', 'flex-ballet-rueckenstrecker-heben', 2],
       ['aktiv', 'flex-puppy-lift-offs', 2],
-      ['aktiv', 'flex-polef-rueckbeuge-pole', 2],
       ['kraft', 'flex-schulterbruecke', 2],
       ['kraft', 'flex-kamel', 3],
       ['kraft', 'flex-bogen', 2],
       ['passiv', 'flex-tiefer-ausfallschritt', 1],
       ['passiv', 'flex-polef-brustoeffner-pole', 2],
       ['passiv', 'flex-sphinx', 2],
-      ['skill', 'flex-polef-kniende-rueckbeuge-pole', 3],
+      ['skill', 'flex-polef-rueckbeuge-pole', 3],
       ['cooldown', 'flex-liegende-vier', 1],
       ['cooldown', 'flex-kindhaltung', 1],
     ],
@@ -657,7 +703,7 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
     category: 'Pole Flexibility & Mobility',
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Bewegliche und stabile Schultern für alles, was an der Pole hängt, zieht und drückt: mobilisieren, Schulterblätter und Rotatoren aktivieren, Kraft über dem Kopf und hinter dem Körper, zum Schluss an der Pole dehnen. Du brauchst die Pole, eine freie Wand und eine Matte. Zwei bis drei Einheiten pro Woche, auch als Vorbereitung vor dem Pole-Training.',
+    note: 'Bewegliche und stabile Schultern für alles, was an der Pole hängt, zieht und drückt: mobilisieren, Schulterblätter und Rotatoren aktivieren, Kraft über dem Kopf und hinter dem Körper, zum Schluss an der Pole dehnen, ohne in die Gelenke zu hängen. Du brauchst die Pole, eine freie Wand und eine Matte. Zwei bis drei Einheiten pro Woche, auch als Vorbereitung vor dem Pole-Training.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -694,9 +740,9 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
       ['mobilisation', 'flex-90-90-wechsel', 1],
       ['mobilisation', 'flex-hueftkreisen-vierfuessler', 1],
       ['mobilisation', 'flex-froschwippen', 1],
-      ['mobilisation', 'flex-polef-tiefe-hocke-pole', 1],
+      ['mobilisation', 'flex-tiefe-hocke', 1],
       ['aktivierung', 'flex-ballet-clamshell', 1],
-      ['aktivierung', 'flex-glute-bridge', 1],
+      ['aktivierung', 'flex-polef-pole-squat', 2],
       ['aktiv', 'flex-90-90-lift-offs', 3],
       ['aktiv', 'flex-ausfallschritt-knie-heben', 2],
       ['kraft', 'flex-cossack-squat', 2],
@@ -797,7 +843,7 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
     category: 'Pole Flexibility & Mobility',
     sports: ['pole'],
     poleSetting: 'off',
-    note: 'Kräftige Füße und stabile Sprunggelenke für Point, Relevé, Pole Walk und sichere Landungen. Fußgewölbe, Waden und die seitlichen Stabilisatoren arbeiten, zum Schluss kurzes Dehnen. Du brauchst ein Theraband, eine freie Wand und etwas zum Festhalten; am besten barfuß. Zwei- bis dreimal pro Woche, auch zu Hause.',
+    note: 'Kräftige Füße und stabile Sprunggelenke für Point, Relevé, Pole Walk und sichere Landungen. Fußgewölbe, Waden und die seitlichen Stabilisatoren arbeiten, zum Schluss kurzes Dehnen. Du brauchst ein Theraband, eine freie Wand und etwas zum Festhalten; am besten barfuß. Zwei- bis dreimal pro Woche, auch zu Hause. Ohne Schmerz üben.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-ballet-fusskreisen', 1],
@@ -814,7 +860,11 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
       ['cooldown', 'flex-polef-zehendehnung-kniestand', 1],
     ],
   },
-  // Technique, Flow & Coordination
+  // Technique, Flow & Coordination.
+  // Aufbau nach GVE (Klasse: Warm-up mit Übergängen, Schulterkreisen und Handkreisen, dann Hauptteil vom Einfachen zum Schweren, Cool-down mit Dehnen;
+  // jede Übung auf beiden Seiten; Spins erst aus dem Stand, dann aus dem Pole Walk; vor den Spins ein paar Sekunden Pole Hold; Krafttraining an der Pole
+  // mit einem Tag Pause dazwischen; nie in die Pole springen). Drehende Pole nach thepolephysio.com (kurze Drehungen von 5 bis 10 Sek., Pausen bis zur
+  // Erholung, aufhören vor der Übelkeit, beide Richtungen). Landungen nach ucalgary.ca/shred-injuries. Flow nach polefreaks.com (langsam, nur Sicheres).
   {
     id: 'flex-polef-spin-technique',
     name: 'Pole Spin Technique',
@@ -823,7 +873,7 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
     category: 'Technique, Flow & Coordination',
     sports: ['pole'],
     poleSetting: 'on',
-    note: 'Technik für die ersten Spins, vom Einfachen zum Schweren: Gehen und Drehen um die Pole, Schwung holen, Griff und Schultern, dann Fireman, Front Hook und Chair Spin mit wenigen sauberen Wiederholungen je Seite. Das ist Üben, kein Auspowern: nach jedem Durchgang Pause, und Schluss, sobald der Griff nachlässt. Du brauchst die Pole auf fest gestellt und etwas Platz. Ein bis drei Einheiten pro Woche.',
+    note: 'Technik für die ersten Spins an der festen Pole, vom Einfachen zum Schweren: Pole Walk und Step Around, der Momentum Spin mit einem Fuß am Boden, der Pole Hold, dann Fireman, Front Hook und Back Hook mit wenigen sauberen Wiederholungen je Seite. Der Schwung kommt aus dem Hinauslehnen, nie aus einem Sprung in die Pole. Übe jeden Spin erst aus dem Stand und lass dir neue Spins beim ersten Mal zeigen. Das ist Üben, kein Auspowern: Pause nach jedem Durchgang, Schluss, sobald der Griff nachlässt. Ein bis drei Einheiten pro Woche mit einem Tag Pause dazwischen.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-polef-hueftkreisen-pole', 1],
@@ -834,10 +884,10 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
       ['aktiv', 'flex-polef-pole-walk', 1],
       ['aktiv', 'flex-polef-step-around', 1],
       ['aktiv', 'flex-polef-momentum-schwung', 2],
-      ['aktiv', 'flex-polef-spin-griff-tuck', 2],
+      ['aktiv', 'flex-polef-pole-hold', 2],
       ['skill', 'flex-polef-fireman-spin', 3],
       ['skill', 'flex-polef-front-hook-spin', 2],
-      ['skill', 'flex-polef-chair-spin', 2],
+      ['skill', 'flex-polef-back-hook-spin', 2],
       ['cooldown', 'flex-polef-lat-dehnung-pole', 1],
       ['cooldown', 'flex-handgelenk-dehnung', 1],
       ['cooldown', 'flex-kindhaltung', 1],
@@ -851,7 +901,7 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
     category: 'Technique, Flow & Coordination',
     sports: ['pole'],
     poleSetting: 'on',
-    note: 'An der festen Pole machst du den Schwung selbst. Hier übst du, ihn aus Schritt und Bein zu holen, sauber in den Spin zu bringen und leise zu landen, bis hin zu zwei verbundenen Spins. Beide Seiten gleich oft, die schwächere zuerst. Du brauchst die Pole auf fest gestellt und etwas Platz. Ein bis drei Einheiten pro Woche.',
+    note: 'An der festen Pole machst du den Schwung selbst. Hier übst du, ihn aus dem Hinauslehnen zu holen, sauber in den Spin zu bringen und leise zu landen, bis hin zum Chair Spin und zu zwei verbundenen Spins. Der Chair Spin ist ein fortgeschrittener Spin: nimm ihn erst dazu, wenn Fireman und Back Hook auf beiden Seiten sicher sind. Beide Seiten gleich oft. Du brauchst die Pole auf fest gestellt und etwas Platz. Ein bis drei Einheiten pro Woche mit einem Tag Pause dazwischen.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-polef-body-wave-pole', 1],
@@ -878,14 +928,14 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
     category: 'Technique, Flow & Coordination',
     sports: ['pole'],
     poleSetting: 'on',
-    note: 'An der drehenden Pole brauchst du wenig Schwung und viel Kontrolle. Du gewöhnst dich in kurzen Runden an die Drehung, lernst das Tempo zu steuern (eng ist schnell, weit ist langsam) und hältst und wechselst dann Haltungen. Die Pausen sind absichtlich lang: hör auf, bevor dir schwindelig wird, und übe beide Richtungen. Du brauchst eine Pole, die sich auf Drehen stellen lässt. Ein bis zwei Einheiten pro Woche.',
+    note: 'An der drehenden Pole brauchst du wenig Schwung und viel Kontrolle. Du gewöhnst dich in kurzen Runden von fünf bis zehn Sekunden an die Drehung, lernst das Tempo zu steuern (nah ist schnell, weit ist langsam) und hältst und wechselst dann Haltungen. Die Pausen sind absichtlich lang: hör auf, bevor dir schwindelig wird, und übe beide Richtungen. Nimm nur Spins, die du an der festen Pole sicher kannst. Du brauchst eine Pole, die sich auf Drehen stellen lässt. Ein bis zwei Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-polef-hueftkreisen-pole', 1],
       ['mobilisation', 'flex-schulterkreisen', 1],
       ['mobilisation', 'flex-handgelenke-aufwaermen', 1],
       ['aktivierung', 'flex-polef-schulter-aktivierung-pole', 2],
-      ['aktivierung', 'flex-polef-spin-griff-tuck', 2],
+      ['aktivierung', 'flex-polef-pole-hold', 2],
       ['aktiv', 'flex-polef-spinning-gewoehnung', 2],
       ['aktiv', 'flex-polef-spinning-tempo', 2],
       ['skill', 'flex-polef-spinning-pose-halten', 3],
@@ -955,7 +1005,7 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
     category: 'Technique, Flow & Coordination',
     sports: ['pole'],
     poleSetting: 'off',
-    note: 'Kraft und Geschmeidigkeit für die Arbeit am Boden: Handgelenke, Schultern und Rumpf vorbereiten, dann Wellen, Leg Waves, Fan Kicks, der Weg aus dem Seitsitz in den Kniestand und die Shoulder Roll, zum Schluss alles frei verbinden. Du brauchst eine Matte und am besten Knieschoner; ohne Pole. Ein bis zwei Einheiten pro Woche.',
+    note: 'Kraft und Geschmeidigkeit für die Arbeit am Boden: Handgelenke, Schultern und Rumpf vorbereiten, dann Wellen, Leg Waves, Fan Kicks und der Weg aus dem Seitsitz in den Kniestand, zum Schluss alles frei verbinden. Rollen über Schulter oder Nacken gehören nicht in dieses Workout: die lernst du nur mit Anleitung. Du brauchst eine Matte und am besten Knieschoner; ohne Pole. Ein bis zwei Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -967,10 +1017,9 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
       ['aktiv', 'flex-polef-body-wave-boden', 2],
       ['aktiv', 'flex-polef-leg-waves', 2],
       ['aktiv', 'flex-polef-fan-kick-boden', 2],
-      ['kraft', 'flex-polef-seitsitz-kniestand', 2],
+      ['kraft', 'flex-polef-seitsitz-kniestand', 3],
       ['kraft', 'flex-hollow-hold', 2],
-      ['skill', 'flex-polef-schulterrolle', 2],
-      ['skill', 'flex-polef-bodenflow', 2],
+      ['skill', 'flex-polef-bodenflow', 3],
       ['cooldown', 'flex-taube', 1],
       ['cooldown', 'flex-sphinx', 1],
       ['cooldown', 'flex-handgelenk-dehnung', 1],
@@ -1012,7 +1061,7 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
     category: 'Technique, Flow & Coordination',
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Vorbereitung auf dynamische Bewegungen wie Sprünge an die Pole, Umgreifen und kraftvolle Spins, alles dicht über dem Boden: leise landen, die Schultern vor jedem Impuls festmachen, Schwung aufbauen und wieder abfangen. Erst wenn das hier leicht und leise geht, gehören dynamische Figuren ins Training, und dann unter Anleitung und mit Matte. Du brauchst die Pole auf fest gestellt, eine Matte und eine freie Wand. Ein bis zwei Einheiten pro Woche, nur ausgeruht.',
+    note: 'Vorbereitung auf dynamische Bewegungen, alles am Boden oder dicht darüber: weich und leise landen, Schwung aufbauen und wieder anhalten, die Schultern vor jeder Belastung aktiv machen, halten und kontrolliert zum Boden gleiten. Gesprungen wird nur ohne Pole: in die Pole springt man nicht. Dynamische Figuren selbst (Sprünge an die Pole, Umgreifen in der Luft, Drops) lernst du erst danach und nur mit einer Trainerin oder einem Trainer und mit Matte. Du brauchst die Pole auf fest gestellt, eine Matte und eine freie Wand. Ein bis zwei Einheiten pro Woche, nur ausgeruht.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -1024,9 +1073,9 @@ export const POLE_FLOW_TEMPLATES: FlexTemplateSeed[] = [
       ['aktiv', 'flex-polef-landung-sprung', 2],
       ['aktiv', 'flex-polef-regrip-stand', 2],
       ['aktiv', 'flex-polef-schwung-kontrolle', 2],
-      ['kraft', 'flex-polef-spin-griff-tuck', 2],
-      ['kraft', 'flex-polef-landung-pole', 3],
-      ['kraft', 'flex-polef-sprung-tuck', 3],
+      ['kraft', 'flex-polef-pole-hold', 2],
+      ['kraft', 'flex-polef-fireman-slide', 3],
+      ['kraft', 'flex-polef-pole-hold-knie', 2],
       ['cooldown', 'flex-polef-lat-dehnung-pole', 1],
       ['cooldown', 'flex-handgelenk-dehnung', 1],
       ['cooldown', 'flex-ballet-wadendehnung', 1],

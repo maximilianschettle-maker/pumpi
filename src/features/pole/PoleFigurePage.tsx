@@ -89,6 +89,13 @@ export default function PoleFigurePage() {
         <p className="mt-2 text-sm">{figure.about}</p>
       </div>
 
+      {(!figure.sources?.length || figure.doubt) && (
+        <p className="karte p-3 text-xs text-gedimmt">
+          {figure.sources?.length ? 'Hinweis: ' : 'Diese Beschreibung ließ sich nicht an einer Quelle prüfen. '}
+          {figure.doubt ?? 'Lass dir die Figur im Zweifel im Kurs zeigen.'}
+        </p>
+      )}
+
       {(figure.caution || figure.safety?.length) && (
         <div className="karte border-gelb/40 bg-gelb/10 p-4 text-sm">
           <div className="flex items-center gap-2 font-semibold">
@@ -288,6 +295,21 @@ export default function PoleFigurePage() {
             </ul>
           )}
         </section>
+      )}
+
+      {figure.sources && figure.sources.length > 0 && (
+        <Fold title="Quellen">
+          <p className="text-gedimmt">An diesen Seiten wurden Form und Beschreibung geprüft. Der Text ist eigener Wortlaut.</p>
+          <ul className="space-y-1.5">
+            {figure.sources.map((url) => (
+              <li key={url}>
+                <a href={url} target="_blank" rel="noreferrer" className="break-all text-akzent underline">
+                  {url.replace(/^https?:\/\/(www\.)?/, '')}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Fold>
       )}
 
       <section className="space-y-2">

@@ -3,11 +3,48 @@ import type { FlexSeed, FlexTemplateSeed } from './flexSeed.ts'
 /**
  * Pole Conditioning (SPEC.md Abschnitt 16): General Pole Conditioning und Skill-Specific Conditioning.
  * Auswahl, Sätze und Einstufungen sind selbst erarbeitet und nicht von einer Trainerin oder einem Trainer geprüft.
- * Grundlage der Auswahl (27.12.2026): The Pole Physio (Griff- und Schulterübungen an der Pole, Voraussetzungen für Shoulder Mount,
- * Ayesha und Handspring), The Pole PT (Shoulder Mount: Band Pull-downs und Tabletops mit 3 × 8–10), Pole Rage (Aufbau Warm-up,
- * drei bis fünf gezielte Übungen, Cooldown; Chopper über Inverted Rows und Knee Tucks). Wo die Pole-Quellen keine Zahlen nennen,
- * folgen Sätze, Wiederholungen und Pausen den üblichen Regeln des Krafttrainings: schwere Übungen zuerst, wenige Wiederholungen
- * mit langer Pause für Kraft, mehr Wiederholungen mit kurzer Pause für Ausdauer.
+ *
+ * Quellenprüfung vom 27.12.2026. Genannt sind nur Seiten, die geöffnet und gelesen wurden; über jeder Gruppe steht,
+ * was woher stammt. Die meisten Pole-Seiten zeigen den Ablauf im Video und beschreiben im Text nur Stichpunkte:
+ * „belegt" heißt hier, dass Übung, Griff oder Kernpunkte im Text stehen, nicht dass jeder Satz unserer Anleitung dort steht.
+ *
+ * Gelesene Quellen:
+ * - thepolephysio.com: „Get a Grip: Pole Conditioning" (12 Übungen an der Pole), „Grips and Holds" Teil 1 bis 4 (Griffe,
+ *   Beinklemmen, Kräftigung), „Get a Grip", Anatomie-Artikel zu Straddle, Shoulder Mount, Butterfly, Outside und Inside
+ *   Leg Hang, Superman, Brass Monkey, Ayesha, Handspring, Iron X und Human Flag (Kontaktpunkte, Voraussetzungen, Fehler).
+ * - thepolept.com: Shoulder Mount (Band Pull-downs 3 × 10, Tabletops 3 × 8–10 mit 30 Sek. Pause, kein Hineinspringen).
+ * - polefreaks.com: Invert Prep und Shoulder Mount Prep (Übungsnamen, 3 bis 4 Übungen mit je 3 bis 5 Wiederholungen je Seite),
+ *   Straddle-Tipps, Butterfly, Extended Butterfly, Climb, Superman, Brass Monkey, Handspring.
+ * - rubberbanditz.com: Invert (Griffhöhen, Pole an der Hüfte), Shoulder Mount (Cup Grip, Pole auf dem Trapezmuskel), Handspring.
+ * - thechromeninja.pages.dev: Shoulder Mount (Griff, Hangman 3–5 Sek., Negative 5–8 Sek., Tucks im Sitzen), Kraftaufbau. Ohne
+ *   erkennbare Autorin, deshalb nur ergänzend genutzt.
+ * - poleconvention.com: Brass Monkey aus dem Shoulder Mount. verticalwise.com: Handgelenk in einer Linie mit dem Ellbogen.
+ * - polerage.com: Aufbau einer Einheit (Warm-up, 3 bis 5 gezielte Übungen, Cooldown), zweimal pro Woche.
+ * - antranik.org: Human Flag über senkrechtes Halten und langsames Senken, Tuck verkürzt den Hebel.
+ * - acefitness.org (Exercise Library): Pull-ups, Chin-ups, Push-up, Reverse Crunch, Bodyweight Squat, Reverse Lunge,
+ *   Single-Leg Glute Bridge, Side Plank, Wrist Curl (Flexion und Extension).
+ * - nasm.org: Pike Push-up. catalystathletics.com: Scap Pull-up (1–3 × 10–15). healthline.com: Hanging Knee Raises
+ *   (3 × 10–15, vorher 30 Sek. hängen können), Pausen zwischen Sätzen (Kraft 3–5 Min., Kraftausdauer unter 2 Min.).
+ * - msdmanuals.com und orthoinfo.org (AAOS): Außenrotation und Rudern mit dem Band (3 × 8 bis 12, leichtes Band).
+ * Nicht erreichbar oder ohne Inhalt: exrx.net (gesperrt), ACSM- und NSCA-Volltexte, polepedia.com (nur Übersicht),
+ * studioveena.com (Anleitungen nur als Video), Spin City Manual, The Pole Dancer.
+ *
+ * Dosierung: The Pole Physio nennt für Kräftigung drei Sätze mit 8 bis 12 Wiederholungen, zwei- bis dreimal pro Woche;
+ * PoleFreaks 3 bis 5 Wiederholungen je Seite bei Übungen an der Pole. Daran halten sich die Vorgaben. Abweichungen:
+ * Die Workouts haben mehr Übungen als die 3 bis 5 von Pole Rage, dafür meist nur zwei bis drei Sätze. Die Pausen der
+ * schwersten Übungen (120–150 Sek.) liegen unter den 3–5 Minuten für Maximalkraft, weil jede Wiederholung bewusst vor dem
+ * Versagen endet. Haltezeiten ohne Quellenangabe sind eigene Schätzungen.
+ *
+ * Ohne schriftliche Quelle für den Ablauf (eigene Beschreibung):
+ * - an der Pole: flex-pole-griff-halt, flex-pole-climbing-pull-ups, flex-pole-crunches, flex-pole-crucifix-squats,
+ *   flex-pole-caterpillar-stuetz, flex-pole-caterpillar-pull-ups, flex-pole-butterfly-boden.
+ * - ohne Pole: flex-pole-band-pull-apart, flex-pole-finger-strecker, flex-pole-adduktoren-squeeze, flex-pole-dead-hang.
+ * Nur das Prinzip oder der Name belegt, der Ablauf im Einzelnen nicht: flex-pole-schulter-aktivierung, flex-pole-hold,
+ * flex-pole-pull-up-negativ, flex-pole-tuck-negativ, flex-pole-floor-inverted-v, flex-pole-invert-negativ,
+ * flex-pole-split-grip-hold, flex-pole-tuck-flag, flex-pole-crucifix-hold, flex-pole-superman-boden, flex-pole-band-lat-zug,
+ * flex-pole-seitstuetz-bein (Beinheben), flex-pole-klimmzug-negativ.
+ * Wo eine solche Übung kopfüber oder im Split Grip stattfindet, sagt der Sicherheitshinweis, dass sie zuerst persönlich
+ * gezeigt werden soll. Eine frühere Bodenübung zum Brass Monkey ist gestrichen: Ihre Griffpunkte widersprachen The Pole Physio.
  */
 const SHOULDER_CAUTION = 'Nur mit aufgewärmten Schultern. Die Schulterblätter bleiben nach unten gezogen: lass dich nie locker in die Schultern fallen. Bei stechendem Schmerz in Schulter oder Ellbogen aufhören.'
 const WRIST_CAUTION = 'Nur mit aufgewärmten Handgelenken und Schultern. Der obere Arm zieht und entlastet so den unteren: drückt das ganze Gewicht ins untere Handgelenk, sofort absetzen. Bei Schmerz in Handgelenk oder Unterarm aufhören.'
@@ -15,10 +52,15 @@ const INVERT_CAUTION = 'Nur aufgewärmt, ausgeruht und mit einer Matte unter der
 const NECK_CAUTION = 'Die Pole liegt auf dem Muskel zwischen Hals und Schulter, nie am Hals und nie auf dem Schlüsselbein. Nicht mit Schwung hineinspringen. Bei Schmerz in Nacken oder Schulter sofort absetzen.'
 const SKIN_CAUTION = 'Die Haut an den Kontaktstellen muss sich erst gewöhnen: Brennen und blaue Flecken sind am Anfang normal. Lieber kurz und öfter halten als einmal lang. Mit trockener Haut ohne Creme üben.'
 const BAR_CAUTION = 'Nur an einer fest montierten Klimmzugstange. Die Schultern bleiben aktiv: zieh die Schulterblätter nach unten, bevor du dich bewegst. Bei Schmerz in Schulter oder Ellbogen aufhören.'
+const SHOW_FIRST = 'Für diese Übung haben wir keine geprüfte schriftliche Anleitung gefunden: lass sie dir zuerst von einer Trainerin oder einem Trainer persönlich zeigen.'
 const FLOOR_NECK_CAUTION = 'Das Gewicht liegt auf den Schulterblättern, nie auf dem Nacken. Der Kopf bleibt gerade und dreht sich nicht zur Seite. Auf einer Matte üben.'
 
 export const POLE_COND_SEEDS: FlexSeed[] = [
   // An der Pole: Schultern, Griff und Zug
+  // Quellen: thepolephysio.com „Get a Grip: Pole Conditioning" (Standing Rows von vorn und einarmig zur Seite, Inverted Pole Row,
+  // Spinning Pull-ups aus dem Pencil, Pike und Pantera Climbs: gestreckte Beine, Schulterblätter aktiv, langsam ablassen);
+  // thechromeninja.pages.dev (Rudern im Sitzen an der Pole); acefitness.org Pull-ups (Schultern nach hinten unten, kein Schwung).
+  // Ohne Quelle: Griff-Halt, Climbing Pull-ups. Nur Prinzip: Shoulder Activations, Pole Hold, Negative Pole Pull-ups.
   {
     id: 'flex-pole-schulter-aktivierung',
     name: 'Pole Shoulder Activations',
@@ -44,7 +86,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['unterarme', 'core', 'ruecken_oben'],
     unit: 'seconds',
     range: [5, 10],
-    flex: { nameEn: 'Bent-Arm Pole Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 1, load: 3, rest: 45, needs: ['pole'], how: ['Seitlich neben die Pole stellen. Die innere Hand greift auf Kopfhöhe, die äußere knapp darunter, die Pole liegt an der inneren Schulter.', 'Die Ellbogen eng an den Körper ziehen und beide Füße vom Boden lösen, die Knie leicht anziehen.', 'Mit gebeugten Armen halten, dann leise absetzen.'], cue: 'Die Brust bleibt an der Pole, die Schultern bleiben weg von den Ohren. Sobald die Arme länger werden, ist der Satz vorbei.', caution: SHOULDER_CAUTION, easier: 'Eine Fußspitze bleibt am Boden und trägt leicht mit.' },
+    flex: { nameEn: 'Bent-Arm Pole Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 1, load: 3, rest: 45, needs: ['pole'], how: ['Seitlich neben die Pole stellen, sie liegt an der inneren Hüfte. Der innere Arm greift um die Pole auf Kinnhöhe, die äußere Hand direkt darüber.', 'Die Brust heben, mit beiden Armen nach unten ziehen und beide Füße vom Boden lösen, die Knie leicht anziehen.', 'Mit gebeugten Armen halten, dann leise absetzen.'], cue: 'Die Brust bleibt an der Pole, die Schultern bleiben weg von den Ohren. Sobald die Arme länger werden, ist der Satz vorbei.', caution: SHOULDER_CAUTION, easier: 'Eine Fußspitze bleibt am Boden und trägt leicht mit.' },
   },
   {
     id: 'flex-pole-standing-rows',
@@ -53,7 +95,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['bizeps', 'unterarme', 'schulter_hinten'],
     unit: 'reps',
     range: [10, 12],
-    flex: { nameEn: 'Standing Pole Rows', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'ruecken', level: 1, load: 2, rest: 30, repSeconds: 3, needs: ['pole'], how: ['Die Füße dicht an den Fuß der Pole stellen, beide Hände greifen auf Brusthöhe, eine über der anderen.', 'Mit gestrecktem Körper nach hinten lehnen, bis die Arme lang sind.', 'Die Brust zur Pole ziehen, die Ellbogen gehen eng am Körper nach hinten. Langsam zurück. Im nächsten Satz die obere Hand wechseln.'], cue: 'Erst die Schulterblätter zusammenziehen, dann die Arme beugen. Die Hüfte knickt nicht ein.', easier: 'Die Füße ein Stück von der Pole wegstellen und weniger weit zurücklehnen.' },
+    flex: { nameEn: 'Standing Pole Rows', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'ruecken', level: 1, load: 2, rest: 30, repSeconds: 3, needs: ['pole'], how: ['Die Füße dicht an den Fuß der Pole stellen, beide Hände greifen auf Brusthöhe, eine über der anderen.', 'Mit gestrecktem Körper nach hinten lehnen, bis die Arme lang sind.', 'Die Brust zur Pole ziehen, die Ellbogen gehen eng am Körper nach hinten. Langsam zurück. Im nächsten Satz die obere Hand wechseln.'], cue: 'Erst die Schulterblätter zusammenziehen, dann die Ellbogen nach hinten führen. Die Hüfte knickt nicht ein. Die Übung ist schwerer, als sie aussieht.', easier: 'Die Füße ein Stück von der Pole wegstellen und weniger weit zurücklehnen.' },
   },
   {
     id: 'flex-pole-row-einarmig',
@@ -71,7 +113,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['bizeps', 'unterarme', 'glutes', 'core'],
     unit: 'reps',
     range: [6, 10],
-    flex: { nameEn: 'Inverted Pole Rows', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'ruecken', level: 2, load: 3, rest: 60, repSeconds: 4, needs: ['pole'], how: ['Vor die Pole setzen, sie steht zwischen den aufgestellten Füßen. Beide Hände greifen auf Brusthöhe, eine über der anderen.', 'Zurücklehnen, bis die Arme lang sind, und die Hüfte heben, bis Knie, Hüfte und Schultern eine Linie bilden.', 'Die Brust zur Pole ziehen, oben kurz halten, langsam zurück. Die Hüfte bleibt die ganze Zeit oben. Im nächsten Satz die obere Hand wechseln.'], cue: 'Das Becken ist leicht eingerollt und der Po angespannt. Die Schulterblätter ziehen zuerst zusammen.', caution: SHOULDER_CAUTION, easier: 'Die Hüfte tiefer lassen und die Füße näher an den Po stellen.' },
+    flex: { nameEn: 'Inverted Pole Rows', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'ruecken', level: 2, load: 3, rest: 60, repSeconds: 4, needs: ['pole'], how: ['Vor die Pole setzen, sie steht zwischen den aufgestellten Füßen. Beide Hände greifen auf Brusthöhe, eine über der anderen.', 'Zurücklehnen, bis die Arme lang sind, und die Hüfte heben, bis Knie, Hüfte und Schultern eine Linie bilden.', 'Die Brust zur Pole ziehen, oben kurz halten, langsam zurück. Die Hüfte bleibt die ganze Zeit oben. Im nächsten Satz die obere Hand wechseln.'], cue: 'Das Becken ist eingerollt und der Po angespannt. Die Schulterblätter ziehen zuerst zusammen.', caution: SHOULDER_CAUTION, easier: 'Die Hüfte tiefer lassen und die Füße näher an den Po stellen. Schwerer wird es mit gestreckten Beinen oder den Füßen auf einem Stuhl.' },
   },
   {
     id: 'flex-pole-pull-up-negativ',
@@ -89,7 +131,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['unterarme', 'ruecken_oben', 'core'],
     unit: 'reps',
     range: [3, 6],
-    flex: { nameEn: 'Pole Pull-ups', methods: ['aktiv', 'loaded'], stretched: [], region: 'schultern', level: 3, load: 4, rest: 90, repSeconds: 4, needs: ['pole'], how: ['Vor der Pole stehen und sie mit beiden Händen so hoch wie möglich greifen, eine Hand über der anderen.', 'Die Schulterblätter nach unten ziehen, die Füße lösen und die Beine leicht vor den Körper nehmen.', 'Hochziehen, bis das Kinn auf Höhe der Hände ist, und in drei Sekunden absenken. Im nächsten Satz die obere Hand wechseln.'], cue: 'Die Pole bleibt dicht vor der Brust, die Ellbogen ziehen zu den Rippen. Kein Schwung aus den Beinen.', caution: SHOULDER_CAUTION, easier: 'Negative Pole Pull-ups: hochspringen und nur langsam absenken.' },
+    flex: { nameEn: 'Pole Pull-ups', methods: ['aktiv', 'loaded'], stretched: [], region: 'schultern', level: 3, load: 4, rest: 120, repSeconds: 4, needs: ['pole'], how: ['Vor der Pole stehen und sie mit beiden Händen so hoch wie möglich greifen, eine Hand über der anderen.', 'Die Schulterblätter nach unten ziehen, die Füße lösen und die Beine leicht vor den Körper nehmen.', 'Hochziehen, bis das Kinn auf Höhe der Hände ist, und in drei Sekunden absenken. Im nächsten Satz die obere Hand wechseln.'], cue: 'Schultern nach hinten unten und dort lassen, die Ellbogen ziehen zu den Rippen. Der Körper bleibt senkrecht: kein Schwung aus den Beinen.', caution: SHOULDER_CAUTION, easier: 'Negative Pole Pull-ups: hochspringen und nur langsam absenken.' },
   },
   {
     id: 'flex-pole-climbing-pull-ups',
@@ -98,7 +140,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['unterarme', 'adduktoren', 'core'],
     unit: 'reps',
     range: [4, 6],
-    flex: { nameEn: 'Climbing Pull-ups', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 60, repSeconds: 5, needs: ['pole'], how: ['In die Climb-Position einen Schritt über dem Boden gehen: ein Schienbein vor der Pole, der andere Fuß dahinter, beide Hände über dem Kopf.', 'Die Arme langsam strecken, bis du lang hängst. Die Beine bleiben an der Pole, klemmen aber nur leicht.', 'Mit den Armen wieder hochziehen, bis die Hände auf Brusthöhe sind. Nach dem Satz das vordere Bein wechseln.'], cue: 'Die Arme machen die Arbeit, die Beine führen nur. Unten bleiben die Schultern weg von den Ohren.', caution: SHOULDER_CAUTION, easier: 'Im Stand an der Pole: die Füße bleiben am Boden und tragen so viel mit, wie nötig ist.' },
+    flex: { nameEn: 'Climbing Pull-ups', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 60, repSeconds: 5, needs: ['pole'], how: ['In die Climb-Position einen Schritt über dem Boden gehen: die Pole klemmt zwischen den Knien, die Knöchel sind um die Pole gekreuzt, beide Hände greifen über dem Kopf.', 'Die Arme langsam strecken, bis du lang hängst. Die Beine bleiben an der Pole, klemmen aber nur leicht.', 'Mit den Armen wieder hochziehen, bis die Hände auf Brusthöhe sind. Nach dem Satz das vordere Bein wechseln.'], cue: 'Die Arme machen die Arbeit, die Beine führen nur. Unten bleiben die Schultern weg von den Ohren.', caution: `${SHOULDER_CAUTION} Für diese Übung haben wir keine schriftliche Anleitung gefunden: nur einen Schritt über dem Boden üben.`, easier: 'Im Stand an der Pole: die Füße bleiben am Boden und tragen so viel mit, wie nötig ist.' },
   },
   {
     id: 'flex-pole-spinning-pull-ups',
@@ -107,7 +149,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['unterarme', 'ruecken_oben', 'core'],
     unit: 'reps',
     range: [3, 5],
-    flex: { nameEn: 'Spinning Pull-ups', methods: ['aktiv', 'loaded', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 3, load: 4, rest: 90, repSeconds: 5, needs: ['pole'], how: ['An der drehenden Pole mit beiden Händen über Kopfhöhe greifen, die innere Hand oben. Mit einem Schritt um die Pole etwas Drehung holen.', 'Die Füße lösen und mit gestreckten, geschlossenen Beinen hängen (Pencil), die Schulterblätter sind nach unten gezogen.', 'Aus dem Pencil hochziehen, bis das Kinn auf Höhe der Hände ist, und langsam absenken. Nicht ganz aushängen.'], cue: 'Beine gestreckt, Zehen gestreckt, Oberschenkel fest. Die Schulterblätter bleiben die ganze Zeit zusammengezogen.', caution: SHOULDER_CAUTION, easier: 'Nur den Pencil mit leicht gebeugten Armen halten, ohne hochzuziehen. An der statischen Pole ohne Drehung üben.' },
+    flex: { nameEn: 'Spinning Pull-ups', methods: ['aktiv', 'loaded', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 3, load: 4, rest: 120, repSeconds: 5, needs: ['pole'], how: ['An der drehenden Pole mit beiden Händen über Kopfhöhe greifen, die innere Hand oben. Mit einem Schritt um die Pole etwas Drehung holen.', 'Die Füße lösen und mit gestreckten, geschlossenen Beinen hängen (Pencil), die Schulterblätter sind nach unten gezogen.', 'Aus dem Pencil hochziehen, bis das Kinn auf Höhe der Hände ist, und langsam absenken. Nicht ganz aushängen.'], cue: 'Beine gestreckt, Zehen gestreckt, Oberschenkel fest. Die Schulterblätter bleiben die ganze Zeit zusammengezogen: du hängst nie nur an den Armen. Langsam und kontrolliert absenken.', caution: SHOULDER_CAUTION, easier: 'Nur den Pencil halten, ohne hochzuziehen: damit beginnt die Übung auch bei The Pole Physio.' },
   },
   {
     id: 'flex-pole-pike-climbs',
@@ -116,7 +158,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['unterarme', 'core', 'hueftbeuger'],
     unit: 'reps',
     range: [3, 5],
-    flex: { nameEn: 'Pike (Seated) Climbs', methods: ['aktiv', 'loaded', 'kompression'], stretched: [], region: 'schultern', level: 3, load: 4, rest: 75, repSeconds: 10, needs: ['pole'], how: ['Auf den Boden setzen, die Pole steht dicht vor dem Körper zwischen den gestreckten Beinen.', 'Hand über Hand an der Pole nach oben greifen, bis der Po abhebt. Die Beine bleiben gestreckt, die Fersen dürfen am Boden bleiben.', 'So hoch klettern, wie die Beine gestreckt bleiben, dann Griff für Griff langsam wieder absetzen. Das ist eine Wiederholung.'], cue: 'Jeder Griff beginnt mit dem Zug der Schulterblätter nach unten. Der Weg nach unten ist langsamer als der nach oben.', caution: SHOULDER_CAUTION, easier: 'Mit aufgestellten Füßen und gebeugten Knien: die Beine schieben leicht mit.' },
+    flex: { nameEn: 'Pike (Seated) Climbs', methods: ['aktiv', 'loaded', 'kompression'], stretched: [], region: 'schultern', level: 3, load: 4, rest: 75, repSeconds: 10, needs: ['pole'], how: ['Auf den Boden setzen, die Pole steht dicht vor dem Körper zwischen den gestreckten Beinen.', 'Hand über Hand an der Pole nach oben greifen, bis der Po abhebt. Die Beine bleiben gestreckt, die Fersen dürfen am Boden bleiben.', 'So hoch klettern, wie die Beine gestreckt bleiben, dann Griff für Griff langsam wieder absetzen. Das ist eine Wiederholung.'], cue: 'Du kletterst, indem du durch die Schultern ziehst. Kurze Hose gibt den Beinen Halt an der Pole. Der Weg nach unten ist langsamer als der nach oben.', caution: SHOULDER_CAUTION, easier: 'Mit aufgestellten Füßen und gebeugten Knien: die Beine schieben leicht mit.' },
   },
   {
     id: 'flex-pole-pantera-climbs',
@@ -125,9 +167,14 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['unterarme', 'core', 'hueftbeuger', 'ruecken_oben'],
     unit: 'reps',
     range: [4, 6],
-    flex: { nameEn: 'Pantera Climbs', methods: ['aktiv', 'loaded', 'kompression'], stretched: [], region: 'schultern', level: 5, load: 5, rest: 120, repSeconds: 4, needs: ['pole'], how: ['Aus dem Stand mit beiden Händen hoch greifen, die Füße lösen und die gestreckten Beine in der Grätsche oder im Pike vor den Körper heben.', 'Hand über Hand an der Pole nach oben klettern, ohne dass die Beine die Pole berühren. Jeder Griff zählt als eine Wiederholung.', 'Auf demselben Weg Griff für Griff kontrolliert zurück zum Boden.'], cue: 'Vor jedem Umgreifen hält der andere Arm gebeugt fest. Die Schulterblätter arbeiten aktiv mit: du hängst nie nur in den Schultern.', caution: `${SHOULDER_CAUTION} Nur wenn Pole Pull-ups und Pike Climbs sicher sitzen, und immer mit genug Kraft für den Rückweg.`, easier: 'Mit angezogenen Knien klettern oder nur zwei Griffe hoch und wieder herunter.' },
+    flex: { nameEn: 'Pantera Climbs', methods: ['aktiv', 'loaded', 'kompression'], stretched: [], region: 'schultern', level: 5, load: 5, rest: 150, repSeconds: 4, needs: ['pole'], how: ['Aus dem Stand mit beiden Händen hoch greifen, die Füße lösen und die gestreckten Beine in der Grätsche oder im Pike vor den Körper heben.', 'Hand über Hand an der Pole nach oben klettern, ohne dass die Beine die Pole berühren. Jeder Griff zählt als eine Wiederholung.', 'Auf demselben Weg Griff für Griff kontrolliert zurück zum Boden.'], cue: 'Vor jedem Umgreifen hält der andere Arm gebeugt fest. Die Schulterblätter arbeiten aktiv mit: du hängst nie nur in den Schultern.', caution: `${SHOULDER_CAUTION} Nur wenn Pole Pull-ups und Pike Climbs sicher sitzen, und immer mit genug Kraft für den Rückweg.`, easier: 'Mit angezogenen Knien klettern oder nur zwei Griffe hoch und wieder herunter.' },
   },
   // An der Pole: Rumpf, Tucks und Invert-Vorstufen
+  // Quellen: thepolephysio.com (Knee Tucks: mit beiden Armen ziehen, zur Seite lehnen, Pole am Becken; Straddle-Artikel: Becken
+  // einrollen, Übung in Rückenlage an der Pole, Beine erst oben strecken, Blick in den Raum, kein Schwung, Aerial Tuck als Grundlage);
+  // rubberbanditz.com (innerer Arm auf Kinnhöhe, zweite Hand direkt darüber, Beinheben vom Boden); polefreaks.com (Knee Tucks,
+  // Pike und Straddle erst nach sicherem Tuck, Climb and Hold, 3 bis 5 Wiederholungen je Seite; Füße im Straddle Richtung Boden).
+  // Ohne Quelle: Pole Crunches. Nur Prinzip: Tuck-Negativ, Floor Inverted V, Controlled Invert Negatives.
   {
     id: 'flex-pole-knee-tucks',
     name: 'Pole Knee Tucks',
@@ -135,7 +182,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['ruecken_lat', 'bizeps', 'unterarme'],
     unit: 'reps',
     range: [5, 8],
-    flex: { nameEn: 'Pole Knee Tucks', methods: ['aktiv', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 2, load: 3, rest: 45, repSeconds: 4, needs: ['pole'], how: ['Seitlich neben die Pole stellen, sie liegt an der inneren Hüfte. Die innere Hand greift auf Kopfhöhe, die äußere knapp darunter.', 'Mit beiden Armen nach unten ziehen, leicht zur Seite lehnen und beide Knie zur Brust heben.', 'Oben kurz halten und die Füße langsam wieder absetzen.'], cue: 'Die Pole liegt hoch an der Hüfte oder am Becken, nicht auf dem Oberschenkel. Die Arme bleiben gebeugt und ziehen, die Knie kommen ohne Schwung.', caution: SHOULDER_CAUTION, easier: 'Ein Knie nach dem anderen heben, eine Fußspitze bleibt am Boden.' },
+    flex: { nameEn: 'Pole Knee Tucks', methods: ['aktiv', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 2, load: 3, rest: 45, repSeconds: 4, needs: ['pole'], how: ['Seitlich neben die Pole stellen, einen kleinen Schritt davor, sodass sie hinten an der inneren Hüfte liegt. Der innere Arm greift um die Pole auf Kinnhöhe, die äußere Hand direkt darüber.', 'Die Brust heben, mit beiden Armen nach unten ziehen, leicht zur Seite lehnen und beide Knie zur Brust heben.', 'Oben kurz halten und die Füße langsam wieder absetzen.'], cue: 'Die Pole liegt hoch an der Hüfte oder am Becken, nicht auf dem Oberschenkel. Das Becken rollt ein, der Blick geht geradeaus in den Raum. Fällt es schwer: ein Bein oben halten und das andere dazuholen.', caution: SHOULDER_CAUTION, easier: 'Ein Knie nach dem anderen heben, eine Fußspitze bleibt am Boden.' },
   },
   {
     id: 'flex-pole-straddle-lift',
@@ -144,7 +191,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['ruecken_lat', 'bizeps', 'unterarme', 'quads'],
     unit: 'reps',
     range: [3, 5],
-    flex: { nameEn: 'Standing Straddle Leg Lifts on the Pole', methods: ['aktiv', 'kompression', 'endrange'], stretched: ['hamstrings', 'adduktoren'], region: 'huefte', sides: true, level: 4, load: 4, rest: 75, repSeconds: 5, needs: ['pole'], how: ['Wie bei den Pole Knee Tucks seitlich an der Pole stehen, sie liegt an der inneren Hüfte, beide Hände greifen auf Kopfhöhe.', 'Mit beiden Armen ziehen, leicht zurücklehnen und beide Beine gestreckt in die Grätsche heben, mindestens bis zur Waagerechten.', 'Oben zwei Sekunden halten und die Beine gestreckt und langsam senken.'], cue: 'Die Knie bleiben gestreckt, auch wenn die Beine dann weniger hoch kommen. Die Höhe kommt aus Bauch und Hüftbeugern, nicht aus einem Absprung.', caution: SHOULDER_CAUTION, easier: 'Ein Bein gestreckt, das andere angezogen heben und nach jeder Wiederholung wechseln.' },
+    flex: { nameEn: 'Standing Straddle Leg Lifts on the Pole', methods: ['aktiv', 'kompression', 'endrange'], stretched: ['hamstrings', 'adduktoren'], region: 'huefte', sides: true, level: 4, load: 4, rest: 75, repSeconds: 5, needs: ['pole'], how: ['Wie bei den Pole Knee Tucks seitlich an der Pole stehen, sie liegt an der inneren Hüfte, der innere Arm greift auf Kinnhöhe, die äußere Hand direkt darüber.', 'Mit beiden Armen ziehen, die Beine auswärts drehen und gestreckt in die Grätsche heben, mindestens bis zur Waagerechten.', 'Oben zwei Sekunden halten und die Beine gestreckt und langsam senken. Du gehst dabei nicht über Kopf.'], cue: 'Erst üben, wenn der Knee Tuck sicher sitzt. Die Knie bleiben gestreckt, die Höhe kommt aus Bauch und Hüftbeugern, nicht aus einem Absprung.', caution: SHOULDER_CAUTION, easier: 'Ein Bein gestreckt, das andere angezogen heben und nach jeder Wiederholung wechseln.' },
   },
   {
     id: 'flex-pole-crunches',
@@ -153,7 +200,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['adduktoren', 'hueftbeuger'],
     unit: 'reps',
     range: [6, 10],
-    flex: { nameEn: 'Pole Crunches', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'ruecken', level: 2, load: 3, rest: 45, repSeconds: 4, needs: ['pole'], how: ['Im Pole Sit sitzen: die Pole klemmt zwischen den Oberschenkeln, die Beine sind gekreuzt. Beide Hände halten die Pole vor der Brust.', 'Mit langem Rücken langsam nach hinten lehnen, bis die Arme fast gestreckt sind. Die Beine klemmen fest.', 'Aus dem Bauch wieder aufrichten, die Hände helfen so wenig wie möglich.'], cue: 'Die Oberschenkel drücken die ganze Zeit zusammen. Der Bauch hebt dich hoch, die Arme sichern nur.', caution: SKIN_CAUTION, easier: 'Nur ein kleines Stück zurücklehnen und die Arme mitziehen lassen.' },
+    flex: { nameEn: 'Pole Crunches', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'ruecken', level: 2, load: 3, rest: 45, repSeconds: 4, needs: ['pole'], how: ['Im Pole Sit sitzen: die Pole klemmt zwischen den Oberschenkeln, die Beine sind gekreuzt. Beide Hände halten die Pole vor der Brust.', 'Mit langem Rücken langsam nach hinten lehnen, bis die Arme fast gestreckt sind. Die Beine klemmen fest.', 'Aus dem Bauch wieder aufrichten, die Hände helfen so wenig wie möglich.'], cue: 'Die Oberschenkel drücken die ganze Zeit zusammen. Der Bauch hebt dich hoch, die Arme sichern nur.', caution: `${SKIN_CAUTION} Für diese Übung haben wir keine schriftliche Anleitung gefunden: tief über dem Boden üben, die Hände lösen sich nie von der Pole.`, easier: 'Nur ein kleines Stück zurücklehnen und die Arme mitziehen lassen.' },
   },
   {
     id: 'flex-pole-floor-invert-tucks',
@@ -162,7 +209,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['ruecken_lat', 'unterarme'],
     unit: 'reps',
     range: [6, 8],
-    flex: { nameEn: 'Floor Invert Tucks', methods: ['aktiv', 'kompression'], stretched: [], region: 'huefte', sides: true, level: 2, load: 3, rest: 45, repSeconds: 4, needs: ['pole'], how: ['Auf den Rücken legen, die Pole steht neben einer Schulter. Beide Hände greifen die Pole über dem Kopf, wie beim Invert.', 'Die Knie zur Brust ziehen und das Becken einrollen, bis die Hüfte vom Boden abhebt und Richtung Pole steigt.', 'Wirbel für Wirbel langsam abrollen, die Füße setzen erst am Ende auf.'], cue: 'Die Arme ziehen an der Pole nach unten, der Bauch hebt die Hüfte. Die Beine schwingen nicht.', caution: FLOOR_NECK_CAUTION, easier: 'Nur die Knie zur Brust ziehen und das Becken ein kleines Stück einrollen.' },
+    flex: { nameEn: 'Floor Invert Tucks', methods: ['aktiv', 'kompression'], stretched: [], region: 'huefte', sides: true, level: 2, load: 3, rest: 45, repSeconds: 4, needs: ['pole'], how: ['Auf den Rücken legen, die Pole steht neben einer Schulter. Beide Hände greifen die Pole über dem Kopf, wie beim Invert.', 'Die Knie zur Brust ziehen und das Becken einrollen, bis die Hüfte vom Boden abhebt und Richtung Pole steigt.', 'Wirbel für Wirbel langsam abrollen, die Füße setzen erst am Ende auf.'], cue: 'Das Becken rollt nach hinten ein, der Bauch hebt die Hüfte. Die Arme ziehen an der Pole nach unten, die Beine schwingen nicht.', caution: FLOOR_NECK_CAUTION, easier: 'Nur die Knie zur Brust ziehen und das Becken ein kleines Stück einrollen.' },
   },
   {
     id: 'flex-pole-floor-inverted-v',
@@ -171,7 +218,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['ruecken_lat', 'unterarme', 'quads'],
     unit: 'reps',
     range: [4, 6],
-    flex: { nameEn: 'Floor Inverted V', methods: ['aktiv', 'kompression', 'endrange'], stretched: ['hamstrings', 'adduktoren'], region: 'huefte', sides: true, level: 3, load: 4, rest: 60, repSeconds: 6, needs: ['pole'], how: ['Wie beim Floor Invert Tuck auf dem Rücken liegen, die Pole neben einer Schulter, beide Hände greifen über dem Kopf.', 'Über den Tuck die Hüfte zur Pole heben und die Beine gestreckt in ein weites V öffnen. Die Hüfte liegt an der Pole, die Beine sind waagerecht oder tiefer.', 'Zwei Sekunden halten, die Knie anziehen und langsam abrollen.'], cue: 'Die Zehen ziehen weit nach außen und zum Boden hinter dir. Die Hüfte bleibt hoch: sie soll über die Schultern kommen.', caution: FLOOR_NECK_CAUTION, easier: 'Im Tuck oben bleiben und nur ein Bein strecken.' },
+    flex: { nameEn: 'Floor Inverted V', methods: ['aktiv', 'kompression', 'endrange'], stretched: ['hamstrings', 'adduktoren'], region: 'huefte', sides: true, level: 3, load: 4, rest: 60, repSeconds: 6, needs: ['pole'], how: ['Wie beim Floor Invert Tuck auf dem Rücken liegen, die Pole neben einer Schulter, beide Hände greifen über dem Kopf.', 'Über den Tuck die Hüfte zur Pole heben und die Beine gestreckt in ein weites V öffnen. Die Hüfte liegt an der Pole, die Beine sind waagerecht oder tiefer.', 'Zwei Sekunden halten, die Knie anziehen und langsam abrollen.'], cue: 'Die Beine strecken sich erst, wenn die Hüfte oben ist. Dann schieben die Füße Richtung Boden: das hält die Knie gestreckt.', caution: FLOOR_NECK_CAUTION, easier: 'Im Tuck oben bleiben und nur ein Bein strecken.' },
   },
   {
     id: 'flex-pole-tuck-negativ',
@@ -180,7 +227,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['bizeps', 'hueftbeuger', 'unterarme'],
     unit: 'reps',
     range: [3, 5],
-    flex: { nameEn: 'Tuck Negatives', methods: ['exzentrisch', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 2, load: 3, rest: 60, repSeconds: 7, needs: ['pole'], how: ['Wie bei den Pole Knee Tucks seitlich an der Pole stehen, beide Hände greifen auf Kopfhöhe.', 'Beide Knie eng zur Brust ziehen und leicht zurücklehnen, bis die Knie über Hüfthöhe sind. Der Kopf bleibt oben, du gehst nicht kopfüber.', 'Vier Sekunden so langsam wie möglich absenken, die Füße setzen leise auf.'], cue: 'Die Arme bleiben gebeugt und die Knie eng am Körper. Du bremst den ganzen Weg, auch das letzte Stück.', caution: SHOULDER_CAUTION, easier: 'Nur bis Hüfthöhe anziehen und in zwei Sekunden absenken.' },
+    flex: { nameEn: 'Tuck Negatives', methods: ['exzentrisch', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 2, load: 3, rest: 60, repSeconds: 7, needs: ['pole'], how: ['Wie bei den Pole Knee Tucks seitlich an der Pole stehen, der innere Arm greift auf Kinnhöhe, die äußere Hand direkt darüber.', 'Beide Knie eng zur Brust ziehen und halten. Der Kopf bleibt oben, du gehst nicht kopfüber.', 'Vier Sekunden so langsam wie möglich absenken, die Füße setzen leise auf.'], cue: 'Die Arme bleiben gebeugt und die Knie eng am Körper. Du bremst den ganzen Weg, auch das letzte Stück.', caution: SHOULDER_CAUTION, easier: 'Nur bis Hüfthöhe anziehen und in zwei Sekunden absenken.' },
   },
   {
     id: 'flex-pole-invert-negativ',
@@ -189,7 +236,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['bizeps', 'hueftbeuger', 'unterarme'],
     unit: 'reps',
     range: [2, 4],
-    flex: { nameEn: 'Controlled Invert Negatives', methods: ['exzentrisch', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 3, load: 4, rest: 90, repSeconds: 8, needs: ['pole'], how: ['In den Invert gehen, so wie du ihn sicher kannst, und die Beine an der Pole festmachen.', 'Die Beine von der Pole lösen und in die Grätsche öffnen (Chopper). Die Hüfte bleibt hoch, die Arme sind gebeugt.', 'Die Hüfte in etwa fünf Sekunden senken, bis die Füße leise am Boden aufsetzen.'], cue: 'Die Hüfte sinkt zuerst, die Beine bleiben so lange wie möglich oben. Die Arme ziehen bis zum Schluss.', caution: INVERT_CAUTION, easier: 'Mit angezogenen Knien senken statt in der Grätsche.' },
+    flex: { nameEn: 'Controlled Invert Negatives', methods: ['exzentrisch', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 3, load: 4, rest: 120, repSeconds: 8, needs: ['pole'], how: ['In den Invert gehen, so wie du ihn sicher kannst, und die Beine an der Pole festmachen.', 'Die Beine von der Pole lösen und in die Grätsche öffnen (Chopper). Die Hüfte bleibt hoch, die Arme sind gebeugt.', 'Die Hüfte in etwa fünf Sekunden senken, bis die Füße leise am Boden aufsetzen.'], cue: 'Die Hüfte bleibt so lange wie möglich an der Pole, die Arme ziehen bis zum Schluss. Der Blick geht in den Raum, nicht zum Boden; der Kopf wird nicht nach hinten geworfen.', caution: `${INVERT_CAUTION} ${SHOW_FIRST}`, easier: 'Mit angezogenen Knien senken statt in der Grätsche.' },
   },
   {
     id: 'flex-pole-aerial-knee-tucks',
@@ -198,9 +245,16 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['ruecken_lat', 'bizeps', 'unterarme'],
     unit: 'reps',
     range: [3, 5],
-    flex: { nameEn: 'Aerial Knee Tucks', methods: ['aktiv', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 3, load: 4, rest: 75, repSeconds: 5, needs: ['pole'], how: ['Ein bis zwei Schritte hochklettern. Beide Hände greifen auf Kopfhöhe, die Pole liegt an der inneren Schulter und Hüfte.', 'Die Beine von der Pole lösen und mit gebeugten Armen hängen.', 'Beide Knie zur Brust ziehen, kurz halten, die Beine senken und die Pole wieder mit den Beinen greifen. Das ist eine Wiederholung.'], cue: 'Die Arme bleiben gebeugt, die Brust bleibt an der Pole. Zwischen den Wiederholungen darfst du in der Climb-Position ausruhen.', caution: `${SHOULDER_CAUTION} Nur so hoch klettern, dass du jederzeit die Füße absetzen kannst, und mit einer Matte unter der Pole.`, easier: 'Nur die Beine lösen und zwei Sekunden mit gebeugten Armen hängen, ohne die Knie zu heben.' },
+    flex: { nameEn: 'Aerial Knee Tucks', methods: ['aktiv', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 3, load: 4, rest: 75, repSeconds: 5, needs: ['pole'], how: ['Ein bis zwei Schritte hochklettern. Beide Hände greifen auf Kopfhöhe, die Pole liegt an der inneren Schulter und Hüfte.', 'Die Beine von der Pole lösen und mit gebeugten Armen hängen.', 'Beide Knie zur Brust ziehen, kurz halten, die Beine senken und die Pole wieder mit den Beinen greifen. Das ist eine Wiederholung.'], cue: 'Die Arme bleiben gebeugt, die Schultern bleiben weg von den Ohren. Kein Schwung und kein Absprung: ein sicherer Tuck in der Luft ist die Grundlage für den Aerial Invert.', caution: `${SHOULDER_CAUTION} Nur so hoch klettern, dass du jederzeit die Füße absetzen kannst, und mit einer Matte unter der Pole.`, easier: 'Nur die Beine lösen und zwei Sekunden mit gebeugten Armen hängen, ohne die Knie zu heben.' },
   },
   // An der Pole: Split Grip, Flag und Stütz
+  // Quellen: thepolephysio.com („Grips and Holds" Teil 1: oben normaler Griff und Zug, unten Druck mit gestrecktem Ellbogen, der
+  // Zeigefinger zeigt nach unten und hält das Handgelenk gerade; „Get a Grip: Pole Conditioning": Split Grip im Kniestand auf
+  // Handtüchern, danach im Stand, Leg Lift mit gestreckten Beinen erst nach dem Kniestand, sonst Gefahr für Handgelenk und Unterarm;
+  // Iron-X-Artikel: unten drücken wie im Handstand, kein Hohlkreuz, weite Grätsche ist leichter, Ayesha und Handspring vorher);
+  // verticalwise.com (Handgelenk in einer Linie mit dem Ellbogen); antranik.org (Flag aus der Senkrechten langsam senken);
+  // rubberbanditz.com und polefreaks.com (Handspring: untere Hand unter Hüfthöhe, Arme gestreckt, ziehen, drücken und schwingen üben).
+  // Nur Prinzip: Split Grip Holds im Stand, Tuck Flag vom Boden.
   {
     id: 'flex-pole-split-grip-assistiert',
     name: 'Assisted Split Grip im Kniestand',
@@ -208,7 +262,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['trizeps', 'unterarme', 'core', 'bizeps'],
     unit: 'reps',
     range: [5, 6],
-    flex: { nameEn: 'Assisted (Kneeling) Split Grip', methods: ['aktiv', 'isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 45, repSeconds: 5, needs: ['pole'], how: ['Seitlich neben die Pole knien. Die obere Hand greift über Kopfhöhe, die untere auf Hüfthöhe, der untere Arm ist gestreckt und der Zeigefinger zeigt nach unten.', 'Mit dem oberen Arm ziehen und mit dem unteren die Pole wegdrücken, bis die Knie leicht werden. Wer kann, lässt die Knie auf einem Tuch ein Stück von der Pole weggleiten.', 'Drei Sekunden halten, das Gewicht langsam zurück auf die Knie geben.'], cue: 'Erst oben ziehen, dann unten drücken. Die untere Schulter schiebt weg vom Ohr, der Ellbogen bleibt gestreckt.', caution: WRIST_CAUTION, easier: 'Nur Spannung aufbauen, die Knie tragen weiter das meiste Gewicht.' },
+    flex: { nameEn: 'Assisted (Kneeling) Split Grip', methods: ['aktiv', 'isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 45, repSeconds: 5, needs: ['pole'], how: ['Seitlich neben die Pole knien, die Knie liegen auf einem kleinen Handtuch. Die obere Hand greift über Kopfhöhe im normalen Griff, die untere auf Hüfthöhe mit gestrecktem Arm, der Zeigefinger zeigt an der Pole nach unten.', 'Zuerst mit dem oberen Arm ziehen, dann mit dem unteren die Pole wegdrücken, bis die Knie leicht werden. Wer kann, lässt die Knie auf dem Handtuch ein Stück von der Pole weggleiten.', 'Drei Sekunden halten und das Gewicht langsam zurück auf die Knie geben.'], cue: 'Die Aufmerksamkeit gehört dem oberen Arm: er trägt, der untere hält dich nur von der Pole weg. Unteres Handgelenk und Ellbogen bilden eine gerade Linie.', caution: WRIST_CAUTION, easier: 'Nur Spannung aufbauen, die Knie tragen weiter das meiste Gewicht.' },
   },
   {
     id: 'flex-pole-split-grip-hold',
@@ -217,7 +271,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['trizeps', 'unterarme', 'core', 'bizeps'],
     unit: 'seconds',
     range: [5, 10],
-    flex: { nameEn: 'Split Grip Holds', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 3, load: 4, rest: 60, needs: ['pole'], how: ['Seitlich neben der Pole stehen. Die obere Hand greift über Kopfhöhe, die untere auf Hüfthöhe mit gestrecktem Arm, der Zeigefinger zeigt nach unten.', 'Oben ziehen, unten wegdrücken und den Körper von der Pole weglehnen, bis die Füße leicht werden.', 'Beide Füße vom Boden lösen, die Knie leicht anziehen und halten. Kontrolliert absetzen.'], cue: 'Der obere Arm trägt, der untere stützt: du spürst beide Schultern arbeiten. Der Körper dreht nicht zur Pole ein.', caution: WRIST_CAUTION, easier: 'Die Fußspitzen bleiben am Boden und werden nur leicht.' },
+    flex: { nameEn: 'Split Grip Holds', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 3, load: 4, rest: 60, needs: ['pole'], how: ['Seitlich neben der Pole stehen. Die obere Hand greift über Kopfhöhe im normalen Griff, die untere unter Hüfthöhe mit gestrecktem Arm, der Zeigefinger zeigt an der Pole nach unten.', 'Oben ziehen, unten wegdrücken und den Körper von der Pole weglehnen, bis die Füße leicht werden.', 'Beide Füße vom Boden lösen, die Knie leicht anziehen und halten. Kontrolliert absetzen.'], cue: 'Der obere Arm trägt fast das ganze Gewicht, der untere hält den Körper von der Pole weg. Das untere Handgelenk bleibt gerade in einer Linie mit dem Ellbogen und knickt nicht zur Seite.', caution: `${WRIST_CAUTION} Erst üben, wenn der Split Grip im Kniestand sicher sitzt. ${SHOW_FIRST}`, easier: 'Die Fußspitzen bleiben am Boden und werden nur leicht.' },
   },
   {
     id: 'flex-pole-split-grip-leg-lift',
@@ -226,7 +280,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['trizeps', 'unterarme', 'hueftbeuger', 'bizeps'],
     unit: 'reps',
     range: [3, 5],
-    flex: { nameEn: 'Split Grip Leg Lifts', methods: ['aktiv', 'kompression', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 4, load: 5, rest: 90, repSeconds: 5, needs: ['pole'], how: ['Im Split Grip seitlich an der Pole stehen und Spannung aufbauen: oben ziehen, unten drücken.', 'Beide Knie seitlich zur Brust heben, bis die Hüfte auf Höhe der unteren Hand ist. Fortgeschrittene heben die Beine in der Grätsche.', 'Zwei Sekunden halten und die Beine langsam senken.'], cue: 'Der obere Arm bleibt aktiv und entlastet den unteren. Die Beine heben, weil der Bauch arbeitet, nicht durch einen Absprung.', caution: `${WRIST_CAUTION} Erst üben, wenn die Split Grip Holds sicher zehn Sekunden halten.`, easier: 'Ein Knie heben, der andere Fuß bleibt leicht am Boden.' },
+    flex: { nameEn: 'Split Grip Leg Lifts', methods: ['aktiv', 'kompression', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 4, load: 5, rest: 120, repSeconds: 5, needs: ['pole'], how: ['Im Split Grip seitlich an der Pole stehen und Spannung aufbauen: oben ziehen, unten drücken.', 'Beide Beine gestreckt und mit gestreckten Zehen seitlich vom Boden heben.', 'Zwei Sekunden halten und die Beine langsam senken.'], cue: 'Der obere Arm muss richtig arbeiten, damit er den unteren entlastet: sonst drohen Schmerzen in Handgelenk oder Unterarm. Kein Absprung.', caution: `${WRIST_CAUTION} Erst üben, wenn der Split Grip im Kniestand sicher sitzt.`, easier: 'Die Knie anziehen statt die Beine zu strecken, oder ein Fuß bleibt leicht am Boden.' },
   },
   {
     id: 'flex-pole-tuck-flag',
@@ -235,7 +289,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['schulter_seite', 'trizeps', 'unterarme', 'bizeps'],
     unit: 'seconds',
     range: [3, 6],
-    flex: { nameEn: 'Tuck Flag Hold', methods: ['isometrisch', 'stabilitaet', 'loaded'], stretched: [], region: 'schultern', sides: true, level: 5, load: 5, rest: 120, needs: ['pole'], how: ['Im Split Grip seitlich an der Pole stehen, die Hände weiter auseinander als schulterbreit, beide Arme gestreckt.', 'Die Knie eng zur Brust ziehen und die Hüfte seitlich anheben, bis der Rumpf waagerecht neben der Pole liegt.', 'Halten und kontrolliert absenken.'], cue: 'Unten mit ganzer Kraft wegdrücken, oben ziehen, die Seite des Rumpfs fest machen. Lieber drei saubere Sekunden als sechs mit durchhängender Hüfte.', caution: `${WRIST_CAUTION} Nur ausgeruht, mit einer Matte unter der Pole und erst, wenn die Split Grip Leg Lifts sicher sitzen.`, easier: 'Die Hüfte nur so hoch heben, wie sie ruhig bleibt, oder ein Bein gestreckt nach unten hängen lassen.' },
+    flex: { nameEn: 'Tuck Flag Hold', methods: ['isometrisch', 'stabilitaet', 'loaded'], stretched: [], region: 'schultern', sides: true, level: 5, load: 5, rest: 150, needs: ['pole'], how: ['Im Split Grip seitlich an der Pole stehen: die untere Hand unter Hüfthöhe, die obere über dem Kopf, beide Arme gestreckt. Die Hände nicht zu weit auseinander setzen.', 'Die Knie eng zur Brust ziehen und die Hüfte seitlich anheben, bis der Rumpf waagerecht neben der Pole liegt.', 'Halten und kontrolliert absenken.'], cue: 'Unten wegdrücken wie im Handstand, oben ziehen, die Seite des Rumpfs fest machen. Lieber drei saubere Sekunden als sechs mit durchhängender Hüfte.', caution: `${WRIST_CAUTION} Nur ausgeruht und mit einer Matte unter der Pole. ${SHOW_FIRST}`, easier: 'Die Hüfte nur so hoch heben, wie sie ruhig bleibt, oder ein Bein gestreckt nach unten hängen lassen.' },
   },
   {
     id: 'flex-pole-iron-x-negativ',
@@ -244,7 +298,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['schulter_seite', 'trizeps', 'unterarme', 'adduktoren', 'glutes'],
     unit: 'reps',
     range: [2, 3],
-    flex: { nameEn: 'Iron X Negatives', methods: ['exzentrisch', 'stabilitaet', 'loaded'], stretched: [], region: 'schultern', sides: true, level: 5, load: 5, rest: 120, repSeconds: 8, needs: ['pole'], how: ['Über deinen sicheren Weg in die Ayesha oder den gegrätschten Handstand an der Pole gehen, beide Arme gestreckt.', 'Die Beine weit geöffnet lassen und den Körper langsam seitlich Richtung Waagerechte kippen, so weit du es hältst.', 'Am tiefsten kontrollierten Punkt kurz halten, die Knie anziehen und die Füße aufsetzen.'], cue: 'Der untere Arm drückt, der obere zieht, die Hüfte bleibt gestreckt. Der Weg ist am Anfang kurz: jeder Zentimeter tiefer zählt.', caution: `${WRIST_CAUTION} Nur ausgeruht, mit Matte und Hilfestellung, und nur mit einer sicheren Ayesha.`, easier: 'Mit angezogenen Knien statt mit gestreckten Beinen kippen.' },
+    flex: { nameEn: 'Iron X Negatives', methods: ['exzentrisch', 'stabilitaet', 'loaded'], stretched: [], region: 'schultern', sides: true, level: 5, load: 5, rest: 150, repSeconds: 8, needs: ['pole'], how: ['Über deinen sicheren Weg in die Ayesha oder den gegrätschten Handstand an der Pole gehen, beide Arme gestreckt.', 'Die Beine weit gegrätscht lassen und den Körper langsam seitlich Richtung Waagerechte senken, so weit du es hältst.', 'Am tiefsten kontrollierten Punkt kurz halten, die Knie anziehen und die Füße aufsetzen.'], cue: 'Der untere Arm drückt aktiv weg wie im Handstand, der obere zieht. Die Rippen bleiben geschlossen, der untere Rücken geht nicht ins Hohlkreuz. Je weiter die Grätsche, desto kürzer der Hebel und desto leichter der Halt.', caution: `${WRIST_CAUTION} Nur ausgeruht, mit Matte und Hilfestellung, und nur mit sicherer Ayesha und sicherem Handspring.`, easier: 'Ein Knie anziehen: das verkürzt den Hebel.' },
   },
   {
     id: 'flex-pole-handspring-kick',
@@ -253,9 +307,13 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['schulter_vorne', 'ruecken_lat', 'hamstrings', 'unterarme'],
     unit: 'reps',
     range: [5, 6],
-    flex: { nameEn: 'Handspring Kick Drill', methods: ['aktiv', 'dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 4, load: 4, rest: 60, repSeconds: 4, needs: ['pole'], how: ['Im Griff für deinen Handspring seitlich an der Pole stehen, das äußere Bein steht als Schwungbein hinten.', 'Den Oberkörper zur unteren Hand neigen und das Schwungbein gestreckt nach oben führen, das Standbein drückt sich nur leicht ab und bleibt nah am Boden.', 'Am höchsten Punkt kurz die Spannung halten und auf demselben Weg zurück in den Stand.'], cue: 'Die Arme sind fest, bevor das Bein steigt: oben ziehen, unten drücken. Du übst den Weg, nicht den Überschlag.', caution: `${WRIST_CAUTION} Nicht in den Griff hineinspringen oder hineinwerfen. Höchstens wenige saubere Wiederholungen: mit müden Schultern aufhören.`, easier: 'Nur den Oberkörper neigen und das Schwungbein bis zur Waagerechten heben, das Standbein bleibt am Boden.' },
+    flex: { nameEn: 'Handspring Kick Drill', methods: ['aktiv', 'dynamisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 4, load: 4, rest: 60, repSeconds: 4, needs: ['pole'], how: ['Seitlich an der Pole stehen, der Bauchnabel zeigt zur Pole. Die untere Hand greift unter Hüfthöhe im Split Grip, die obere darüber, ohne den Arm zu überstrecken. Zurücktreten, bis beide Arme gestreckt sind; der Kopf ist etwa eine Handbreit von der Pole.', 'Oben ziehen, unten drücken. Dann das Bein auf der Seite des oberen Arms gestreckt nach hinten oben schwingen, das andere drückt sich nur leicht ab.', 'Am höchsten Punkt kurz die Spannung spüren und auf demselben Weg zurück in den Stand.'], cue: 'Die Arme sind fest, bevor das Bein steigt. Du übst Ziehen, Drücken und Schwingen zusammen, bis du dich leicht fühlst, nicht den Überschlag.', caution: `${WRIST_CAUTION} Nicht in den Griff hineinspringen oder hineinwerfen. Höchstens wenige saubere Wiederholungen: mit müden Schultern aufhören.`, easier: 'Nur den Oberkörper neigen und das Schwungbein bis zur Waagerechten heben, das Standbein bleibt am Boden.' },
   },
   // An der Pole: Shoulder Mount
+  // Quellen: thepolept.com (Tabletops 3 × 8–10 mit 30 Sek. Pause: an die Pole auf der Schulter gewöhnen, ohne das ganze Gewicht);
+  // thepolephysio.com (Cup Grip, Pole auf dem oberen Trapezmuskel und nicht auf dem Schlüsselbein, Ellbogen zueinander ziehen);
+  // thechromeninja.pages.dev und rubberbanditz.com (Hand auf der Schulterseite tiefer, Hangman 3–5 Sek., Tucks im Sitzen: erst
+  // die Hüfte, dann die Knie, Negative in 5–8 Sek., nie fallen lassen); polefreaks.com (Hangman, ein Bein, dann beide zum Tuck).
   {
     id: 'flex-pole-shoulder-mount-tabletop',
     name: 'Shoulder Mount Tabletop',
@@ -263,7 +321,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['bizeps', 'unterarme', 'glutes'],
     unit: 'reps',
     range: [8, 10],
-    flex: { nameEn: 'Shoulder Mount Tabletop', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, repSeconds: 4, needs: ['pole'], how: ['Mit dem Rücken zur Pole stehen und sie auf eine Schulter legen. Beide Hände greifen über dem Kopf im Cup Grip: die Daumen liegen neben den Fingern.', 'In die Knie gehen und die Füße etwas nach vorn stellen, bis du an den Armen hängst.', 'Mit den Armen ziehen und die Hüfte heben, bis Knie, Hüfte und Schultern eine waagerechte Linie bilden. Kurz halten, langsam senken.'], cue: 'Die Ellbogen ziehen nach unten zu den Rippen, die Schulter drückt in die Pole. Die Füße bleiben am Boden und nehmen nur so viel Gewicht wie nötig.', caution: NECK_CAUTION, easier: 'Die Hüfte nur halb heben und mehr Gewicht auf den Füßen lassen.' },
+    flex: { nameEn: 'Shoulder Mount Tabletop', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 3, rest: 30, repSeconds: 4, needs: ['pole'], how: ['Mit dem Rücken zur Pole stehen und sie auf eine Schulter legen. Beide Hände greifen über dieser Schulter im Cup Grip (Daumen neben den Fingern): die Hand auf der Seite der Schulter etwa auf Augenhöhe, die andere darüber.', 'In die Knie gehen und die Füße etwas nach vorn stellen, bis du an den Armen hängst.', 'Die Ellbogen zueinander und nach unten ziehen und die Hüfte heben, bis Knie, Hüfte und Schultern eine waagerechte Linie bilden. Kurz halten, langsam senken.'], cue: 'Du gewöhnst dich an die Pole auf der Schulter, ohne dein ganzes Gewicht hineinzugeben. Die Füße bleiben am Boden, die Schulter drückt in die Pole.', caution: NECK_CAUTION, easier: 'Die Hüfte nur halb heben und mehr Gewicht auf den Füßen lassen.' },
   },
   {
     id: 'flex-pole-floor-shoulder-mount-tucks',
@@ -272,7 +330,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['hueftbeuger', 'bizeps', 'unterarme'],
     unit: 'reps',
     range: [6, 8],
-    flex: { nameEn: 'Floor Shoulder Mount Tucks', methods: ['aktiv', 'kompression'], stretched: [], region: 'huefte', sides: true, level: 3, load: 3, rest: 45, repSeconds: 4, needs: ['pole'], how: ['Auf den Rücken legen, der Kopf liegt neben der Pole, sie berührt eine Schulter. Beide Hände greifen die Pole über dem Kopf im Cup Grip.', 'Die Ellbogen nach unten ziehen, die Knie zur Brust nehmen und die Hüfte einrollen, bis sie über den Schultern steht.', 'Oben kurz halten und Wirbel für Wirbel langsam abrollen.'], cue: 'Die Schulter drückt gegen die Pole, die Arme ziehen. Die Bewegung ist dieselbe wie später im Shoulder Mount, nur mit dem Boden als Hilfe.', caution: `${FLOOR_NECK_CAUTION} ${NECK_CAUTION}`, easier: 'Nur die Knie zur Brust ziehen, die Hüfte bleibt am Boden.' },
+    flex: { nameEn: 'Floor Shoulder Mount Tucks', methods: ['aktiv', 'kompression'], stretched: [], region: 'huefte', sides: true, level: 3, load: 3, rest: 45, repSeconds: 4, needs: ['pole'], how: ['Mit dem Rücken zur Pole auf den Boden setzen, sie liegt auf einer Schulter. Beide Hände greifen über dieser Schulter im Cup Grip, die Hand auf der Seite der Schulter tiefer.', 'Kräftig an der Pole nach unten ziehen, die Brust heben und zuerst die Hüfte vom Boden lösen.', 'Dann die Knie zur Brust ziehen, kurz halten und langsam absetzen. Schon wenige Zentimeter zählen.'], cue: 'Erst die Hüfte, dann die Knie. Die Schulter drückt in die Pole, die Arme ziehen: wer nur hängt, rutscht ab.', caution: NECK_CAUTION, easier: 'Nur die Hüfte ein kleines Stück anheben, die Füße bleiben am Boden.' },
   },
   {
     id: 'flex-pole-shoulder-mount-knee-tucks',
@@ -280,8 +338,8 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     primary: ['core', 'ruecken_lat'],
     secondary: ['hueftbeuger', 'bizeps', 'unterarme'],
     unit: 'reps',
-    range: [4, 6],
-    flex: { nameEn: 'Standing Shoulder Mount Knee Tucks', methods: ['aktiv', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 4, load: 4, rest: 75, repSeconds: 5, needs: ['pole'], how: ['Mit dem Rücken zur Pole stehen, sie liegt auf einer Schulter, beide Hände greifen über dem Kopf im Cup Grip.', 'Die Ellbogen nach unten ziehen und beide Knie zur Brust heben, bis die Füße frei hängen.', 'Zwei Sekunden halten und die Füße langsam absetzen. Die Hüfte geht dabei nicht über Kopf.'], cue: 'Erst ziehen, dann heben. Die Schulter bleibt fest an der Pole, der Blick geht nach vorn oben.', caution: NECK_CAUTION, easier: 'Ein Knie nach dem anderen heben, eine Fußspitze bleibt am Boden.' },
+    range: [3, 5],
+    flex: { nameEn: 'Standing Shoulder Mount Knee Tucks', methods: ['aktiv', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 4, load: 4, rest: 75, repSeconds: 5, needs: ['pole'], how: ['Mit dem Rücken zur Pole stehen, einen kleinen Schritt davor, sie liegt auf einer Schulter. Beide Hände greifen im Cup Grip, die Hand auf der Seite der Schulter etwa auf Augenhöhe, die andere darüber.', 'Die Schulter in die Pole drücken, die Ellbogen zueinander ziehen, die Brust heben und so kräftig ziehen, dass die Füße abheben (Hangman).', 'Erst ein Knie, dann beide zur Brust ziehen, zwei Sekunden halten und die Füße langsam absetzen. Die Hüfte geht dabei nicht über Kopf.'], cue: 'Erst ziehen, dann heben: nicht springen und nicht mit den Beinen Schwung holen. Der Blick geht leicht nach oben.', caution: NECK_CAUTION, easier: 'Nur den Hangman drei bis fünf Sekunden halten, die Beine hängen.' },
   },
   {
     id: 'flex-pole-shoulder-mount-negativ',
@@ -290,9 +348,14 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['hueftbeuger', 'bizeps', 'unterarme'],
     unit: 'reps',
     range: [2, 4],
-    flex: { nameEn: 'Shoulder Mount Negatives', methods: ['exzentrisch', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 4, load: 5, rest: 90, repSeconds: 8, needs: ['pole'], how: ['Über deinen sicheren Shoulder Mount vom Boden in die Grätsche über Kopf gehen.', 'Die Beine bleiben weg von der Pole. Die Hüfte in etwa fünf Sekunden senken, die Arme ziehen die ganze Zeit.', 'Die Füße leise aufsetzen und erst dann den Griff lösen.'], cue: 'Die Schulter bleibt bis zum Schluss an der Pole. Je langsamer das letzte Drittel, desto mehr bringt die Wiederholung.', caution: `${NECK_CAUTION} ${INVERT_CAUTION}`, easier: 'Mit angezogenen Knien senken.' },
+    flex: { nameEn: 'Shoulder Mount Negatives', methods: ['exzentrisch', 'kompression', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 4, load: 5, rest: 120, repSeconds: 8, needs: ['pole'], how: ['Über deinen sicheren Shoulder Mount vom Boden oder mit Hilfestellung in die Position über Kopf gehen.', 'Die Beine bleiben weg von der Pole. Die Hüfte in fünf bis acht Sekunden senken, die Arme ziehen die ganze Zeit.', 'Die Füße leise aufsetzen und erst dann den Griff lösen.'], cue: 'Nie fallen lassen: du behältst die Kontrolle bis zum Boden. Die Schulter bleibt bis zum Schluss an der Pole.', caution: `${NECK_CAUTION} ${INVERT_CAUTION}`, easier: 'Mit angezogenen Knien senken.' },
   },
   // An der Pole: Caterpillar, Butterfly, Ayesha
+  // Quellen: thepolephysio.com (Butterfly: unterer Arm schiebt aus dem Schulterblatt weg und ist nicht ganz durchgedrückt, oberer
+  // zieht, Hüfte, Schulter und Handgelenk übereinander, vorderes Bein gehakt; aus dem Extended Butterfly in den Pike oder
+  // Inverted D als Vorstufe der Ayesha; Ayesha: Blick zur oberen Hand); polefreaks.com (untere Hand tief, hinteres Bein
+  // wegschieben löst die Hüfte, oben ziehen, nach oben schauen).
+  // Ohne Quelle: beide Caterpillar-Übungen (nur Forenhinweise auf studioveena.com) und der Butterfly-Halt vom Boden.
   {
     id: 'flex-pole-caterpillar-stuetz',
     name: 'Caterpillar-Stütz aus dem Inverted Crucifix',
@@ -300,7 +363,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['ruecken_lat', 'unterarme', 'core', 'adduktoren'],
     unit: 'seconds',
     range: [5, 8],
-    flex: { nameEn: 'Caterpillar Support Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 3, load: 4, rest: 75, needs: ['pole'], how: ['Im Inverted Crucifix hängen, die Beine klemmen fest. Die Brust zeigt zur Pole.', 'Die untere Hand tief unter dem Kopf an die Pole setzen und den Arm strecken, die obere Hand greift auf Brusthöhe, der Ellbogen liegt an der Pole.', 'Mit dem unteren Arm wegdrücken und Gewicht in die Arme nehmen, ohne die Beine zu lösen. Halten, dann zurück in den Inverted Crucifix.'], cue: 'Der untere Arm drückt den Körper von der Pole weg, die Beine klemmen weiter. Die Hüfte bleibt nah an der Pole.', caution: `${WRIST_CAUTION} ${INVERT_CAUTION}`, easier: 'Nur die Hände setzen und Druck aufbauen, das Gewicht bleibt in den Beinen.' },
+    flex: { nameEn: 'Caterpillar Support Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 3, load: 4, rest: 75, needs: ['pole'], how: ['Im Inverted Crucifix hängen, die Beine klemmen fest. Die Brust zeigt zur Pole.', 'Die untere Hand tief unter dem Kopf an die Pole setzen und den Arm strecken, die obere Hand greift auf Brusthöhe, der Ellbogen liegt an der Pole.', 'Mit dem unteren Arm wegdrücken und Gewicht in die Arme nehmen, ohne die Beine zu lösen. Halten, dann zurück in den Inverted Crucifix.'], cue: 'Der untere Arm drückt den Körper von der Pole weg, die Beine klemmen weiter. Der Körper rückt dabei leicht zur Schulter des gebeugten Arms.', caution: `${WRIST_CAUTION} ${INVERT_CAUTION} ${SHOW_FIRST}`, easier: 'Nur die Hände setzen und Druck aufbauen, das Gewicht bleibt in den Beinen.' },
   },
   {
     id: 'flex-pole-caterpillar-pull-ups',
@@ -309,7 +372,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['trizeps', 'unterarme', 'core', 'adduktoren'],
     unit: 'reps',
     range: [3, 5],
-    flex: { nameEn: 'Caterpillar Pull-ups', methods: ['aktiv', 'loaded', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 4, load: 5, rest: 90, repSeconds: 5, needs: ['pole'], how: ['Im Caterpillar stehen: kopfüber, die Brust zur Pole, die Beine klemmen, der untere Arm stützt gestreckt, der obere greift auf Brusthöhe.', 'Die Beine leicht lösen und die Hüfte mit den Armen ein Stück an der Pole nach oben ziehen.', 'Die Beine wieder festklemmen, die Arme zurück in die Ausgangsstellung setzen. Das ist eine Wiederholung.'], cue: 'Kleine Wege: wenige Zentimeter je Zug genügen. Die Beine klemmen, bevor die Hände umgreifen.', caution: `${WRIST_CAUTION} ${INVERT_CAUTION}`, easier: 'Caterpillar-Stütz: nur Gewicht in die Arme nehmen und halten.' },
+    flex: { nameEn: 'Caterpillar Pull-ups', methods: ['aktiv', 'loaded', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 4, load: 5, rest: 120, repSeconds: 5, needs: ['pole'], how: ['Im Caterpillar stehen: kopfüber, die Brust zur Pole, die Beine klemmen, der untere Arm stützt gestreckt, der obere greift auf Brusthöhe.', 'Die Beine leicht lösen und die Hüfte mit den Armen ein Stück an der Pole nach oben ziehen.', 'Die Beine wieder festklemmen, die Arme zurück in die Ausgangsstellung setzen. Das ist eine Wiederholung.'], cue: 'Kleine Wege: wenige Zentimeter je Zug genügen. Die Beine klemmen, bevor die Hände umgreifen.', caution: `${WRIST_CAUTION} ${INVERT_CAUTION} ${SHOW_FIRST}`, easier: 'Caterpillar-Stütz: nur Gewicht in die Arme nehmen und halten.' },
   },
   {
     id: 'flex-pole-butterfly-boden',
@@ -318,7 +381,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['trizeps', 'unterarme', 'core', 'hamstrings'],
     unit: 'seconds',
     range: [5, 10],
-    flex: { nameEn: 'Floor Butterfly Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 3, load: 3, rest: 60, needs: ['pole'], how: ['Dicht an der Pole auf den Rücken legen und die Beine an der Pole nach oben schieben, bis du auf den Schulterblättern liegst.', 'Die untere Hand greift tief mit gestrecktem Arm, die obere auf Hüfthöhe. Ein Bein hakt mit der Ferse hinter die Pole, das andere streckt sich von der Pole weg.', 'Unten drücken und oben ziehen, bis die Schultern leicht werden oder knapp abheben. Halten, langsam ablegen.'], cue: 'Das Gewicht wandert von den Schultern in die Arme. Das gehakte Bein zieht die Hüfte zur Pole.', caution: `${WRIST_CAUTION} ${FLOOR_NECK_CAUTION}`, easier: 'Beide Beine bleiben an der Pole, du übst nur Griff und Druck der Arme.' },
+    flex: { nameEn: 'Floor Butterfly Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 3, load: 3, rest: 60, needs: ['pole'], how: ['Dicht an der Pole auf den Rücken legen und die Beine an der Pole nach oben schieben, bis du auf den Schulterblättern liegst.', 'Die untere Hand greift tief, der Arm ist fast gestreckt; die obere greift auf Hüfthöhe. Ein Bein hakt vorn um die Pole, das andere streckt sich nach hinten von der Pole weg.', 'Unten drücken und oben ziehen, bis die Schultern leicht werden. Halten, langsam ablegen.'], cue: 'Der obere Arm zieht die Pole zu dir, der untere schiebt dich aus dem Schulterblatt heraus weg. Hüfte, Schulter und unteres Handgelenk stehen übereinander.', caution: `${WRIST_CAUTION} ${FLOOR_NECK_CAUTION} ${SHOW_FIRST}`, easier: 'Beide Beine bleiben an der Pole, du übst nur Griff und Druck der Arme.' },
   },
   {
     id: 'flex-pole-butterfly-hueftlift',
@@ -327,18 +390,23 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['trizeps', 'unterarme', 'core', 'glutes'],
     unit: 'reps',
     range: [4, 6],
-    flex: { nameEn: 'Butterfly Hip Lifts', methods: ['aktiv', 'stabilitaet', 'endrange'], stretched: [], region: 'schultern', sides: true, level: 4, load: 4, rest: 75, repSeconds: 5, needs: ['pole'], how: ['Im Butterfly stehen: kopfüber, unterer Arm gestreckt, oberer Arm gebeugt, ein Bein an der Pole gehakt, das andere nach hinten gestreckt.', 'Mit dem unteren Arm drücken und die Hüfte von der Pole wegschieben, der obere Arm wird dabei länger. Das gehakte Bein bleibt an der Pole.', 'Zwei Sekunden halten und die Hüfte zurück zur Pole ziehen.'], cue: 'Die Hüfte schiebt weg, die Schultern bleiben fest. Nur so weit, wie der Fuß sicher an der Pole bleibt.', caution: `${WRIST_CAUTION} ${INVERT_CAUTION}`, easier: 'Nur den oberen Arm ein Stück strecken, die Hüfte bleibt nah an der Pole.' },
+    flex: { nameEn: 'Butterfly Hip Lifts', methods: ['aktiv', 'stabilitaet', 'endrange'], stretched: [], region: 'schultern', sides: true, level: 4, load: 4, rest: 75, repSeconds: 5, needs: ['pole'], how: ['Im Butterfly stehen: kopfüber, die untere Hand tief mit fast gestrecktem Arm, die obere zieht, ein Bein vorn an der Pole gehakt, das andere nach hinten gestreckt.', 'Das hintere Bein weit von der Pole wegschieben: so löst sich die Hüfte von der Pole. Gleichzeitig mit dem oberen Arm ziehen und mit dem unteren drücken.', 'Zwei Sekunden halten und die Hüfte zurück zur Pole bringen.'], cue: 'Der Blick geht nach oben zur Decke oder zur Spitze der Pole: das hilft dem Gleichgewicht. Der untere Arm schiebt aktiv weg und hängt nicht in der Schulter.', caution: `${WRIST_CAUTION} ${INVERT_CAUTION}`, easier: 'Nur den oberen Arm ein Stück strecken, die Hüfte bleibt nah an der Pole.' },
   },
   {
     id: 'flex-pole-ayesha-vorstufe',
-    name: 'Ayesha-Vorstufe: Fuß lösen im Butterfly',
+    name: 'Ayesha-Vorstufe: Pike an der Pole (Inverted D)',
     primary: ['schulter_vorne', 'ruecken_lat', 'core'],
     secondary: ['trizeps', 'unterarme', 'bizeps', 'hueftbeuger'],
-    unit: 'reps',
-    range: [3, 4],
-    flex: { nameEn: 'Ayesha Prep: Butterfly Foot Releases', methods: ['aktiv', 'isometrisch', 'stabilitaet', 'balance'], stretched: [], region: 'schultern', sides: true, level: 4, load: 5, rest: 90, repSeconds: 6, needs: ['pole'], how: ['Im Butterfly oder Extended Butterfly stehen, beide Arme fest: unten drücken, oben ziehen.', 'Das freie Bein in die Grätsche nach vorn bringen und den gehakten Fuß einen Moment von der Pole lösen.', 'Zwei Sekunden in der Grätsche halten, den Fuß wieder an die Pole setzen.'], cue: 'Die Hüfte steht über den Schultern, der Blick geht zur oberen Hand. Der Fuß löst sich, weil die Arme tragen, nicht weil du dich abstößt.', caution: `${WRIST_CAUTION} ${INVERT_CAUTION}`, easier: 'Den Fuß nur entlasten, er bleibt mit leichtem Kontakt an der Pole.' },
+    unit: 'seconds',
+    range: [5, 8],
+    flex: { nameEn: 'Ayesha Prep: Pole Pike (Inverted D)', methods: ['aktiv', 'isometrisch', 'stabilitaet', 'balance'], stretched: [], region: 'schultern', sides: true, level: 4, load: 5, rest: 120, needs: ['pole'], how: ['Im sicheren Extended Butterfly stehen, beide Arme fest: unten drücken, oben ziehen.', 'Das hintere Bein ebenfalls an die Pole bringen und den Rumpf gerade zur Pole ausrichten: beide Beine sind gestreckt, die Füße liegen an der Pole (Pike oder Inverted D).', 'Halten und über den Butterfly kontrolliert zurück.'], cue: 'Die Hüfte steht über den Schultern, der Blick geht zur oberen Hand und nicht zum Boden. Der Rumpf bleibt gerade und knickt nicht zur Seite.', caution: `${WRIST_CAUTION} ${INVERT_CAUTION}`, easier: 'Im Extended Butterfly bleiben und nur den Rumpf gerade zur Pole ausrichten.' },
   },
   // An der Pole: Beine und Kontaktpunkte
+  // Quellen: thepolephysio.com („Grips and Holds" Teil 2: Climb und Crucifix halten über die Innenseiten der Knie, vorderes Bein
+  // zieht, hinteres schiebt; Pole Sit über die Oberschenkel-Innenseiten; Kniekehle mit gestreckten Zehen; Leg-Hang-Artikel: tief
+  // in der Kniekehle haken, Taille und Achsel als weitere Punkte, freies Bein zieht nach unten, erst beide Hände, Position zuerst
+  // am Boden üben; Superman: am Boden an den Druck gewöhnen); polefreaks.com (Climb: Hände, Beine, Knöchel kreuzen; Superman:
+  // untere Hand tief, Finger nach unten). Ohne Quelle: Crucifix Squats. Nur Prinzip: Crucifix-Klemme, Superman am Boden.
   {
     id: 'flex-pole-climb-hold',
     name: 'Climb-Position halten',
@@ -346,7 +414,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['bizeps', 'unterarme', 'quads', 'core'],
     unit: 'seconds',
     range: [8, 12],
-    flex: { nameEn: 'Climb Position Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 1, load: 3, rest: 45, needs: ['pole'], how: ['Vor der Pole stehen und sie mit beiden Händen über Kopfhöhe greifen.', 'Ein Schienbein quer vor die Pole legen, das Knie zeigt nach außen. Den anderen Fuß von hinten dagegen setzen, die Knie klemmen die Pole.', 'Mit den Armen leicht ziehen, das Standbein lösen und halten. Kontrolliert absetzen.'], cue: 'Knie und Fußrücken drücken von beiden Seiten gegen die Pole. Die Arme halten dich nur an der Pole, die Beine tragen.', caution: SKIN_CAUTION, easier: 'Den hinteren Fuß nur kurz vom Boden lösen und wieder absetzen.' },
+    flex: { nameEn: 'Climb Position Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 1, load: 3, rest: 45, needs: ['pole'], how: ['Vor der Pole stehen und sie mit beiden Händen über Kopfhöhe greifen, die stärkere Hand oben.', 'Das stärkere Bein an die Pole legen: Knie und Schienbein innen an der Pole, der Fuß hakt dahinter. Mit den Armen ziehen, vom Boden abdrücken und das zweite Bein von vorn dazunehmen, sodass die Knöchel sich um die Pole kreuzen.', 'Die Pole zwischen den Knien und Unterschenkeln klemmen und halten. Kontrolliert absetzen.'], cue: 'Die Innenseiten der Knie klemmen: das vordere Bein zieht, das hintere schiebt. Die Beine wickeln sich nicht wie an einem Seil um die Pole.', caution: SKIN_CAUTION, easier: 'Den hinteren Fuß nur kurz vom Boden lösen und wieder absetzen.' },
   },
   {
     id: 'flex-pole-climbs',
@@ -364,7 +432,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['core', 'glutes'],
     unit: 'seconds',
     range: [10, 20],
-    flex: { nameEn: 'Pole Sit Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'beine', level: 1, load: 2, rest: 30, needs: ['pole'], how: ['Aus der Climb-Position oder mit einem kleinen Zug der Arme die Pole hoch zwischen die Oberschenkel nehmen.', 'Die Beine kreuzen, die Oberschenkel fest zusammendrücken und die Hüfte leicht nach vorn schieben.', 'Die Hände nach und nach entlasten, bis sie nur noch leicht an der Pole liegen oder frei sind. Halten, dann mit den Händen greifen und absteigen.'], cue: 'Die Pole sitzt ganz oben zwischen den Oberschenkeln. Je fester die Knie zusammendrücken, desto weniger brennt die Haut.', caution: SKIN_CAUTION, easier: 'Beide Hände bleiben an der Pole und tragen mit.' },
+    flex: { nameEn: 'Pole Sit Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'beine', level: 1, load: 2, rest: 30, needs: ['pole'], how: ['Aus der Climb-Position oder mit einem kleinen Zug der Arme die Pole hoch zwischen die Oberschenkel nehmen.', 'Die Beine kreuzen und die Oberschenkel-Innenseiten fest zusammendrücken.', 'Die Hände nach und nach entlasten, bis sie nur noch leicht an der Pole liegen oder frei sind. Halten, dann mit den Händen greifen und absteigen.'], cue: 'Nur die Innenseiten der Oberschenkel halten dich, die Unterschenkel helfen nicht. Das ist einer der unangenehmsten Beingriffe: die Haut gewöhnt sich mit der Zeit.', caution: SKIN_CAUTION, easier: 'Beide Hände bleiben an der Pole und tragen mit.' },
   },
   {
     id: 'flex-pole-crucifix-hold',
@@ -373,7 +441,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['quads', 'core', 'waden'],
     unit: 'seconds',
     range: [10, 15],
-    flex: { nameEn: 'Crucifix Leg Grip Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 2, load: 3, rest: 45, needs: ['pole'], how: ['Aus der Climb-Position einen Schritt über dem Boden die Beine strecken: die Pole klemmt zwischen Oberschenkeln, Knien und Füßen.', 'Die Hüfte an die Pole schieben und die Beine von beiden Seiten fest zusammendrücken.', 'Die Hände nach und nach entlasten, bis sie nur noch sichern. Halten, dann greifen und absteigen.'], cue: 'Drei Klemmpunkte: Oberschenkel, Knie, Fußrücken. Die Hände lösen sich erst, wenn die Beine dich sicher halten.', caution: SKIN_CAUTION, easier: 'Beide Hände bleiben an der Pole und tragen einen Teil des Gewichts.' },
+    flex: { nameEn: 'Crucifix Leg Grip Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 2, load: 3, rest: 45, needs: ['pole'], how: ['Aus der Climb-Position einen Schritt über dem Boden beide Knie von beiden Seiten fest an die Pole drücken, die Füße bleiben um die Pole gekreuzt.', 'Die Hüfte an die Pole schieben und den Oberkörper aufrichten.', 'Die Hände nach und nach entlasten, bis sie nur noch sichern. Halten, dann greifen und absteigen.'], cue: 'Der Halt kommt von den Innenseiten der Knie, wie beim Climb. Die Hände lösen sich erst, wenn die Beine dich sicher halten.', caution: SKIN_CAUTION, easier: 'Beide Hände bleiben an der Pole und tragen einen Teil des Gewichts.' },
   },
   {
     id: 'flex-pole-crucifix-squats',
@@ -382,7 +450,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['glutes', 'core', 'unterarme'],
     unit: 'reps',
     range: [6, 8],
-    flex: { nameEn: 'Crucifix Squats', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 2, load: 3, rest: 45, repSeconds: 4, needs: ['pole'], how: ['In der Crucifix-Klemme einen Schritt über dem Boden stehen, beide Hände halten die Pole auf Brusthöhe.', 'Die Knie beugen und die Hüfte nach hinten unten setzen, bis die Arme lang sind. Knie und Füße klemmen weiter.', 'Aus den Beinen wieder strecken und die Hüfte zurück an die Pole schieben.'], cue: 'Die Füße rutschen nicht: sie drücken von beiden Seiten gegen die Pole. Die Arme sichern, die Beine heben dich.', caution: SKIN_CAUTION, easier: 'Nur ein kleines Stück beugen und die Arme mitziehen lassen.' },
+    flex: { nameEn: 'Crucifix Squats', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 2, load: 3, rest: 45, repSeconds: 4, needs: ['pole'], how: ['In der Crucifix-Klemme einen Schritt über dem Boden stehen, beide Hände halten die Pole auf Brusthöhe.', 'Die Knie beugen und die Hüfte nach hinten unten setzen, bis die Arme lang sind. Knie und Füße klemmen weiter.', 'Aus den Beinen wieder strecken und die Hüfte zurück an die Pole schieben.'], cue: 'Die Füße rutschen nicht: sie drücken von beiden Seiten gegen die Pole. Die Arme sichern, die Beine heben dich.', caution: `${SKIN_CAUTION} Für diese Übung haben wir keine schriftliche Anleitung gefunden: nur einen Schritt über dem Boden üben, die Hände bleiben an der Pole.`, easier: 'Nur ein kleines Stück beugen und die Arme mitziehen lassen.' },
   },
   {
     id: 'flex-pole-kniekehle-boden',
@@ -391,7 +459,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['glutes', 'core', 'waden'],
     unit: 'reps',
     range: [8, 10],
-    flex: { nameEn: 'Floor Knee Hook Lifts', methods: ['aktiv', 'isometrisch'], stretched: [], region: 'beine', sides: true, level: 2, load: 2, rest: 30, repSeconds: 5, needs: ['pole'], how: ['Auf den Rücken legen, der Po liegt dicht an der Pole. Ein Bein mit der Kniekehle um die Pole haken, das andere ist aufgestellt.', 'Die Ferse des gehakten Beins kräftig Richtung Po ziehen und die Hüfte vom Boden heben.', 'Drei Sekunden halten, die Ferse zieht die ganze Zeit. Langsam ablegen.'], cue: 'Die Pole sitzt tief in der Kniekehle, die Zehen sind gestreckt. Du sollst die Rückseite des Oberschenkels deutlich spüren.', caution: 'Bei einem Krampf oder einem Stich hinten im Oberschenkel sofort lösen. Die Haut in der Kniekehle ist empfindlich: mit kurzen Halten beginnen.', easier: 'Die Hüfte am Boden lassen und nur die Ferse gegen die Pole ziehen.' },
+    flex: { nameEn: 'Floor Knee Hook Lifts', methods: ['aktiv', 'isometrisch'], stretched: [], region: 'beine', sides: true, level: 2, load: 2, rest: 30, repSeconds: 5, needs: ['pole'], how: ['Auf den Rücken legen, der Po liegt dicht an der Pole. Ein Bein mit der Kniekehle tief um die Pole haken, das andere ist aufgestellt.', 'Die Ferse des gehakten Beins kräftig Richtung Po ziehen, die Zehen strecken und die Hüfte vom Boden heben.', 'Drei Sekunden halten, die Ferse zieht die ganze Zeit. Langsam ablegen.'], cue: 'Die Pole sitzt tief in der Kniekehle, nie am Unterschenkel oder Knöchel. Gestreckte Zehen helfen wirklich: die Wade beugt das Knie mit. Am Boden gewöhnt sich die Haut gefahrlos an den Druck.', caution: 'Bei einem Krampf oder einem Stich hinten im Oberschenkel sofort lösen. Die Haut in der Kniekehle ist empfindlich: mit kurzen Halten beginnen.', easier: 'Die Hüfte am Boden lassen und nur die Ferse gegen die Pole ziehen.' },
   },
   {
     id: 'flex-pole-leg-hang-gesichert',
@@ -400,16 +468,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['adduktoren', 'glutes', 'unterarme'],
     unit: 'seconds',
     range: [5, 10],
-    flex: { nameEn: 'Hands-On Leg Hang Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 3, load: 3, rest: 60, needs: ['pole'], how: ['In deinen sicheren Invert gehen und ein Bein mit der Kniekehle fest um die Pole haken. Das andere Bein streckt sich lang nach hinten unten.', 'Die Pole liegt in der Kniekehle und an der Seite des Rumpfs. Die Ferse des gehakten Beins zieht zum Po.', 'Beide Hände bleiben an der Pole und geben nur so viel Gewicht ab, wie das Bein sicher hält. Halten, dann zurück in den Invert und herunter.'], cue: 'Erst klemmen, dann entlasten. Das freie Bein zieht aktiv nach unten: das presst die Kniekehle fester an die Pole.', caution: `${INVERT_CAUTION} Die Hände lösen sich in dieser Übung nie ganz.`, easier: 'Nur einhaken und sofort zurück in den Invert, ohne Gewicht abzugeben.' },
-  },
-  {
-    id: 'flex-pole-brass-monkey-boden',
-    name: 'Brass-Monkey-Position am Boden',
-    primary: ['hamstrings', 'core'],
-    secondary: ['ruecken_lat', 'bizeps', 'unterarme', 'glutes'],
-    unit: 'seconds',
-    range: [5, 8],
-    flex: { nameEn: 'Floor Brass Monkey Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 3, load: 3, rest: 45, needs: ['pole'], how: ['Auf den Rücken legen, die Pole steht neben einer Schulter. Die Hand dieser Seite greift die Pole über dem Kopf, der Ellbogen zeigt nach oben, die Pole liegt hinter der Schulter am Oberarm.', 'Das Knie derselben Seite hoch um die Pole haken, die Ferse zieht zum Po. Das andere Bein streckt sich lang.', 'Mit Arm und Kniekehle ziehen und die Hüfte seitlich vom Boden heben. Halten, langsam ablegen.'], cue: 'Knie und Ellbogen derselben Seite ziehen zueinander. Die Pole bleibt fest zwischen Oberarm, Schulter und Kniekehle.', caution: `${FLOOR_NECK_CAUTION} Bei Schmerz in der Schulter den Griff lösen.`, easier: 'Die freie Hand stützt am Boden mit.' },
+    flex: { nameEn: 'Hands-On Leg Hang Hold', methods: ['isometrisch', 'stabilitaet'], stretched: [], region: 'beine', sides: true, level: 3, load: 3, rest: 60, needs: ['pole'], how: ['Aus deinem sicheren Invert (am besten dem Chopper) ein Bein mit der Kniekehle tief um die Pole haken. Das andere Bein streckt sich aus der Hüfte Richtung Boden.', 'Die Pole liegt in der Kniekehle, an der Taille und hinten an Schulter und Achsel. Die Ferse des gehakten Beins zieht zum Boden.', 'Beide Hände bleiben an der Pole und geben nur so viel Gewicht ab, wie das Bein sicher hält. Halten, dann mit beiden Händen kräftig ziehen, den Hook lösen und kontrolliert herunter.'], cue: 'Tief in der Kniekehle haken, nie am Knöchel. Das freie Bein zieht aktiv nach unten und schwebt nicht. Lässt der Fuß locker, kann der Hook plötzlich aufgehen.', caution: `${INVERT_CAUTION} Die Hände lösen sich in dieser Übung nie ganz.`, easier: 'Die Position zuerst im Liegen am Boden einnehmen. Später löst sich zuerst die innere Hand, dann die äußere: das zeigt dir deine Trainerin.' },
   },
   {
     id: 'flex-pole-superman-boden',
@@ -418,9 +477,12 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['ruecken_oben', 'schulter_hinten', 'hamstrings'],
     unit: 'seconds',
     range: [5, 8],
-    flex: { nameEn: 'Floor Superman at the Pole', methods: ['isometrisch', 'endrange', 'stabilitaet'], stretched: ['hueftbeuger', 'brust'], region: 'ruecken', sides: true, level: 2, load: 3, rest: 45, needs: ['pole'], how: ['Auf den Bauch legen, die Pole steht zwischen den Oberschenkeln, dicht unter dem Po. Die Beine sind gestreckt und gekreuzt.', 'Eine Hand greift hinter dem Rücken die Pole, der Daumen zeigt nach unten. Der andere Arm streckt sich nach vorn.', 'Die Oberschenkel fest zusammendrücken, Brust und Beine vom Boden heben und halten. Langsam ablegen.'], cue: 'Die Oberschenkel klemmen, der hintere Arm zieht die Schulter zurück, die Brust schiebt nach vorn. Der Nacken bleibt lang.', caution: 'Kein Druck und kein Schmerz im unteren Rücken: dann weniger hoch heben. Die hintere Schulter nicht mit Gewalt nach hinten ziehen.', easier: 'Beide Hände vorn am Boden lassen und nur die Oberschenkel klemmen und die Brust heben.' },
+    flex: { nameEn: 'Floor Superman at the Pole', methods: ['isometrisch', 'endrange', 'stabilitaet'], stretched: ['hueftbeuger', 'brust'], region: 'ruecken', sides: true, level: 2, load: 3, rest: 45, needs: ['pole'], how: ['Auf den Bauch legen, die Pole steht zwischen den Oberschenkeln, dicht unter dem Po. Die Beine sind gestreckt.', 'Eine Hand greift hinter dem Körper tief an die Pole, die Finger zeigen nach unten. Der andere Arm streckt sich nach vorn.', 'Die Oberschenkel-Innenseiten fest zusammendrücken, Brust und Beine vom Boden heben und halten. Langsam ablegen.'], cue: 'Am Boden gewöhnen sich die Innenseiten der Oberschenkel langsam an die Pole. Die Oberschenkel klemmen, die Brust dreht leicht zur greifenden Hand auf, der Nacken bleibt lang.', caution: 'Kein Druck und kein Schmerz im unteren Rücken: dann weniger hoch heben. Die hintere Schulter nie mit Gewalt nach hinten ziehen. Der Ablauf dieser Bodenübung stammt von uns: nur die Idee, den Superman zuerst am Boden zu üben, ist belegt.', easier: 'Beide Hände vorn am Boden lassen und nur die Oberschenkel klemmen und die Brust heben.' },
   },
   // Ohne Pole: Klimmzugstange
+  // Quellen: acefitness.org (Pull-ups: Obergriff, Daumen umschließen, Schultern nach hinten unten, Kinn auf Stangenhöhe, kein
+  // Schwung, ganz ablassen); catalystathletics.com (Scap Pull-up, 1–3 × 10–15); healthline.com (Hanging Knee Raises: Becken zu
+  // den Rippen, kein Hohlkreuz, 3 × 10–15; Leg Raise bis zur Waagerechten). Ohne Quelle: aktives Hängen als eigene Übung.
   {
     id: 'flex-pole-dead-hang',
     name: 'Aktives Hängen',
@@ -436,8 +498,8 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     primary: ['ruecken_lat'],
     secondary: ['ruecken_oben', 'unterarme'],
     unit: 'reps',
-    range: [8, 10],
-    flex: { nameEn: 'Scapular Pull-ups', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', level: 1, load: 2, rest: 45, repSeconds: 3, needs: ['klimmzug'], how: ['Mit gestreckten Armen an der Klimmzugstange hängen.', 'Ohne die Ellbogen zu beugen die Schulterblätter nach unten und hinten ziehen: der Körper steigt ein paar Zentimeter.', 'Oben kurz halten und langsam zurück ins lange Hängen.'], cue: 'Die Arme bleiben gestreckt, der Weg ist kurz. Stell dir vor, du steckst die Schulterblätter in die Hosentaschen.', caution: BAR_CAUTION, easier: 'Die Fußspitzen auf einen Hocker stellen und einen Teil des Gewichts abnehmen.' },
+    range: [10, 12],
+    flex: { nameEn: 'Scapular Pull-ups', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', level: 1, load: 2, rest: 45, repSeconds: 3, needs: ['klimmzug'], how: ['Mit gestreckten Armen im Obergriff an der Klimmzugstange hängen und die Schultern locker zu den Ohren steigen lassen.', 'Ohne die Ellbogen zu beugen die Schulterblätter nach unten ziehen: der Körper steigt so hoch, wie es mit gestreckten Armen geht.', 'Oben kurz halten und kontrolliert zurück ins lange Hängen.'], cue: 'Die Arme bleiben gestreckt, der Weg ist kurz. Stell dir vor, du steckst die Schulterblätter in die Hosentaschen.', caution: BAR_CAUTION, easier: 'Die Fußspitzen auf einen Hocker stellen und einen Teil des Gewichts abnehmen.' },
   },
   {
     id: 'flex-pole-klimmzug-negativ',
@@ -455,7 +517,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['ruecken_oben', 'unterarme', 'core'],
     unit: 'reps',
     range: [3, 6],
-    flex: { nameEn: 'Pull-ups', methods: ['aktiv', 'loaded'], stretched: [], region: 'schultern', level: 3, load: 4, rest: 120, repSeconds: 4, needs: ['klimmzug'], how: ['Die Klimmzugstange schulterbreit von oben greifen und lang hängen.', 'Die Schulterblätter nach unten ziehen und hochziehen, bis das Kinn über der Klimmzugstange ist.', 'In zwei bis drei Sekunden absenken, bis die Arme gestreckt sind.'], cue: 'Die Ellbogen ziehen zu den Rippen, die Brust geht zur Stange. Kein Schwung: hör zwei Wiederholungen vor dem Versagen auf.', caution: BAR_CAUTION, easier: 'Mit einem Widerstandsband unter den Füßen oder als negative Klimmzüge.' },
+    flex: { nameEn: 'Pull-ups', methods: ['aktiv', 'loaded'], stretched: [], region: 'schultern', level: 3, load: 4, rest: 150, repSeconds: 4, needs: ['klimmzug'], how: ['Die Klimmzugstange im Obergriff greifen, die Daumen umschließen sie. Die Beine locker kreuzen und den Bauch anspannen.', 'Die Schultern nach hinten unten ziehen und dort lassen. Hochziehen, bis das Kinn auf Höhe der Stange ist, die Ellbogen gehen nach unten zu den Seiten.', 'Kurz halten und langsam absenken, bis die Arme ganz gestreckt sind.'], cue: 'Der Körper bleibt senkrecht und schwingt nicht, die Handgelenke bleiben gerade. Hör zwei Wiederholungen vor dem Versagen auf.', caution: BAR_CAUTION, easier: 'Mit einem Widerstandsband unter den Füßen oder als negative Klimmzüge.' },
   },
   {
     id: 'flex-pole-hanging-knee-raises',
@@ -463,8 +525,8 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     primary: ['core', 'hueftbeuger'],
     secondary: ['unterarme', 'ruecken_lat'],
     unit: 'reps',
-    range: [8, 10],
-    flex: { nameEn: 'Hanging Knee Raises', methods: ['aktiv', 'kompression'], stretched: [], region: 'huefte', level: 2, load: 3, rest: 60, repSeconds: 3, needs: ['klimmzug'], how: ['Aktiv an der Klimmzugstange hängen, die Schulterblätter leicht nach unten gezogen.', 'Beide Knie zur Brust ziehen und das Becken am Ende einrollen.', 'Langsam senken, ohne ins Schwingen zu kommen.'], cue: 'Das Einrollen des Beckens am Ende ist der wichtigste Teil: genau das hebt später die Hüfte im Invert.', caution: BAR_CAUTION, easier: 'In Rückenlage als Reverse Crunch.' },
+    range: [10, 12],
+    flex: { nameEn: 'Hanging Knee Raises', methods: ['aktiv', 'kompression'], stretched: [], region: 'huefte', level: 2, load: 3, rest: 60, repSeconds: 3, needs: ['klimmzug'], how: ['Im Obergriff an der Klimmzugstange hängen. Das Becken leicht zu den Rippen kippen und den Po nur locker anspannen.', 'Beide Knie zur Brust ziehen, der untere Bauch bleibt fest.', 'Langsam senken, ohne ins Schwingen zu kommen.'], cue: 'Kein Hohlkreuz und kein Schwung: lieber weniger Wiederholungen. Zwischen Schultern und Ohren bleibt Platz. Das eingerollte Becken ist genau das, was später die Hüfte im Invert hebt.', caution: BAR_CAUTION, easier: 'In Rückenlage als Reverse Crunch. Bereit für das Hängen bist du, wenn du 30 Sekunden hängen kannst.' },
   },
   {
     id: 'flex-pole-hanging-leg-raises',
@@ -473,9 +535,13 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['unterarme', 'ruecken_lat', 'quads'],
     unit: 'reps',
     range: [5, 8],
-    flex: { nameEn: 'Hanging Leg Raises', methods: ['aktiv', 'kompression', 'endrange'], stretched: ['hamstrings'], region: 'huefte', level: 3, load: 4, rest: 75, repSeconds: 4, needs: ['klimmzug'], how: ['Aktiv an der Klimmzugstange hängen, die Beine geschlossen und gestreckt.', 'Die gestreckten Beine mindestens bis zur Waagerechten heben, wer kann bis zur Stange.', 'In drei Sekunden senken, ohne zu schwingen.'], cue: 'Die Knie bleiben gestreckt. Die Arme ziehen leicht nach unten mit, als wolltest du die Stange zur Hüfte drücken.', caution: BAR_CAUTION, easier: 'Hanging Knee Raises oder ein Bein gestreckt, eines angezogen.' },
+    flex: { nameEn: 'Hanging Leg Raises', methods: ['aktiv', 'kompression', 'endrange'], stretched: ['hamstrings'], region: 'huefte', level: 3, load: 4, rest: 75, repSeconds: 4, needs: ['klimmzug'], how: ['Im Obergriff an der Klimmzugstange hängen, die Beine geschlossen und gestreckt, das Becken leicht eingerollt.', 'Die gestreckten Beine heben, bis sie waagerecht sind.', 'In drei Sekunden senken, ohne zu schwingen.'], cue: 'Die Knie bleiben gestreckt, der untere Rücken geht nicht ins Hohlkreuz. Ohne Schwung: sonst arbeitet der Bauch kaum mit.', caution: BAR_CAUTION, easier: 'Hanging Knee Raises oder ein Bein gestreckt, eines angezogen.' },
   },
   // Ohne Pole: Widerstandsband
+  // Quellen: msdmanuals.com und orthoinfo.org (Außenrotation: Band auf Hüfthöhe, Handtuch unter dem Ellbogen, 90 Grad, 3 × 10;
+  // Rudern: Ellbogen eng nach hinten, Schulterblätter zusammen, 3 × 8 bis 12); thepolept.com (Shoulder Mount Band Pull-downs
+  // 3 × 10, Ablauf nur als Idee beschrieben); thepolephysio.com (Lat-Zug mit Band als Übung genannt).
+  // Ohne Quelle: Band Pull-aparts; beim Lat-Zug die Ausführung mit gestreckten Armen.
   {
     id: 'flex-pole-band-pull-apart',
     name: 'Band Pull-aparts',
@@ -490,8 +556,8 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     primary: ['schulter_hinten'],
     secondary: ['ruecken_oben'],
     unit: 'reps',
-    range: [12, 15],
-    flex: { nameEn: 'Band External Rotation', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', level: 1, load: 2, rest: 20, repSeconds: 3, needs: ['band'], how: ['Aufrecht stehen, die Ellbogen rechtwinklig gebeugt und fest an den Rippen. Das Band mit beiden Händen halten, die Handflächen zeigen nach oben.', 'Beide Unterarme nach außen drehen, die Ellbogen bleiben am Körper.', 'Am Ende zwei Sekunden halten und langsam zurück.'], cue: 'Die Bewegung ist klein und kommt nur aus der Drehung im Schultergelenk. Wenig Widerstand reicht: es geht um die tiefe Schultermuskulatur.', easier: 'Ein leichteres Band nehmen.' },
+    range: [10, 12],
+    flex: { nameEn: 'Standing Band External Rotation', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 1, load: 2, rest: 20, repSeconds: 3, needs: ['band'], how: ['Das Band auf Hüfthöhe befestigen, zum Beispiel an einer Türklinke, und seitlich dazu stehen. Ein gerolltes Handtuch zwischen Ellbogen und Körper klemmen.', 'Das Band mit der äußeren Hand greifen, der Ellbogen ist rechtwinklig gebeugt, der Daumen zeigt nach oben.', 'Den Unterarm langsam nach außen drehen und langsam zurückführen. Der Ellbogen bleibt die ganze Zeit am Körper.'], cue: 'Mit dem leichtesten Band beginnen: die letzten Wiederholungen sollen fordern, aber nicht wehtun. Der Nacken bleibt locker, das Schulterblatt zieht leicht zur Wirbelsäule.', easier: 'Ein leichteres Band nehmen.' },
   },
   {
     id: 'flex-pole-band-lat-zug',
@@ -508,8 +574,8 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     primary: ['ruecken_oben', 'ruecken_lat'],
     secondary: ['bizeps', 'schulter_hinten'],
     unit: 'reps',
-    range: [12, 15],
-    flex: { nameEn: 'Band Rows', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'ruecken', level: 1, load: 2, rest: 30, repSeconds: 3, needs: ['band'], how: ['Das Band auf Brusthöhe befestigen, zum Beispiel an einer Türklinke. Davor stehen und beide Enden mit gestreckten Armen greifen.', 'Die Schulterblätter zusammenziehen und die Ellbogen eng am Körper nach hinten führen, bis die Hände an den Rippen sind.', 'Kurz halten und langsam zurück.'], cue: 'Erst die Schulterblätter, dann die Arme. Der Oberkörper bleibt aufrecht und lehnt nicht nach hinten.', easier: 'Näher an die Befestigung stellen.' },
+    range: [10, 12],
+    flex: { nameEn: 'Band Rows', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'ruecken', level: 1, load: 2, rest: 30, repSeconds: 3, needs: ['band'], how: ['Das Band auf Hüft- bis Brusthöhe befestigen, zum Beispiel an einer Türklinke. Davor stehen und die Enden mit gebeugten Ellbogen an den Seiten greifen.', 'Die Arme eng am Körper lassen und die Ellbogen langsam gerade nach hinten ziehen, die Schulterblätter drücken zusammen.', 'Langsam zurück und wiederholen.'], cue: 'Kein Schwung: vor allem der Rückweg ist langsam. Der Oberkörper bleibt aufrecht, die Schultern ziehen nicht zu den Ohren.', easier: 'Näher an die Befestigung stellen.' },
   },
   {
     id: 'flex-pole-sm-band-pulldown',
@@ -517,10 +583,14 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     primary: ['ruecken_lat', 'core'],
     secondary: ['bizeps', 'hueftbeuger'],
     unit: 'reps',
-    range: [10, 12],
-    flex: { nameEn: 'Shoulder Mount Band Pull-downs', methods: ['aktiv', 'kompression', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 2, rest: 30, repSeconds: 3, needs: ['band'], how: ['Das Band weit über Kopfhöhe befestigen und mit dem Rücken dazu stehen. Beide Hände greifen es neben einem Ohr über der Schulter, wie im Griff für den Shoulder Mount.', 'Die Ellbogen nach vorn unten zu den Rippen ziehen und den Bauch dabei einrollen, als würdest du die Knie zur Brust holen.', 'Langsam zurück, bis die Ellbogen wieder neben dem Kopf sind.'], cue: 'Die Ellbogen bleiben eng und zeigen nach vorn. Du übst den Armzug des Shoulder Mount ohne dein Körpergewicht.', easier: 'Ein leichteres Band nehmen oder näher an die Befestigung stellen.' },
+    range: [10, 10],
+    flex: { nameEn: 'Shoulder Mount Band Pull-downs', methods: ['aktiv', 'kompression', 'stabilitaet'], stretched: [], region: 'schultern', sides: true, level: 2, load: 2, rest: 30, repSeconds: 3, needs: ['band'], how: ['Das Band weit über Kopfhöhe befestigen und mit dem Rücken dazu stehen. Beide Hände greifen es über einer Schulter wie im Cup Grip für den Shoulder Mount: die Hand auf der Seite dieser Schulter tiefer, die andere darüber.', 'Die Ellbogen zueinander und nach unten zu den Rippen ziehen, die Brust bleibt gehoben.', 'Langsam zurück, bis die Hände wieder über der Schulter sind.'], cue: 'Du übst die Bewegung des Shoulder Mount mit dem Band statt mit deinem Körpergewicht: so kannst du dich auf die richtigen Muskeln konzentrieren. Die Ellbogen bleiben eng.', easier: 'Ein leichteres Band nehmen oder näher an die Befestigung stellen.' },
   },
   // Ohne Pole: Rumpf, Stütz und Beine
+  // Quellen: acefitness.org (Reverse Crunch, Push-up, Bodyweight Squat, Reverse Lunge, Single-Leg Glute Bridge, Side Plank);
+  // nasm.org (Pike Push-up: Hände etwas breiter als schulterbreit, Ellbogen etwa 45 Grad, Hüfte hoch); thepolephysio.com
+  // (Plank Taps im Unterarmstütz 2 × 20 und einbeinige Brücken 2 × 10 als Maßstab für Ayesha und Brass Monkey).
+  // Ohne Quelle: Adduktoren-Druck (physiotherapeutische Seiten nur als Suchtreffer gesehen), Beinheben im Seitstütz.
   {
     id: 'flex-pole-reverse-crunches',
     name: 'Reverse Crunches',
@@ -528,7 +598,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['hueftbeuger'],
     unit: 'reps',
     range: [10, 12],
-    flex: { nameEn: 'Reverse Crunches', methods: ['aktiv', 'kompression'], stretched: [], region: 'ruecken', level: 1, load: 2, rest: 30, repSeconds: 4, needs: [], how: ['Auf den Rücken legen, die Arme neben dem Körper, Hüfte und Knie rechtwinklig gebeugt.', 'Das Becken einrollen und die Hüfte vom Boden heben, die Knie gehen Richtung Brust.', 'Wirbel für Wirbel langsam abrollen, die Füße setzen nicht ab.'], cue: 'Die Hüfte hebt sich durch den Bauch, nicht durch Schwung der Beine. Die Hände drücken nur leicht in den Boden.', easier: 'Die Füße zwischen den Wiederholungen kurz absetzen.' },
+    flex: { nameEn: 'Reverse Crunches', methods: ['aktiv', 'kompression'], stretched: [], region: 'ruecken', level: 1, load: 2, rest: 30, repSeconds: 4, needs: [], how: ['Auf den Rücken legen, die Arme seitlich am Boden, die Handflächen nach unten. Die Knie über die Hüfte heben, Hüfte und Knie sind rechtwinklig gebeugt.', 'Das Becken zu den Rippen einrollen und die Hüfte vom Boden heben, der Kniewinkel bleibt gleich. Oben kurz halten.', 'Wirbel für Wirbel langsam abrollen, bis die Knie wieder über der Hüfte stehen. Die Füße setzen nicht ab.'], cue: 'Die Hüfte hebt sich durch den Bauch, nicht durch Schwung der Beine. Die Knie wandern beim Senken nicht über die Hüfte hinaus: das schont den unteren Rücken.', easier: 'Die Füße zwischen den Wiederholungen kurz absetzen.' },
   },
   {
     id: 'flex-pole-liegestuetz',
@@ -537,7 +607,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['schulter_vorne', 'core'],
     unit: 'reps',
     range: [6, 10],
-    flex: { nameEn: 'Push-ups', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', level: 2, load: 3, rest: 60, repSeconds: 4, needs: [], how: ['In den Liegestütz gehen, die Hände etwas breiter als die Schultern, der Körper bildet eine Linie.', 'In zwei Sekunden absenken, bis die Brust knapp über dem Boden ist. Die Ellbogen zeigen schräg nach hinten.', 'Den Boden wegdrücken, bis die Arme gestreckt sind.'], cue: 'Bauch und Po bleiben fest, die Hüfte hängt nicht durch. Oben schiebst du die Schulterblätter auseinander.', caution: 'Nur mit aufgewärmten Handgelenken. Bei Schmerz im Handgelenk auf Fäusten oder Griffen stützen.', easier: 'Die Knie ablegen oder die Hände erhöht aufsetzen.' },
+    flex: { nameEn: 'Push-ups', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'schultern', level: 2, load: 3, rest: 60, repSeconds: 4, needs: [], how: ['In den Liegestütz gehen, die Hände schulterbreit, die Schultern über den Händen, der Körper bildet eine Linie.', 'Mit festem Rumpf absenken, bis die Brust knapp über dem Boden ist.', 'Den Boden wegdrücken, bis die Arme gestreckt sind.'], cue: 'Bauch, Po und Oberschenkel bleiben fest: die Hüfte hängt nicht durch und steigt nicht nach oben. Bleiben die Ellbogen nah am Körper, entlastet das die Schultern.', caution: 'Nur mit aufgewärmten Handgelenken. Bei Schmerz im Handgelenk auf Fäusten oder Griffen stützen.', easier: 'Die Knie ablegen oder die Hände erhöht aufsetzen.' },
   },
   {
     id: 'flex-pole-pike-push-ups',
@@ -546,16 +616,16 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['schulter_seite', 'ruecken_oben', 'core'],
     unit: 'reps',
     range: [6, 8],
-    flex: { nameEn: 'Pike Push-ups', methods: ['aktiv', 'loaded', 'stabilitaet'], stretched: [], region: 'schultern', level: 3, load: 4, rest: 75, repSeconds: 4, needs: [], how: ['Aus dem Liegestütz mit den Füßen zu den Händen laufen, bis die Hüfte hoch steht und der Körper ein umgedrehtes V bildet.', 'Die Ellbogen beugen und den Kopf vor den Händen Richtung Boden senken.', 'Kräftig hochdrücken, bis die Arme gestreckt sind und die Schultern zu den Ohren schieben.'], cue: 'Kopf und Hände bilden unten ein Dreieck. Die Hüfte bleibt hoch: so drückst du über Kopf wie der untere Arm an der Pole.', caution: 'Nur mit aufgewärmten Handgelenken und Schultern. Den Kopf nie auf dem Boden ablegen und nicht bis zum Zusammensacken drücken.', easier: 'Die Hände erhöht aufsetzen oder nur den halben Weg senken.' },
+    flex: { nameEn: 'Pike Push-ups', methods: ['aktiv', 'loaded', 'stabilitaet'], stretched: [], region: 'schultern', level: 3, load: 4, rest: 75, repSeconds: 4, needs: [], how: ['Aus dem Liegestütz mit den Füßen zu den Händen laufen, bis die Hüfte hoch steht und der Körper ein umgedrehtes V bildet. Die Hände stehen etwas breiter als die Schultern.', 'Die Ellbogen beugen und den Kopf Richtung Boden senken, bis er ihn fast berührt. Die Ellbogen zeigen schräg nach hinten, etwa 45 Grad vom Körper.', 'Kontrolliert hochdrücken, bis die Arme fast gestreckt sind.'], cue: 'Die Hüfte bleibt hoch: sinkt sie, arbeitet die Brust statt der Schultern. Langsam senken und drücken, ohne Schwung.', caution: 'Nur mit aufgewärmten Handgelenken und Schultern. Den Kopf nie auf dem Boden ablegen und nicht bis zum Zusammensacken drücken.', easier: 'Zuerst normale Liegestütze und Liegestütze mit erhöhten Händen sicher beherrschen.' },
   },
   {
     id: 'flex-pole-plank-taps',
-    name: 'Plank Shoulder Taps',
+    name: 'Plank Shoulder Taps im Unterarmstütz',
     primary: ['core'],
-    secondary: ['schulter_vorne', 'unterarme', 'glutes'],
+    secondary: ['schulter_vorne', 'glutes'],
     unit: 'reps',
     range: [16, 20],
-    flex: { nameEn: 'Plank Shoulder Taps', methods: ['stabilitaet', 'aktiv'], stretched: [], region: 'ruecken', level: 2, load: 3, rest: 45, repSeconds: 2, needs: [], how: ['In den Liegestütz gehen, die Füße etwas breiter als hüftbreit.', 'Eine Hand lösen und langsam an die gegenüberliegende Schulter tippen, absetzen.', 'Seite wechseln. Jedes Tippen zählt als eine Wiederholung.'], cue: 'Das Becken bleibt still, als stünde ein Glas Wasser darauf. Die stützende Hand drückt den Boden weg.', caution: 'Nur mit aufgewärmten Handgelenken. Bei Schmerz im Handgelenk auf den Unterarmen stützen und die Hand nur kurz anheben.', easier: 'Auf den Knien oder mit den Händen auf einer Erhöhung.' },
+    flex: { nameEn: 'Elbow Plank Shoulder Taps', methods: ['stabilitaet', 'aktiv'], stretched: [], region: 'ruecken', level: 2, load: 3, rest: 45, repSeconds: 2, needs: [], how: ['In den Unterarmstütz gehen, die Ellbogen unter den Schultern, die Füße etwas breiter als hüftbreit.', 'Eine Hand lösen und langsam an die gegenüberliegende Schulter tippen, den Unterarm wieder ablegen.', 'Seite wechseln. Jedes Tippen zählt als eine Wiederholung.'], cue: 'Das Becken bleibt still, als stünde ein Glas Wasser darauf. Der Rumpf verhindert die Drehung: das brauchst du in Butterfly und Ayesha.', caution: 'Bei Schmerz in der stützenden Schulter aufhören und zuerst den ruhigen Unterarmstütz halten.', easier: 'Die Knie ablegen.' },
   },
   {
     id: 'flex-pole-seitstuetz-bein',
@@ -573,7 +643,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['hamstrings', 'core'],
     unit: 'reps',
     range: [12, 15],
-    flex: { nameEn: 'Bodyweight Squats', methods: ['aktiv', 'dynamisch'], stretched: [], region: 'beine', level: 1, load: 2, rest: 45, repSeconds: 3, needs: [], how: ['Etwas breiter als hüftbreit stehen, die Zehen zeigen leicht nach außen.', 'Die Hüfte nach hinten unten setzen, bis die Oberschenkel mindestens waagerecht sind. Die Fersen bleiben am Boden.', 'Über den ganzen Fuß hochdrücken und oben die Hüfte strecken.'], cue: 'Die Knie zeigen über die Zehen und fallen nicht nach innen. Die Brust bleibt aufgerichtet.', easier: 'Nur so tief gehen, wie die Fersen am Boden bleiben.' },
+    flex: { nameEn: 'Bodyweight Squats', methods: ['aktiv', 'dynamisch'], stretched: [], region: 'beine', level: 1, load: 2, rest: 45, repSeconds: 3, needs: [], how: ['Etwas breiter als hüftbreit stehen, die Zehen zeigen leicht nach außen. Den Bauch anspannen und die Brust heben.', 'Die Hüfte erst nach hinten, dann nach unten setzen, bis die Oberschenkel etwa waagerecht sind. Die Fersen bleiben am Boden.', 'Über die Fersen hochdrücken, Hüfte und Oberkörper steigen gleichzeitig.'], cue: 'Die Knie zeigen über die zweite Zehe und fallen nicht nach innen. Geh nur so tief, wie die Fersen unten und der Rücken gerade bleiben.', easier: 'Nur so tief gehen, wie die Fersen am Boden bleiben.' },
   },
   {
     id: 'flex-pole-ausfallschritte',
@@ -582,7 +652,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['hamstrings', 'core'],
     unit: 'reps',
     range: [8, 10],
-    flex: { nameEn: 'Reverse Lunges', methods: ['aktiv', 'dynamisch', 'balance'], stretched: ['hueftbeuger'], region: 'beine', sides: true, level: 1, load: 3, rest: 45, repSeconds: 3, needs: [], how: ['Aufrecht stehen, die Hände an der Hüfte.', 'Mit einem Bein einen großen Schritt nach hinten machen und beide Knie beugen, bis das hintere Knie knapp über dem Boden ist.', 'Über die vordere Ferse zurück in den Stand drücken. Alle Wiederholungen auf einer Seite, dann wechseln.'], cue: 'Der Oberkörper bleibt aufrecht, das vordere Knie zeigt über die Zehen. Das vordere Bein macht die Arbeit.', easier: 'Einen kleineren Schritt machen und nur halb so tief gehen.' },
+    flex: { nameEn: 'Reverse Lunges', methods: ['aktiv', 'dynamisch', 'balance'], stretched: ['hueftbeuger'], region: 'beine', sides: true, level: 1, load: 3, rest: 45, repSeconds: 3, needs: [], how: ['Hüftbreit und aufrecht stehen, die Hände an der Hüfte.', 'Mit einem Bein langsam einen Schritt nach hinten machen und das hintere Knie Richtung Boden senken, die Brust bleibt gehoben.', 'Über den vorderen Fuß zurück in den Stand drücken. Alle Wiederholungen auf einer Seite, dann wechseln.'], cue: 'Der Oberkörper bleibt aufrecht, das vordere Knie zeigt über die Zehen. Das vordere Bein macht die Arbeit.', easier: 'Einen kleineren Schritt machen und nur halb so tief gehen.' },
   },
   {
     id: 'flex-pole-bruecke-einbeinig',
@@ -591,7 +661,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     secondary: ['core', 'unterer_ruecken'],
     unit: 'reps',
     range: [8, 10],
-    flex: { nameEn: 'Single-Leg Glute Bridge', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 2, load: 3, rest: 30, repSeconds: 4, needs: [], how: ['Auf den Rücken legen, einen Fuß nah am Po aufstellen, das andere Bein gestreckt anheben.', 'Über die Ferse die Hüfte heben, bis Knie, Hüfte und Schultern eine Linie bilden.', 'Oben zwei Sekunden halten und langsam ablegen.'], cue: 'Das Becken bleibt waagerecht und kippt nicht zur freien Seite. Je weiter der Fuß vom Po weg steht, desto mehr arbeitet die Rückseite des Oberschenkels.', easier: 'Mit beiden Füßen am Boden als normale Glute Bridge.' },
+    flex: { nameEn: 'Single-Leg Glute Bridge', methods: ['aktiv', 'stabilitaet'], stretched: [], region: 'huefte', sides: true, level: 2, load: 3, rest: 30, repSeconds: 4, needs: [], how: ['Auf den Rücken legen, die Füße hüftbreit aufstellen. Ein Knie mit beiden Händen zur Brust ziehen, den anderen Fuß zur Körpermitte rücken.', 'Den Bauch leicht anspannen, über die Ferse des Standbeins die Hüfte vom Boden heben.', 'Langsam senken. Alle Wiederholungen auf einer Seite, dann wechseln.'], cue: 'Die Hüfte nicht zu hoch heben: sonst geht der untere Rücken ins Hohlkreuz. Der Po des Standbeins macht die Arbeit, das Becken bleibt waagerecht.', easier: 'Mit beiden Füßen am Boden als normale Glute Bridge.' },
   },
   {
     id: 'flex-pole-adduktoren-squeeze',
@@ -603,21 +673,24 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     flex: { nameEn: 'Supine Adductor Squeeze', methods: ['isometrisch', 'aktiv'], stretched: [], region: 'beine', level: 1, load: 2, rest: 20, repSeconds: 6, needs: [], how: ['Auf den Rücken legen, die Füße aufstellen. Ein festes Kissen, einen Ball oder ein gerolltes Handtuch zwischen die Knie nehmen.', 'Die Knie fünf Sekunden kräftig zusammendrücken.', 'Kurz lösen, ohne das Kissen fallen zu lassen, und wiederholen.'], cue: 'Mit etwa drei Vierteln deiner Kraft drücken und weiteratmen. Das ist die Kraft, mit der die Oberschenkel die Pole klemmen.', caution: 'Bei einem Stich in der Leiste sofort aufhören und beim nächsten Mal weniger fest drücken.', easier: 'Nur mit halber Kraft und drei Sekunden drücken.' },
   },
   // Ohne Pole: Handgelenke und Griff
+  // Quellen: acefitness.org (Wrist Curls in Beugung und Streckung: Unterarm aufgelegt, langsam, Hand bleibt geschlossen);
+  // thepolephysio.com („Grips and Holds" Teil 3: Handtuch wringen in beide Richtungen, Besenstiel drehen nah und fern,
+  // drei Sätze mit 8 bis 12 Wiederholungen, zwei- bis dreimal pro Woche). Ohne Quelle: Fingerstrecker gegen das Gummi.
   {
     id: 'flex-pole-handgelenk-curls',
     name: 'Handgelenk-Curls in beide Richtungen',
     primary: ['unterarme'],
     unit: 'reps',
-    range: [12, 15],
-    flex: { nameEn: 'Wrist Curls and Reverse Wrist Curls', methods: ['aktiv', 'loaded'], stretched: [], region: 'arme', sides: true, level: 1, load: 2, rest: 20, repSeconds: 3, needs: [], how: ['Im Sitzen den Unterarm auf den Oberschenkel legen, die Hand ragt über das Knie. In der Hand eine volle Wasserflasche oder eine leichte Kurzhantel.', 'Mit der Handfläche nach oben das Handgelenk langsam beugen und senken.', 'Nach der Hälfte der Wiederholungen die Hand umdrehen: mit dem Handrücken nach oben heben und senken.'], cue: 'Der Unterarm bleibt liegen, nur das Handgelenk bewegt sich. Das Heben mit dem Handrücken nach oben ist die schwächere Seite und die wichtigere.', caution: 'Leichtes Gewicht und langsames Tempo. Bei Schmerz am Ellbogen oder Handgelenk aufhören.', easier: 'Ohne Gewicht, nur mit der Faust.' },
+    range: [10, 12],
+    flex: { nameEn: 'Wrist Curls and Reverse Wrist Curls', methods: ['aktiv', 'loaded'], stretched: [], region: 'arme', sides: true, level: 1, load: 2, rest: 20, repSeconds: 3, needs: [], how: ['Den Unterarm auf einem Tisch, einer Bank oder dem Oberschenkel ablegen, die Hand ragt über die Kante. In der Hand eine volle Wasserflasche oder eine leichte Kurzhantel, das Handgelenk ist gerade.', 'Mit der Handfläche nach oben die Hand langsam sinken lassen, kurz halten und langsam zu dir einrollen.', 'Nach der Hälfte der Wiederholungen den Unterarm umdrehen: mit dem Handrücken nach oben langsam senken und heben.'], cue: 'Die Hand bleibt fest geschlossen, das Gewicht rollt nicht in die Finger. Der Unterarm bleibt liegen, nur das Handgelenk bewegt sich.', caution: 'Leichtes Gewicht und langsames Tempo. Bei Schmerz am Ellbogen oder Handgelenk aufhören.', easier: 'Ohne Gewicht, nur mit der Faust.' },
   },
   {
     id: 'flex-pole-unterarm-drehen',
-    name: 'Unterarm-Drehen mit Gewicht',
+    name: 'Unterarm-Drehen mit dem Besenstiel',
     primary: ['unterarme'],
     unit: 'reps',
     range: [10, 12],
-    flex: { nameEn: 'Loaded Forearm Rotations', methods: ['aktiv', 'loaded', 'gelenk'], stretched: [], region: 'arme', sides: true, level: 1, load: 2, rest: 20, repSeconds: 4, needs: [], how: ['Im Sitzen den Unterarm auf den Oberschenkel legen. Einen Hammer oder eine Flasche am unteren Ende greifen, das schwere Ende zeigt nach oben.', 'Den Unterarm langsam nach innen drehen, bis das schwere Ende fast waagerecht steht.', 'Zurück über die Mitte und genauso weit nach außen drehen.'], cue: 'Der Ellbogen bleibt liegen, die Drehung kommt aus dem Unterarm. Im Split Grip und Twisted Grip brauchst du genau diese Kontrolle.', caution: 'Langsam und ohne Schwung. Bei Schmerz am Ellbogen oder Handgelenk aufhören.', easier: 'Den Hammer näher am Kopf greifen: dann ist der Hebel kürzer.' },
+    flex: { nameEn: 'Broomstick Forearm Rotations', methods: ['aktiv', 'loaded', 'gelenk'], stretched: [], region: 'arme', sides: true, level: 1, load: 2, rest: 20, repSeconds: 4, needs: [], how: ['Einen Besen oder Hammer mit einer Hand greifen, der Ellbogen ist rechtwinklig gebeugt und liegt am Körper.', 'Den Unterarm langsam nach innen drehen, bis der Stiel fast waagerecht steht.', 'Zurück über die Mitte und genauso weit nach außen drehen.'], cue: 'Die Drehung kommt nur aus dem Unterarm. Je weiter die Hand vom schweren Ende entfernt greift, desto schwerer wird es.', caution: 'Langsam und ohne Schwung. Bei Schmerz am Ellbogen oder Handgelenk aufhören.', easier: 'Nah am schweren Ende greifen: dann ist der Hebel kurz.' },
   },
   {
     id: 'flex-pole-finger-strecker',
@@ -633,7 +706,7 @@ export const POLE_COND_SEEDS: FlexSeed[] = [
     primary: ['unterarme'],
     unit: 'reps',
     range: [10, 12],
-    flex: { nameEn: 'Towel Wringing', methods: ['aktiv', 'isometrisch'], stretched: [], region: 'arme', level: 1, load: 2, rest: 30, repSeconds: 4, needs: [], how: ['Ein Handtuch der Länge nach zusammenrollen und mit beiden Händen schulterbreit vor der Brust greifen.', 'So fest wie möglich zudrücken und das Handtuch auswringen: eine Hand dreht nach vorn, die andere nach hinten.', 'Zwei Sekunden halten und in die andere Richtung wringen. Jede Richtung zählt als eine Wiederholung.'], cue: 'Erst zudrücken, dann drehen. Der Daumen umschließt das Handtuch wie die Pole.', easier: 'Ein dünneres Handtuch nehmen und weniger fest drehen.' },
+    flex: { nameEn: 'Towel Wringing', methods: ['aktiv', 'isometrisch'], stretched: [], region: 'arme', level: 1, load: 2, rest: 30, repSeconds: 4, needs: [], how: ['Ein trockenes Handtuch der Länge nach zusammenrollen und mit beiden Händen schulterbreit vor der Brust greifen.', 'Fest zudrücken und das Handtuch auswringen: eine Hand dreht nach vorn, die andere nach hinten.', 'Zwei Sekunden halten und in die andere Richtung wringen. Jede Richtung zählt als eine Wiederholung.'], cue: 'Erst zudrücken, dann drehen. Der Daumen umschließt das Handtuch wie die Pole.', easier: 'Ein dünneres Handtuch nehmen und weniger fest drehen.' },
   },
 ]
 
@@ -642,6 +715,9 @@ const SKILL = 'Skill-Specific Conditioning'
 
 export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
   // General Pole Conditioning
+  // Quellen für den Aufbau: polerage.com (Warm-up, gezielte Übungen nach Muskelgruppe, Cooldown; zweimal pro Woche neben dem
+  // Unterricht), thepolephysio.com (zwei- bis dreimal pro Woche, drei Sätze), thechromeninja.pages.dev (Ziehen mit Drücken
+  // ausgleichen, Ruhetage), healthline.com (kürzere Pausen für Kraftausdauer). Die Zusammenstellung der Übungen ist eigene Arbeit.
   {
     id: 'flex-pole-cond-beginner',
     name: 'Beginner Pole Conditioning',
@@ -702,7 +778,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
   {
     id: 'flex-pole-cond-advanced',
     name: 'Advanced Pole Conditioning',
-    minutes: 45,
+    minutes: 50,
     flexKind: 'aktiv',
     category: GENERAL,
     sports: ['pole'],
@@ -717,7 +793,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
       ['aktivierung', 'flex-scapula-liegestuetz', 2],
       ['aktivierung', 'flex-hollow-hold', 2],
       ['kraft', 'flex-pole-pantera-climbs', 3],
-      ['kraft', 'flex-pole-spinning-pull-ups', 3],
+      ['kraft', 'flex-pole-spinning-pull-ups', 2],
       ['kraft', 'flex-pole-invert-negativ', 2],
       ['kraft', 'flex-pole-caterpillar-pull-ups', 2],
       ['kraft', 'flex-pole-split-grip-leg-lift', 2],
@@ -762,7 +838,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
   {
     id: 'flex-pole-cond-upper-body',
     name: 'Upper Body Conditioning',
-    minutes: 35,
+    minutes: 40,
     flexKind: 'aktiv',
     category: GENERAL,
     sports: ['pole'],
@@ -790,14 +866,15 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
   {
     id: 'flex-pole-cond-lower-body',
     name: 'Lower Body Conditioning',
-    minutes: 35,
+    minutes: 40,
     flexKind: 'aktiv',
     category: GENERAL,
     sports: ['pole'],
     poleSetting: 'off',
-    note: 'Beine und Po für Climbs, Klemmen und Leg Hangs: Kniebeugen und Ausfallschritte für die Streckkraft, Brücken für die Rückseite, die später im Kniehook hält, dazu Adduktoren und Waden. Du brauchst eine Matte, ein festes Kissen und eine Stuhllehne. Zwei Einheiten pro Woche, gut an Tagen ohne Pole.',
+    note: 'Beine, Po und Füße für Climbs, Klemmen und Leg Hangs: Kniebeugen und Ausfallschritte für die Streckkraft, Brücken für die Rückseite, die später im Kniehook hält, dazu Adduktoren, Waden und ein gestreckter Fuß (Point). Du brauchst eine Matte, ein festes Kissen, eine Stuhllehne und ein Theraband. Zwei Einheiten pro Woche, gut an Tagen ohne Pole.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
+      ['warmup', 'flex-ballet-fusskreisen', 1],
       ['warmup', 'flex-beinpendel', 1],
       ['warmup', 'flex-ausfallschritt-aufdrehen', 1],
       ['aktivierung', 'flex-glute-bridge', 2],
@@ -807,6 +884,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
       ['kraft', 'flex-pole-bruecke-einbeinig', 3],
       ['kraft', 'flex-pole-adduktoren-squeeze', 2],
       ['kraft', 'flex-ballet-releve-einbeinig', 2],
+      ['kraft', 'flex-ballet-theraband-point', 2],
       ['passiv', 'flex-tiefer-ausfallschritt', 1],
       ['passiv', 'flex-halber-spagat', 1],
       ['passiv', 'flex-liegende-vier', 1],
@@ -849,7 +927,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: GENERAL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Ein Griff, der bis zum Ende der Kombi hält: Halte an der Pole für die Beuger, dazu Wringen, Handgelenk-Curls und Fingerstrecker, damit auch die Gegenspieler stark werden. Der Griff ermüdet schnell und erholt sich langsam, deshalb nicht direkt vor dem Unterricht üben. Du brauchst eine Pole, ein Handtuch, eine volle Wasserflasche und ein Haushaltsgummi. Zwei Einheiten pro Woche.',
+    note: 'Ein Griff, der bis zum Ende der Kombi hält: Halte an der Pole für die Beuger, dazu Wringen, Handgelenk-Curls und Fingerstrecker, damit auch die Gegenspieler stark werden. Der Griff ermüdet schnell und erholt sich langsam, deshalb nicht direkt vor dem Unterricht üben. Du brauchst eine Pole, ein Handtuch, eine volle Wasserflasche und ein Haushaltsgummi. Zwei bis drei Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['mobilisation', 'flex-schulterkreisen', 1],
@@ -879,9 +957,9 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
       ['warmup', 'flex-katze-kuh', 1],
       ['mobilisation', 'flex-schulterkreisen', 1],
       ['mobilisation', 'flex-handgelenke-aufwaermen', 1],
-      ['mobilisation', 'flex-ballet-wandengel', 2],
+      ['mobilisation', 'flex-ballet-wandengel', 1],
       ['aktivierung', 'flex-pole-band-pull-apart', 2],
-      ['aktivierung', 'flex-pole-band-aussenrotation', 2],
+      ['aktivierung', 'flex-pole-band-aussenrotation', 3],
       ['aktivierung', 'flex-scapula-liegestuetz', 2],
       ['kraft', 'flex-pike-stand-erhoeht', 3],
       ['kraft', 'flex-pole-band-lat-zug', 3],
@@ -909,7 +987,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
       ['aktivierung', 'flex-pole-scapula-pull-ups', 2],
       ['kraft', 'flex-pole-klimmzug', 4],
       ['kraft', 'flex-pole-klimmzug-negativ', 2],
-      ['kraft', 'flex-pole-hanging-leg-raises', 3],
+      ['kraft', 'flex-pole-hanging-leg-raises', 2],
       ['kraft', 'flex-pole-band-rows', 3],
       ['kraft', 'flex-pole-band-lat-zug', 2],
       ['passiv', 'flex-puppy-pose', 1],
@@ -978,30 +1056,31 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: GENERAL,
     sports: ['pole'],
     poleSetting: 'off',
-    note: 'Belastbare Handgelenke für Split Grip, Stütz und Handstand an der Pole: erst mobilisieren, dann beugen, strecken und drehen gegen leichten Widerstand, zum Schluss Stabilität im Stütz. Alles mit leichtem Gewicht und ohne Schmerz. Du brauchst eine Matte, eine volle Wasserflasche oder einen Hammer, ein Handtuch und ein Haushaltsgummi. Zwei bis drei kurze Einheiten pro Woche.',
+    note: 'Belastbare Handgelenke für Split Grip, Stütz und Handstand an der Pole: erst mobilisieren, dann beugen, strecken und drehen gegen leichten Widerstand, zum Schluss Stabilität im Stütz. Drei Sätze mit acht bis zwölf Wiederholungen, bei denen die letzten fordern, aber nichts wehtut. Du brauchst eine Matte, eine volle Wasserflasche, einen Besen oder Hammer, ein Handtuch und ein Haushaltsgummi. Zwei bis drei kurze Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['mobilisation', 'flex-handgelenke-aufwaermen', 2],
       ['aktivierung', 'flex-handgelenk-heber', 2],
-      ['kraft', 'flex-pole-handgelenk-curls', 2],
+      ['kraft', 'flex-pole-handgelenk-curls', 3],
       ['kraft', 'flex-pole-unterarm-drehen', 2],
       ['kraft', 'flex-pole-finger-strecker', 2],
       ['kraft', 'flex-pole-handtuch-wringen', 2],
-      ['kraft', 'flex-pole-plank-taps', 2],
+      ['kraft', 'flex-scapula-liegestuetz', 2],
       ['passiv', 'flex-handgelenk-dehnung', 2],
     ],
   },
   {
     id: 'flex-pole-cond-leg-grip',
     name: 'Leg Grip & Contact Point Conditioning',
-    minutes: 25,
+    minutes: 30,
     flexKind: 'aktiv',
     category: GENERAL,
     sports: ['pole'],
     poleSetting: 'on',
-    note: 'Klemmkraft der Beine und Gewöhnung der Haut an die Kontaktstellen: Oberschenkel im Pole Sit, Knie und Füße in der Crucifix-Klemme, die Kniekehle am Boden. Kurze Halte, dafür mehrere Sätze. Übe in kurzer Hose und mit trockener Haut ohne Creme. Du brauchst eine Pole, eine Matte und ein festes Kissen. Zwei Einheiten pro Woche; lass der Haut dazwischen mindestens einen Tag Ruhe.',
+    note: 'Klemmkraft der Beine und Gewöhnung der Haut an die Kontaktstellen: Innenseiten der Knie in Climb und Crucifix, Oberschenkel im Pole Sit, die Kniekehle am Boden. Dazu Fußarbeit: ein gestreckter Fuß ist nicht nur schön, die Wade hilft beim Beugen des Knies und damit jedem Hook. Kurze Halte, dafür mehrere Sätze. Übe in kurzer Hose und mit trockener Haut ohne Creme. Du brauchst eine Pole, eine Matte, ein festes Kissen und eine Stuhllehne. Zwei Einheiten pro Woche; lass der Haut dazwischen mindestens einen Tag Ruhe.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
+      ['warmup', 'flex-ballet-fusskreisen', 1],
       ['warmup', 'flex-beinpendel', 1],
       ['mobilisation', 'flex-schulterkreisen', 1],
       ['aktivierung', 'flex-pole-adduktoren-squeeze', 2],
@@ -1010,12 +1089,18 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
       ['kraft', 'flex-pole-sit-hold', 3],
       ['kraft', 'flex-pole-climb-hold', 2],
       ['kraft', 'flex-pole-kniekehle-boden', 2],
+      ['kraft', 'flex-ballet-releve-heben', 2],
       ['passiv', 'flex-schmetterling', 1],
       ['passiv', 'flex-liegende-vier', 1],
       ['cooldown', 'flex-kindhaltung', 1],
     ],
   },
   // Skill-Specific Conditioning
+  // Quellen für Voraussetzungen und Reihenfolge: thepolephysio.com (Straddle vor Shoulder Mount und Leg Hangs; Invert und
+  // Outside Leg Hang vor Butterfly; Butterfly, Extended Butterfly und Pike vor Ayesha; Ayesha vor Handspring; beides vor Iron X
+  // und Human Flag; Superman aus dem Outside Leg Hang), thepolept.com (Shoulder Mount), polefreaks.com (Tuck vor Pike und
+  // Straddle; Butterfly vor Extended Butterfly), poleconvention.com (Shoulder Mount vor Brass Monkey). Für Climb, Crucifix,
+  // Caterpillar und Split Grip als eigene Workouts gibt es keine Vorlage: Die Zusammenstellung ist eigene Arbeit.
   {
     id: 'flex-pole-skill-climb',
     name: 'Pole Climb Conditioning',
@@ -1073,7 +1158,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
   {
     id: 'flex-pole-skill-chopper',
     name: 'Chopper Conditioning',
-    minutes: 35,
+    minutes: 40,
     flexKind: 'aktiv',
     category: SKILL,
     sports: ['pole'],
@@ -1130,7 +1215,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
   {
     id: 'flex-pole-skill-aerial-invert',
     name: 'Aerial Invert Conditioning',
-    minutes: 30,
+    minutes: 35,
     flexKind: 'aktiv',
     category: SKILL,
     sports: ['pole'],
@@ -1184,7 +1269,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Für Outside und Inside Leg Hang (Gemini und Scorpio): eine Kniekehle, die fest zuzieht, eine kräftige Oberschenkelrückseite und ein stabiler seitlicher Rumpf. Am Boden übst du den Hook, an der Pole hältst du ihn mit beiden Händen gesichert. Voraussetzung ist ein sicherer Invert. Du brauchst eine Pole und eine Matte. Zwei Einheiten pro Woche; die Kniekehle braucht Zeit, sich zu gewöhnen.',
+    note: 'Für Outside und Inside Leg Hang (Gemini und Scorpio): eine Kniekehle, die tief hakt und fest zuzieht, eine kräftige Oberschenkelrückseite und ein stabiler seitlicher Rumpf. Am Boden übst du den Hook und gewöhnst die Haut, an der Pole hältst du ihn mit beiden Händen gesichert. Voraussetzung ist ein sicherer Invert, am besten der Chopper. Die Hände löst du erst im Unterricht: zuerst die innere, dann die äußere. Du brauchst eine Pole und eine Matte. Zwei Einheiten pro Woche; die Kniekehle braucht Zeit, sich zu gewöhnen.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-beinpendel', 1],
@@ -1211,7 +1296,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Im Butterfly tragen zum ersten Mal die Arme dein Gewicht kopfüber: der untere drückt, der obere zieht. Hier übst du diesen Griff im Kniestand und vom Boden aus, dazu Stützkraft über Kopf und das gehakte Bein. Du gehst dafür nicht in den Butterfly selbst. Voraussetzung für den Butterfly im Unterricht sind Invert und Inverted Crucifix. Du brauchst eine Pole, eine Matte und eine Box oder einen stabilen Stuhl. Zwei Einheiten pro Woche.',
+    note: 'Im Butterfly tragen zum ersten Mal die Arme dein Gewicht kopfüber im Split Grip: der untere drückt, der obere zieht. Hier übst du diesen Griff im Kniestand und vom Boden aus, dazu Drücken über Kopf, Rudern, den Rumpf gegen Verdrehen und das gehakte Bein. Du gehst dafür nicht in den Butterfly selbst. Voraussetzung für den Butterfly im Unterricht sind ein sicherer Invert (am besten der Chopper) und der Outside Leg Hang. Du brauchst eine Pole, eine Matte, ein kleines Handtuch und eine Box oder einen stabilen Stuhl. Zwei Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -1239,7 +1324,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Im Extended Butterfly sind beide Arme lang und die Hüfte weit von der Pole: Das braucht Stützkraft im unteren Arm, einen ruhigen Split Grip und aktive Beweglichkeit für die Beinlinie. Du schiebst die Hüfte Schritt für Schritt weiter weg. Voraussetzung ist ein sicherer Butterfly. Du brauchst eine Pole, eine Matte, eine Stuhllehne und eine Box oder einen stabilen Stuhl. Zwei Einheiten pro Woche.',
+    note: 'Im Extended Butterfly liegt der Schwerpunkt weiter von der Pole weg: Das braucht mehr Druck im unteren und mehr Zug im oberen Arm, kräftige Beinrückseite und Po und aktive Beweglichkeit für die Beinlinie. Du schiebst das hintere Bein Schritt für Schritt weiter weg. Voraussetzung ist ein wirklich sicherer Butterfly. Du brauchst eine Pole, eine Matte, ein kleines Handtuch, eine Stuhllehne und eine Box oder einen stabilen Stuhl. Zwei Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-beinpendel', 1],
@@ -1268,7 +1353,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Im Caterpillar stützt der untere Arm dein Gewicht kopfüber, während die Beine klemmen. Hier baust du diesen Stütz aus dem Inverted Crucifix auf, ohne die Beine zu lösen, dazu Druckkraft über Kopf, Rudern und die Beinklemme. Voraussetzung sind Invert und Inverted Crucifix. Hält der Stütz sicher acht Sekunden, sind die Caterpillar Pull-ups aus dem Advanced-Workout der nächste Schritt. Du brauchst eine Pole, eine Matte und eine Box oder einen stabilen Stuhl. Zwei Einheiten pro Woche.',
+    note: 'Im Caterpillar stützt der untere Arm dein Gewicht kopfüber, während die Beine klemmen. Hier baust du diesen Stütz aus dem Inverted Crucifix auf, ohne die Beine zu lösen, dazu Schulterblatt-Arbeit, Druckkraft über Kopf, Rudern und die Beinklemme. Für die genaue Handstellung haben wir keine schriftliche Quelle gefunden: lass dir den Stütz zuerst im Unterricht zeigen. Voraussetzung ist ein sicherer Inverted Crucifix. Hält der Stütz acht Sekunden, sind die Caterpillar Pull-ups aus dem Advanced-Workout der nächste Schritt. Du brauchst eine Pole, eine Matte, ein kleines Handtuch und eine Box oder einen stabilen Stuhl. Zwei Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -1295,7 +1380,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Der Superman hängt an den Oberschenkeln und einer Hand hinter dem Rücken: Das braucht eine feste Klemme, einen kräftigen Rückenstrecker und eine Schulter, die nach hinten greifen kann. Die Form übst du am Boden, die Klemme im Pole Sit. Du gehst dafür nicht in den Superman selbst. Du brauchst eine Pole, eine Matte und eine freie Wand. Zwei Einheiten pro Woche.',
+    note: 'Der Superman hängt an den Innenseiten der Oberschenkel und einer Hand hinter dem Körper: Das braucht eine feste Klemme, Griffkraft, eine Schulter, die nach hinten greifen kann, und einen Rumpf, der sich aufdrehen und strecken kann. Die Form übst du am Boden, die Klemme im Pole Sit, dazu Rückenstrecker und Seitstütz. Du gehst dafür nicht in den Superman selbst. Im Unterricht lernst du ihn am besten aus dem Outside Leg Hang. Du brauchst eine Pole, eine Matte und eine freie Wand. Zwei Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -1306,8 +1391,8 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
       ['aktiv', 'flex-schulterstreckung-aktiv', 2],
       ['kraft', 'flex-pole-superman-boden', 3],
       ['kraft', 'flex-pole-sit-hold', 3],
-      ['kraft', 'flex-pole-crunches', 2],
-      ['kraft', 'flex-ballet-beinheben-bauchlage', 2],
+      ['kraft', 'flex-ballet-seitstuetz', 2],
+      ['kraft', 'flex-pole-plank-taps', 2],
       ['kraft', 'flex-ballet-port-de-bras-bauchlage', 2],
       ['passiv', 'flex-tiefer-ausfallschritt', 1],
       ['passiv', 'flex-brustdehnung-wand', 1],
@@ -1317,24 +1402,26 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
   {
     id: 'flex-pole-skill-brass-monkey',
     name: 'Brass Monkey Conditioning',
-    minutes: 30,
+    minutes: 35,
     flexKind: 'aktiv',
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Im Brass Monkey halten dich eine Kniekehle und der Arm derselben Seite, die Pole liegt hinter der Schulter. Hier übst du die Position am Boden, stärkst den Kniehook, den einarmigen Zug und den seitlichen Rumpf und hältst den Leg Hang gesichert. Voraussetzung sind Invert und Outside Leg Hang. Du brauchst eine Pole und eine Matte. Zwei Einheiten pro Woche.',
+    note: 'Im Brass Monkey halten dich drei Punkte: die Kniekehle des inneren Beins, die innere Achsel und die äußere Hand am gestreckten Arm über dem Kopf. Dafür nennt The Pole Physio als Maßstab einen festen Kniehook, einbeinige Brücken, Rudern im Sitzen an der Pole, Liegestütze und einen kräftigen Rückenstrecker: genau das übst du hier, dazu den Leg Hang mit gesicherten Händen. Die Position selbst übst du nur im Unterricht, zusammen mit dem Weg heraus. Voraussetzung sind Invert, Outside Leg Hang und ein zuverlässiger Shoulder Mount. Du brauchst eine Pole, eine Matte und eine Box oder einen stabilen Stuhl. Zwei Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-beinpendel', 1],
       ['mobilisation', 'flex-schulterkreisen', 1],
       ['mobilisation', 'flex-handgelenke-aufwaermen', 1],
       ['aktivierung', 'flex-pole-schulter-aktivierung', 2],
+      ['aktivierung', 'flex-ballet-rueckenstrecker-heben', 2],
       ['kraft', 'flex-pole-leg-hang-gesichert', 2],
-      ['kraft', 'flex-pole-brass-monkey-boden', 3],
-      ['kraft', 'flex-pole-row-einarmig', 3],
-      ['kraft', 'flex-pole-kniekehle-boden', 2],
-      ['kraft', 'flex-pole-seitstuetz-bein', 2],
+      ['kraft', 'flex-pole-inverted-rows', 2],
+      ['kraft', 'flex-pole-kniekehle-boden', 3],
       ['kraft', 'flex-pole-bruecke-einbeinig', 2],
+      ['kraft', 'flex-pole-liegestuetz', 2],
+      ['kraft', 'flex-pike-stand-erhoeht', 2],
+      ['kraft', 'flex-pole-seitstuetz-bein', 2],
       ['passiv', 'flex-halber-spagat', 1],
       ['passiv', 'flex-ballet-schulteroeffnung', 1],
       ['cooldown', 'flex-kindhaltung', 1],
@@ -1348,7 +1435,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Der Shoulder Mount ist ein Invert mit der Pole im Rücken: Die Arme ziehen von oben, der Bauch hebt die Hüfte, die Schulter gewöhnt sich an den Druck. Erst kommt der Armzug mit dem Band ohne Körpergewicht, dann das Tabletop mit den Füßen am Boden und die Tucks im Liegen. Du gehst hier nie über Kopf. Voraussetzung sind ein Invert ohne Schwung und ein sicherer Chopper. Du brauchst eine Pole, ein Widerstandsband und eine Matte. Zwei Einheiten pro Woche.',
+    note: 'Der Shoulder Mount ist ein Invert mit der Pole im Rücken: Die Arme ziehen von oben, der Bauch hebt die Hüfte, die Schulter gewöhnt sich an den Druck. Erst kommt der Armzug mit dem Band ohne Körpergewicht (drei Sätze mit zehn Wiederholungen), dann das Tabletop mit den Füßen am Boden und die Tucks im Sitzen. Du gehst hier nie über Kopf und springst nie hinein. Voraussetzung sind ein Invert ohne Schwung auf beiden Seiten und ein sicherer Chopper. Übe an der statischen Pole und mit freier Schulter. Du brauchst eine Pole, ein Widerstandsband und eine Matte. Zwei Einheiten pro Woche.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -1369,7 +1456,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
   {
     id: 'flex-pole-skill-aerial-shoulder-mount',
     name: 'Aerial Shoulder Mount Conditioning',
-    minutes: 35,
+    minutes: 40,
     flexKind: 'aktiv',
     category: SKILL,
     sports: ['pole'],
@@ -1400,7 +1487,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'on',
-    note: 'Der Split Grip trägt Spins, Butterfly, Ayesha und Handspring: Der obere Arm zieht, der untere drückt gestreckt weg. Wer nur unten drückt, überlastet Handgelenk und Unterarm. Hier lernst du die Verteilung erst im Kniestand, dann im Stand mit leichten Füßen. Du brauchst eine Pole, eine Matte und ein Tuch für die Knie. Zwei Einheiten pro Woche; bei Schmerz im Handgelenk aufhören.',
+    note: 'Der Split Grip trägt Spins, Butterfly, Ayesha und Handspring: Der obere Arm zieht und trägt, der untere drückt gestreckt weg, der Zeigefinger zeigt nach unten und hält das Handgelenk gerade. Wer nur unten drückt, überlastet Handgelenk und Unterarm. Die Reihenfolge ist fest: erst im Kniestand, dann im Stand mit leichten Füßen, erst danach die Beine heben. Du brauchst eine Pole, eine Matte und ein kleines Handtuch für die Knie. Zwei Einheiten pro Woche; bei Schmerz im Handgelenk aufhören.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['mobilisation', 'flex-schulterkreisen', 1],
@@ -1424,7 +1511,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Die Ayesha hängt nur an den Armen: unten drücken über Kopf, oben waagerecht ziehen, dazu ein Rumpf, der sich nicht verdreht. Hier baust du diese vier Dinge auf (The Pole Physio nennt sie als Voraussetzungen) und löst den Fuß aus dem Butterfly nur für Momente. Voraussetzung sind Butterfly, Extended Butterfly und ein sicherer Split Grip, am besten auch der Caterpillar. Du brauchst eine Pole, ein Widerstandsband, eine Matte und eine Box oder einen stabilen Stuhl. Ein bis zwei Einheiten pro Woche, ausgeruht und mit Hilfestellung.',
+    note: 'Die Ayesha hängt nur an den Armen: unten drücken über Kopf, oben waagerecht ziehen, dazu ein Rumpf, der sich nicht verdreht. The Pole Physio nennt als Maßstab Außenrotation über Kopf, Drücken über Kopf, Rudern in Schräglage und Plank Taps: das übst du hier. An der Pole gehst du aus dem Extended Butterfly in den Pike (Inverted D), die direkte Vorstufe. Voraussetzung sind Butterfly, Extended Butterfly und ein sicherer Split Grip. Du brauchst eine Pole, ein Widerstandsband, eine Matte und eine Box oder einen stabilen Stuhl. Ein bis zwei Einheiten pro Woche, ausgeruht und mit Hilfestellung.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -1454,7 +1541,7 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Der Handspring ist eine Ayesha mit Anlauf: Die Schultern müssen den ganzen Weg stabil bleiben, nicht nur am Ende. Hier übst du den Weg des Schwungbeins mit festen Armen, hebst die Beine im Split Grip und stärkst den seitlichen Rumpf und die Stützkraft über Kopf. Nie in den Griff hineinwerfen. Voraussetzung ist eine sichere Ayesha. Du brauchst eine Pole, eine Matte und eine freie Wand. Ein bis zwei Einheiten pro Woche, ausgeruht; mit müden Schultern steigt das Verletzungsrisiko.',
+    note: 'Der Handspring ist eine Ayesha mit Anlauf: Die Schultern müssen den ganzen Weg stabil bleiben, nicht nur am Ende. Hier übst du Ziehen, Drücken und den Weg des Schwungbeins mit festen Armen, hebst die Beine im Split Grip und stärkst den seitlichen Rumpf und die Stützkraft über Kopf. Nie in den Griff hineinwerfen und nur wenige Wiederholungen: mit müden Schultern steigt das Verletzungsrisiko. Voraussetzung ist eine sichere Ayesha. Du brauchst eine Pole, eine Matte und eine freie Wand. Ein bis zwei Einheiten pro Woche, ausgeruht.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-beinpendel', 1],
@@ -1479,12 +1566,12 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
   {
     id: 'flex-pole-skill-iron-x',
     name: 'Iron X Conditioning',
-    minutes: 40,
+    minutes: 45,
     flexKind: 'aktiv',
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Der Iron X ist eine waagerechte Flagge mit gegrätschten Beinen: sehr viel Druck im unteren Arm, Zug im oberen und ein seitlicher Rumpf, der nicht nachgibt. Du näherst dich von zwei Seiten: von oben mit langsamen Negativen aus der Ayesha, von unten mit dem Tuck Flag. Voraussetzung sind eine sichere Ayesha und ein schmerzfreier Split Grip. Du brauchst eine Pole und eine Matte darunter. Eine bis zwei Einheiten pro Woche, ausgeruht und mit Hilfestellung.',
+    note: 'Der Iron X ist eine waagerechte Flagge mit gegrätschten Beinen: sehr viel Druck im unteren Arm, Zug im oberen und ein Rumpf, der weder durchhängt noch aufdreht. Du näherst dich von oben mit langsamen Negativen aus der Ayesha und von unten mit dem Tuck Flag; eine weite Grätsche macht den Halt leichter. Voraussetzung sind eine sichere Ayesha und ein sicherer Handspring. Du brauchst eine Pole und eine Matte darunter. Ein bis zwei Einheiten pro Woche, ausgeruht und mit Hilfestellung.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -1507,12 +1594,12 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
   {
     id: 'flex-pole-skill-human-flag',
     name: 'Human Flag Conditioning',
-    minutes: 40,
+    minutes: 45,
     flexKind: 'aktiv',
     category: SKILL,
     sports: ['pole'],
     poleSetting: 'kombi',
-    note: 'Die Human Flag vom Boden aus: Split Grip, dann die Beine heben, dann den Rumpf waagerecht halten, erst im Tuck. Jede Stufe muss ruhig stehen, bevor die nächste kommt. Dazu Drücken über Kopf, Ziehen und der seitliche Rumpf. Eine Ayesha brauchst du dafür nicht, aber einen sicheren Split Grip Hold von zehn Sekunden und schmerzfreie Handgelenke. Du brauchst eine Pole und eine Matte darunter. Ein bis zwei Einheiten pro Woche, ausgeruht.',
+    note: 'Die Human Flag ist der Iron X mit geschlossenen Beinen: Der längere Hebel belastet Schultern, Rücken und Bauch deutlich mehr. Geübt wird deshalb zuerst mit kurzem Hebel: senkrecht halten und langsam senken, im Tuck, mit einem angezogenen Knie, in der Grätsche, erst zuletzt geschlossen. Dazu Drücken über Kopf, Ziehen und der seitliche Rumpf. Voraussetzung sind eine sichere Ayesha, ein sicherer Handspring und schmerzfreie Handgelenke. Du brauchst eine Pole, eine Matte darunter und eine freie Wand. Ein bis zwei Einheiten pro Woche, ausgeruht.',
     exercises: [
       ['warmup', 'flex-marschieren', 1],
       ['warmup', 'flex-katze-kuh', 1],
@@ -1521,11 +1608,12 @@ export const POLE_COND_TEMPLATES: FlexTemplateSeed[] = [
       ['aktivierung', 'flex-handgelenk-heber', 1],
       ['aktivierung', 'flex-pole-schulter-aktivierung', 2],
       ['aktivierung', 'flex-scapula-liegestuetz', 2],
+      ['kraft', 'flex-pole-iron-x-negativ', 2],
       ['kraft', 'flex-pole-tuck-flag', 3],
-      ['kraft', 'flex-pole-split-grip-leg-lift', 3],
-      ['kraft', 'flex-pole-split-grip-hold', 2],
-      ['kraft', 'flex-pole-pull-ups', 3],
-      ['kraft', 'flex-pole-pike-push-ups', 3],
+      ['kraft', 'flex-pole-split-grip-leg-lift', 2],
+      ['kraft', 'flex-handstand-wand', 2],
+      ['kraft', 'flex-pole-pull-ups', 2],
+      ['kraft', 'flex-pole-pike-push-ups', 2],
       ['kraft', 'flex-pole-seitstuetz-bein', 2],
       ['passiv', 'flex-ballet-schulteroeffnung', 1],
       ['passiv', 'flex-handgelenk-dehnung', 2],

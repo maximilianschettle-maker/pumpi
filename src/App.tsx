@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { CalendarDays, ChartLine, ChevronRight, ClipboardList, Dumbbell, Home, UserRound } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { clearWorkoutNotification, notifyWorkoutRunning } from './ui/notify.ts'
 import { db } from './db/schema.ts'
 import { removeLegacyActivityLogs } from './db/activity.ts'
@@ -63,9 +63,68 @@ function Elapsed({ startedAt }: { startedAt: string }) {
   )
 }
 
+/**
+ * Der Inhalt scrollt in `<main>`, nicht im Fenster: der Browser setzt die Position beim Seitenwechsel deshalb nicht
+ * von selbst. Eine neue Seite beginnt oben; „Zurück" landet wieder dort, wo man war.
+ */
+function useScrollMemory(ref: React.RefObject<HTMLElement | null>, ready: boolean) {
+  const { key } = useLocation()
+  const type = useNavigationType()
+  const saved = useRef(new Map<string, number>())
+
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || !ready) return
+    const positions = saved.current
+    const target = type === 'POP' ? (positions.get(key) ?? 0) : 0
+    el.scrollTop = target
+    // Die Seite füllt sich erst, wenn die Daten geladen sind: bis dahin reicht die Höhe für die alte Position nicht.
+    // Bis sie reicht, wird nachgezogen; scrollt man selbst oder ist eine Sekunde um, ist Schluss.
+    let frame = 0
+    let pulling = false
+    const stop = () => {
+      cancelAnimationFrame(frame)
+      pulling = false
+      positions.set(key, el.scrollTop)
+    }
+    const pullTo = (goal: number) => {
+      cancelAnimationFrame(frame)
+      pulling = true
+      const until = performance.now() + 1000
+      const pull = () => {
+        if (el.scrollTop < goal) el.scrollTop = goal
+        if (el.scrollTop >= goal || performance.now() > until) stop()
+        else frame = requestAnimationFrame(pull)
+      }
+      frame = requestAnimationFrame(pull)
+    }
+    if (target > 0) pullTo(target)
+    const touched = () => pulling && stop()
+    const remember = () => {
+      if (pulling) return
+      const last = positions.get(key) ?? 0
+      // Der Inhalt ist kurz zusammengefallen (eine Seite lädt nach einem Tipp neu) und hat die Position nach oben
+      // gedrückt: nicht merken, sondern zurückholen, sobald der Inhalt wieder da ist.
+      if (el.scrollTop < last && el.scrollHeight - el.clientHeight < last) pullTo(last)
+      else positions.set(key, el.scrollTop)
+    }
+    el.addEventListener('pointerdown', touched, { passive: true })
+    el.addEventListener('wheel', touched, { passive: true })
+    el.addEventListener('scroll', remember, { passive: true })
+    return () => {
+      cancelAnimationFrame(frame)
+      el.removeEventListener('pointerdown', touched)
+      el.removeEventListener('wheel', touched)
+      el.removeEventListener('scroll', remember)
+    }
+  }, [key, type, ref, ready])
+}
+
 export default function App() {
   const [state, setState] = useState<'laden' | 'bereit' | 'fehler'>('laden')
   const { pathname } = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+  useScrollMemory(mainRef, state === 'bereit')
   // Die Vorlagen-Detailseite gehört zum Tab „Plan".
   const inPlan = pathname.startsWith('/vorlage/') || pathname === '/workout-neu' || pathname === '/ziele'
   // Im Training bleibt die Leiste weg: mehr Platz und keine versehentlichen Tab-Wechsel.
@@ -137,7 +196,7 @@ export default function App() {
 
   return (
     <div className="app-grund relative mx-auto flex h-full max-w-xl flex-col">
-      <main className={`flex-1 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] ${inSession ? 'pb-6' : showRunning ? 'pb-44' : 'pb-28'}`}>
+      <main ref={mainRef} className={`flex-1 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] ${inSession ? 'pb-6' : showRunning ? 'pb-44' : 'pb-28'}`}>
         <Routes>
           <Route path="/" element={<StartPage />} />
           <Route path="/start" element={<PreviewPage />} />

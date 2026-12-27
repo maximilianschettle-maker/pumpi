@@ -98,6 +98,10 @@ export interface PoleFigure {
   modes?: ('static' | 'spinning')[]
   /** Sammelbegriff, der später in einzelne Figuren geteilt wird (Flips, Drops) */
   collective?: boolean
+  /** Quellen, an denen Beschreibung und Form geprüft wurden (URLs); leer oder fehlend: nicht belegt */
+  sources?: string[]
+  /** was an der Beschreibung unsicher bleibt, ein Satz; steht in der App bei der Figur */
+  doubt?: string
   /** Zeichnung: ein Bild, bei Bedarf ein zweites (Einstieg und Endposition) */
   poses: Pose[]
 }
