@@ -103,6 +103,27 @@ export interface FlexPhoto {
   dataUrl: string
 }
 
+/** Stand einer Pole-Figur: 0 noch nicht, 1 mit Hilfestellung, 2 selbstständig, 3 sicher, 4 in Kombinationen */
+export type PoleStage = 0 | 1 | 2 | 3 | 4
+
+/** Seite und Stangenart, für die ein Stand gilt, z. B. 'links-static'; ohne Seiten 'beide-static' */
+export type PoleCell = `${'links' | 'rechts' | 'beide'}-${'static' | 'spinning'}`
+
+export interface PoleProgress {
+  /** Stand je Seite und Stangenart */
+  stages?: Partial<Record<PoleCell, PoleStage>>
+  /** beste Haltedauer in Sekunden je Seite und Stangenart */
+  holds?: Partial<Record<PoleCell, number>>
+  /** Ausführung: 1 wackelig, 2 ordentlich, 3 sauber */
+  quality?: 1 | 2 | 3
+  /** Griffvarianten und Ein- und Ausstiege, die schon gehen */
+  grips?: string[]
+  entries?: string[]
+  note?: string
+  /** ISO-Zeitpunkt der letzten Änderung */
+  updatedAt?: string
+}
+
 export interface FlexLocks {
   exercises: string[]
   patterns: string[]
@@ -475,6 +496,10 @@ export interface Settings {
   flexLocks?: FlexLocks
   /** Einstufung für Flexibility & Mobility: Erfahrung und aktueller Trainingszustand, getrennt */
   flexLevel?: { experience?: FlexExperience; condition?: FlexCondition }
+  /** Pole-Figuren, an denen gerade gearbeitet wird (IDs aus `src/sports/pole/figures.ts`) */
+  poleFigures?: string[]
+  /** Stand je Pole-Figur */
+  poleProgress?: Record<string, PoleProgress>
   /** Wochen (Montag, 'YYYY-MM-DD'), deren Termine schon aus der Standardwoche angelegt wurden */
   initializedWeeks?: string[]
 }

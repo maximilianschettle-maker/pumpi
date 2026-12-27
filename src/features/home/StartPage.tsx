@@ -749,6 +749,18 @@ export default function StartPage() {
               </div>
             )
           })}
+          {profile?.some((p) => p.sport === 'pole') && (
+            <Link to="/pole" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">Pole Dance</div>
+                <div className="mt-0.5 font-medium">
+                  {(settings.poleFigures ?? []).length > 0 ? `Figuren: ${(settings.poleFigures ?? []).length} in Arbeit` : 'Figuren'}
+                </div>
+                <div className="mt-0.5 truncate text-xs text-gedimmt">Bibliothek mit Zeichnung und Hinweisen, dein Stand je Seite, passende Workouts.</div>
+              </div>
+              <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+            </Link>
+          )}
           {activities
             .filter((m) => (sharedWorkouts ?? []).some((t) => t.sports?.includes(m.id)))
             .map((m) => {

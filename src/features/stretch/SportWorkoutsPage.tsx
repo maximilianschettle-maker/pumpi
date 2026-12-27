@@ -37,6 +37,15 @@ export default function SportWorkoutsPage() {
         </div>
         <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
       </Link>
+      {sport === 'pole' && (
+        <Link to="/pole" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+          <div className="min-w-0 flex-1">
+            <div className="font-medium">Figuren</div>
+            <div className="mt-0.5 text-xs text-gedimmt">Bibliothek, dein Stand und Workouts passend zu deinen Figuren.</div>
+          </div>
+          <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+        </Link>
+      )}
       {workouts.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Für diese Sportart gibt es noch keine Workouts.</p>}
       {categories.map((category) => (
         <section key={category} className="space-y-2">
@@ -51,6 +60,7 @@ export default function SportWorkoutsPage() {
                       <div className="font-medium">{t.name}</div>
                       <div className="mt-0.5 text-xs text-gedimmt">
                         ca. {flexMinutes(t, exercises)} Min. · {t.exercises.length} Übungen
+                        {t.poleSetting ? ` · ${t.poleSetting === 'on' ? 'mit Pole' : t.poleSetting === 'off' ? 'ohne Pole' : 'mit und ohne Pole'}` : ''}
                       </div>
                     </div>
                     <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />

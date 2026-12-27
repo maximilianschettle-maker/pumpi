@@ -109,7 +109,9 @@ describe('Zubehör', () => {
 
   it('jedes Zubehör wird von mindestens einer Übung genutzt, die meisten Übungen brauchen keins', () => {
     for (const g of FLEX_GEAR) expect(FLEX_EXERCISES.filter((e) => usesGear(e, g.id)).length, g.id).toBeGreaterThan(0)
-    expect(FLEX_EXERCISES.filter((e) => flexNeeds(e).length === 0).length).toBeGreaterThan(FLEX_EXERCISES.length / 2)
+    // die Pole-Übungen brauchen naturgemäß die Stange: gemessen wird am übrigen Bestand
+    const rest = FLEX_EXERCISES.filter((e) => !e.id.startsWith('flex-pole'))
+    expect(rest.filter((e) => flexNeeds(e).length === 0).length).toBeGreaterThan(rest.length / 2)
   })
 
   it('„Wand oder Stuhllehne" ist eine Auswahl: die Übung entfällt erst, wenn beides fehlt', () => {

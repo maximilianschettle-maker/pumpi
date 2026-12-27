@@ -827,7 +827,7 @@ Logik in `src/engine/flexPlan.ts`. Am Krafttraining, an der Empfehlung und am Wo
 - Erholung am selben Tag: Ein Muskel mit höchstens 3 Sätzen als Hauptmuskel an diesem Tag gilt für ein zweites Workout noch nicht als belastet (`LIGHT_SETS_SAME_DAY` in `engine/recovery.ts`). Ab dem nächsten Tag zählt die normale Erholung wie bisher. Gilt für Empfehlung und Wochenplaner, nicht für die Erholungs-Anzeigen.
 - Nachtrag: Die Sätze werden dabei nach RIR gewichtet (`setFatigue`): mit 3 oder mehr Wiederholungen in Reserve zählt ein Satz halb, sonst ganz, ohne Angabe ganz. Hintergrund: Laut Studienlage bestimmt die Nähe zum Muskelversagen die Erholungszeit mindestens so stark wie die Satzzahl; die Zahlen selbst sind Faustwerte.
 
-## 16. Pole Dance: Figuren, Workouts, Fortschritt (Konzept von Anni vom 27.12.2026, eingeordnet, noch nichts gebaut)
+## 16. Pole Dance: Figuren, Workouts, Fortschritt (Konzept von Anni vom 27.12.2026, Schritte 1 bis 6 am 27.12.2026 gebaut, Inhalte ungeprüft)
 
 Anni hat ein fachliches Konzept für Pole Dance geliefert (acht Abschnitte, dazu der Wunsch: bei jeder Figur im Info-Knopf eine Zeichnung mit Beschreibung und Hinweisen). Es beschreibt Inhalte und Funktionen, keine Technik. Schwierigkeitsgrade sind vorläufig; Trainingsinhalte, Progressionen, Sätze, Pausen und Zeiten werden laut Konzept getrennt ausgearbeitet.
 
@@ -863,3 +863,17 @@ Anni hat ein fachliches Konzept für Pole Dance geliefert (acht Abschnitte, dazu
 4. Workouts, sobald die Inhalte ausgearbeitet sind.
 5. Verknüpfung mit anderen Sportarten und Empfehlung nach gewählten Figuren.
 6. Erweiterter Fortschritt: Haltedauer, Griffe, Kontaktpunkte, Ein- und Ausstiege, Fotos.
+
+### Gebaut am 27.12.2026 (Zweig `pole-figuren`)
+
+Anni wollte alles auf einmal: Zeichnungen für alle Figuren, auch die schweren, und ausgearbeitete Workouts mit Recherche. Stand:
+
+- **Figuren:** 97 Figuren in `src/sports/pole/figures*.ts` (Typ `PoleFigure` in `types.ts`): Name, andere Namen, Stufe, Kategorien, Beschreibung, Ablauf, Hinweise, Sicherheit (Text und Kennzeichen Matte, Hilfestellung, Betreuung), Voraussetzungen, Themen, Griffe, Kontaktpunkte, Ein- und Ausstiege, ein bis zwei Zeichnungen. Sammelbegriffe (Flips, Drops, Regrips, Release Moves) tragen `collective`.
+- **Seiten:** `/pole` (Bibliothek mit Suche, Filter nach Stufe und Kategorie, „Meine Figuren", Empfehlung) und `/pole/:id` (Zeichnung, Ablauf, Sicherheit, Voraussetzungen mit Haken, Stand, Workouts, Ziele, Fotos). Einstieg über die Startseite und über Workouts → Pole Dance.
+- **Stand:** `Settings.poleProgress` je Figur: Stufe (noch nicht, mit Hilfestellung, selbstständig, sicher, in Kombinationen) je Seite und für Static und Spinning, beste Haltedauer, Ausführung, abgehakte Griffe und Ein-/Ausstiege, Notiz. Fotos liegen in `flexPhotos` unter der ID der Figur. Hinweis, wenn eine Seite hinterherhinkt.
+- **Workouts:** 51 Workouts als Workouts von Flexibility & Mobility mit `sports: ['pole']` und `poleSetting` (mit Pole, ohne Pole, beides): `flexPoleConditioning.ts` (General 14, Skill-Specific 19, 68 neue Übungen) und `flexPoleFlow.ts` (Flexibility & Mobility 10, Technique, Flow & Coordination 8, 58 neue Übungen). Rund 100 vorhandene Übungen werden mitgenutzt. Sie zählen wie alle Flexibility-Workouts einmal als Einheit; aktiv arbeitende Muskeln zählen ins Wochenvolumen. Zubehör „Pole-Stange" und „Klimmzugstange" kommen zu den Sperren dazu.
+- **Verknüpfung:** `sports/pole/links.ts` ordnet Figuren und Themen Workouts zu, auch denen anderer Sportarten (Längsspagat, Compression, Handstand), und Themen den Zielen mit Messwerten. Die Empfehlung auf `/pole` zählt, wie vielen Figuren in Arbeit ein Workout dient.
+- **Recherche:** Die Web-Suche lieferte Auswahl und Voraussetzungen (The Pole Physio, The Pole PT, Pole Rage, einzelne Tutorial-Seiten), aber kaum Sätze, Wiederholungen oder genaue Figurenbeschreibungen; PolePedia und der Curriculum-Guide waren nicht erreichbar oder leer. Dosierung und viele Figurentexte stammen deshalb aus allgemeinem Wissen.
+- **Zu prüfen (Anni oder Trainerin):** unbelegte Figuren (u. a. Seahorse, Stargazer, Apprentice, Shooting Star, Hood Ornament, Martini Sit, Carousel Spin, Ballerina Spin, Reiko Split, Sneaky V, Shoulder Mount Flag, Spatchcock, Rainbow Marchenko Oversplit, One Arm Ayesha), alle Einstufungen, die Voraussetzungen in den Workout-Notizen, Shoulder Roll im Floorwork.
+- **Schwache Zeichnungen:** verdrehte Figuren (Bird of Paradise, Rainbow Marchenko, Eagle, Russian Split, Ballerina, Allegra) und die Gruppe „Knie-Haken plus Lehnen" (Apprentice, Cupid, Shooting Star, Hood Ornament), die sich ähneln. Übersichtsbild zum Prüfen: `node scripts/pole-sheet.ts alle bild.png`.
+- **Offen:** Foot Point Exercises stehen in keinem Conditioning-Workout (nur in Pole Point & Leg Lines und Foot & Ankle); Sammelbegriffe in einzelne Figuren teilen; Pole-Workouts im Wochenplan vorschlagen.

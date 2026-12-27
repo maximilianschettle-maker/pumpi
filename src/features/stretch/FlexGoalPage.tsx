@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { shrinkImage } from '../../ui/image.ts'
 import { ArrowLeft, Camera, Check, ChevronRight, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -10,19 +11,6 @@ import { GROUP_LABEL, UNIT_LABEL, goalState, latestMeasure, weakerSide } from '.
 import { formatDayTime } from '../../engine/time.ts'
 import { inSeedOrder } from '../../sports/flex.ts'
 import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
-
-/** Verkleinert ein Bild auf höchstens 900 Pixel Kantenlänge und liefert es als JPEG-Daten-URL. */
-async function shrinkImage(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file)
-  const scale = Math.min(1, 900 / Math.max(bitmap.width, bitmap.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('kein Canvas')
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/jpeg', 0.8)
-}
 
 /** Ein Ziel: Stand, Meilensteine, Voraussetzungen zum Abhaken, passende Workouts, Messwert eintragen, Verlauf. */
 export default function FlexGoalPage() {
