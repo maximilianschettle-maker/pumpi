@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { beepDue } from '../../ui/beep.ts'
 
 interface Props {
   /** was gerade läuft, z. B. der Name der Übung */
@@ -23,7 +24,8 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 
 /**
  * Stoppuhr-Leiste am unteren Rand, am selben Platz wie die Pause. Rechnet mit Zeitstempeln,
- * läuft also auch nach einem App-Wechsel richtig. Die Töne plant, wer die Uhr startet.
+ * läuft also auch nach einem App-Wechsel richtig. Die Töne plant, wer die Uhr startet; die Leiste sorgt nur dafür,
+ * dass ein fälliger Ton auch wirklich erklingt.
  */
 export default function Stopwatch({ label, startAt, target, mode, stacked, onDone, onCancel }: Props) {
   const [now, setNow] = useState(() => Date.now())
@@ -39,9 +41,16 @@ export default function Stopwatch({ label, startAt, target, mode, stacked, onDon
   const elapsed = Math.max(0, Math.floor((now - startAt) / 1000))
   const reached = !waiting && elapsed >= target
 
+  // der Ton zum Loslaufen: vorgeplant; hängt der Audio-Takt hinterher, erklingt er jetzt
+  useEffect(() => {
+    if (!waiting) beepDue()
+  }, [waiting])
+
   useEffect(() => {
     if (!reached || fired.current) return
     fired.current = true
+    // vor onDone: wer die Uhr danach schließt oder die nächste startet, nimmt den Ton sonst wieder zurück
+    beepDue()
     navigator.vibrate?.([200, 100, 200])
     if (mode === 'countdown') onDone(target)
   }, [reached, mode, target, onDone])

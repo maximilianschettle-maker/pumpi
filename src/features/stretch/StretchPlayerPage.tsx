@@ -8,7 +8,7 @@ import { CUSTOM_PREFIX, logStretch } from '../../db/stretch.ts'
 import { SWITCH_SECONDS, expandRoutine, matchingRoutine, routineSeconds, scaleSteps, type StretchStep } from '../../engine/stretch.ts'
 import { AFTER_WORKOUT_SECONDS, STRETCH_POSITIONS, STRETCH_POSITION_BY_ID, STRETCH_ROUTINES } from '../../sports/stretching.ts'
 import type { MuscleId } from '../../types.ts'
-import { cancelBeep, scheduleBeep } from '../../ui/beep.ts'
+import { beepDue, cancelBeep, scheduleBeep } from '../../ui/beep.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import { useWakeLock } from '../../ui/useWakeLock.ts'
 
@@ -108,6 +108,8 @@ function Player({ routine }: { routine: Loaded }) {
   }
 
   function advance(current: Run, completed: boolean) {
+    // von selbst abgelaufen: der Ton dazu klingt aus, bevor die nächste Phase ihren eigenen plant
+    if (completed) beepDue()
     if (current.phase === 'switch') {
       // Überspringen in der Wechselzeit lässt die Position aus
       if (completed) return begin(current.index, 'hold')

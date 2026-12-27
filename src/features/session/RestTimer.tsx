@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { beepDue } from '../../ui/beep.ts'
 import { notifyRestOver } from '../../ui/notify.ts'
 
 interface Props {
@@ -29,6 +30,7 @@ export default function RestTimer({ endsAt, onAdd, onClose, notify }: Props) {
   useEffect(() => {
     if (over && !fired.current) {
       fired.current = true
+      beepDue()
       navigator.vibrate?.([200, 100, 200])
       if (notify) void notifyRestOver()
     }

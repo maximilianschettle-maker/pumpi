@@ -30,6 +30,8 @@ export interface WeekPlanData {
   plan: Plan
   /** diese und nächste Woche, nach Zeit sortiert */
   slots: WeekSlot[]
+  /** beendete Trainings und Einheiten dieser Woche, die zu keinem Termin gehören: ein zweites oder drittes am Tag, oder eins ohne Termin */
+  extras: Session[]
   thisWeek: Date
   nextWeek: Date
 }
@@ -105,11 +107,7 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
       sessions,
       exercises,
     )
-    return {
-      plan,
-      thisWeek: new Date(`${key}T00:00:00`),
-      nextWeek: new Date(`${nextKey}T00:00:00`),
-      slots: rows.map((r): WeekSlot => {
+    const weekSlots = rows.map((r): WeekSlot => {
         const day = dayKey(r.start)
         return {
           ...r,
@@ -124,7 +122,14 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
               : undefined,
           skip: r.status === 'skipped' ? history.skips.find((s) => s.slotId === r.slot.id || (!s.slotId && dayKey(new Date(s.date)) === day)) : undefined,
         }
-      }),
+    })
+    const atSlot = new Set(weekSlots.map((r) => r.session?.id))
+    return {
+      plan,
+      thisWeek: new Date(`${key}T00:00:00`),
+      nextWeek: new Date(`${nextKey}T00:00:00`),
+      slots: weekSlots,
+      extras: history.sessions.filter((s) => s.startedAt >= new Date(`${key}T00:00:00`).toISOString() && !atSlot.has(s.id)).sort((a, b) => a.startedAt.localeCompare(b.startedAt)),
     }
   }, [exercises, templates, targets, settings, history, slots, flexTemplates, now, key, nextKey])
 }
