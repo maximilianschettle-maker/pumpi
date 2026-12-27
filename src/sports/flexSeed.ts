@@ -25,5 +25,7 @@ export type FlexTemplateSeed = {
   category?: string
   /** weitere Sportarten, unter denen es auch steht */
   sports?: SportId[]
+  /** nur Pole-Workouts: an der Stange ('on'), ohne Stange ('off') oder beides ('kombi') */
+  poleSetting?: 'on' | 'off' | 'kombi'
   exercises: [FlexPhase, string, number][]
 }

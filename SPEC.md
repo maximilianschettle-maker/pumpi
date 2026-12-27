@@ -826,3 +826,40 @@ Logik in `src/engine/flexPlan.ts`. Am Krafttraining, an der Empfehlung und am Wo
 - Startseite: Bei zwei Trainingsterminen am Tag gilt der nächste offene. Nach dem ersten Training steht das Workout des zweiten Termins direkt da (mit dessen Ort und Zeit). Ohne zweiten Termin: Hinweis und Knopf „Zweites Workout vorschlagen".
 - Erholung am selben Tag: Ein Muskel mit höchstens 3 Sätzen als Hauptmuskel an diesem Tag gilt für ein zweites Workout noch nicht als belastet (`LIGHT_SETS_SAME_DAY` in `engine/recovery.ts`). Ab dem nächsten Tag zählt die normale Erholung wie bisher. Gilt für Empfehlung und Wochenplaner, nicht für die Erholungs-Anzeigen.
 - Nachtrag: Die Sätze werden dabei nach RIR gewichtet (`setFatigue`): mit 3 oder mehr Wiederholungen in Reserve zählt ein Satz halb, sonst ganz, ohne Angabe ganz. Hintergrund: Laut Studienlage bestimmt die Nähe zum Muskelversagen die Erholungszeit mindestens so stark wie die Satzzahl; die Zahlen selbst sind Faustwerte.
+
+## 16. Pole Dance: Figuren, Workouts, Fortschritt (Konzept von Anni vom 27.12.2026, eingeordnet, noch nichts gebaut)
+
+Anni hat ein fachliches Konzept für Pole Dance geliefert (acht Abschnitte, dazu der Wunsch: bei jeder Figur im Info-Knopf eine Zeichnung mit Beschreibung und Hinweisen). Es beschreibt Inhalte und Funktionen, keine Technik. Schwierigkeitsgrade sind vorläufig; Trainingsinhalte, Progressionen, Sätze, Pausen und Zeiten werden laut Konzept getrennt ausgearbeitet.
+
+### Was das Konzept verlangt
+
+- **Figuren-Bibliothek, vier Stufen** (Beginner, Intermediate, Advanced, Expert; bisher kennt die App drei):
+  - Beginner (23): Pole Walk, Step Around, Fireman Spin, Front Hook Spin, Back Hook Spin, Chair Spin, Carousel Spin, Attitude Spin, Ballerina Spin, Basic Climb, Side Climb, Pole Sit, Cross Knee Sit, Upright Crucifix, Jasmine, Genie, Martini Sit, Hello Boys, Fan Kick, Pole Tuck, Pirouette, Basic Floorwork, Body Wave.
+  - Intermediate (33): Basic Invert, Chopper / Inverted V, Gemini / Outside Leg Hang, Scorpio / Inside Leg Hang, Inverted Crucifix, Butterfly, Extended Butterfly, Flatline Scorpio, Superman, Side Superman, Jade Split, Allegra, Ballerina, Remi Sit, Remi Layback, Cross Knee Release, Cross Ankle Release, Figurehead, Apprentice, Cupid, Brass Monkey, Shoulder Mount, Aerial Invert, Aerial Chopper, Pole Handstand, Iguana Mount, Stargazer, Hood Ornament, Seahorse, Shooting Star, Reverse Grab Spin, Caterpillar, Teddy.
+  - Advanced (27): Ayesha (True, Cup und Twisted Grip), Handspring, Iron X, Janeiro, Phoenix, Aerial Shoulder Mount, Shoulder Mount Flag, Human Flag, Iguana Split, Russian Split, Russian Layback, Rainbow Marchenko, Spatchcock, Bird of Paradise, Broken Doll, Cocoon, Eagle, Titanic, Pegasus, Dragon Tail, Sneaky V, Marion Amber, Allegra Split, Ballerina Split, Brass Monkey Split, Fonji, Reiko Split.
+  - Expert (14): Deadlift to Ayesha, Deadlift to Iron X, One Arm Ayesha, Pole Planche, Pole Human Flag Press, Aerial Handspring, Rainbow Marchenko Oversplit, Extreme Spatchcock, Bird of Paradise Oversplit, One Arm Spin, Pole Flips, Dynamic Regrips, Advanced Drops, Advanced Release Moves. Sammelbegriffe (Flips, Drops, Regrips, Release Moves) werden später in einzelne Figuren geteilt.
+  - Andere Namen derselben Figur und Varianten gehören dazu (z. B. Chopper = Inverted V, Gemini = Outside Leg Hang).
+- **Kategorien, mehrfach zuordenbar** (11): Spins, Holds, Climbs, Inverts, Leg Hangs, Strength, Flexibility, Balance, Dynamic Tricks, Transitions, Floorwork & Dance.
+- **Workout-Bibliothek** in On-Pole, Off-Pole und kombiniert, vier Gruppen: General Pole Conditioning (14), Skill-Specific Conditioning (19), Pole Flexibility & Mobility (10), Technique, Flow & Coordination (8). Keine pauschalen Dauern. Die Namen stehen im Papier; Inhalte fehlen noch.
+- **Übungen:** 19 On-Pole (z. B. Pole Pull-ups, Pike Climbs, Controlled Invert Negatives, Shoulder Mount Tabletop, Crucifix Squats), 16 Off-Pole (z. B. Scapular Pull-ups, Hollow Body Holds, Hanging Leg Raises, Compression Lifts, Relevés). Vorhandene Übungen werden mitgenutzt.
+- **Verknüpfung über Sportarten:** Figuren zeigen auf passende Ziele und Workouts anderer Sportarten (Jade Split → Längsspagat, Chopper → Compression und Zugkraft, Ayesha → Schulterkraft, Iron X → Human Flag, Eagle → Rückbeuge, Pole Point → Ballet Point, Pole Handstand → Handstand). Gewählte Pole-Figuren fließen in die Workout-Empfehlung ein.
+- **Fortschritt je Figur:** links und rechts, Static und Spinning, Haltedauer, Griffvarianten, Kontaktpunkte, Ein- und Ausstiege, Ausführungsqualität, Stand (mit Hilfestellung, selbstständig, sicher, in Kombinationen), optionale Fotos.
+- **Belastung und Sicherheit:** Belastung wie im bestehenden Konzept, nichts doppelt zählen; Kraft, Flexibilität und Technik unterscheiden; Schultern, Handgelenke, Griff beachten; Voraussetzungen für schwere Figuren; Kennzeichnung für Hilfestellung, Matte, Betreuung; beide Seiten trainieren.
+- **Ansicht:** Die einfache Ansicht bietet dasselbe; Zusätze über Info-Symbole und aufklappbare Bereiche.
+- **Quellen laut Papier:** The Pole Physio (Grip), The Pole PT (Shoulder Mount), Pole Rage, The Pole Dancer (Curriculum), PolePedia, Spin City Beginners Pole Manual.
+
+### Was das für die App heißt
+
+- Pole ist bisher eine Sportart, bei der man nur Dauer und Intensität einträgt (`sports/activities.ts`: keine Übungen, keine Workouts, keine Skills).
+- Ein Skill ist bisher eine Leiter aus Übungen mit Wiederholungs- oder Sekundenziel (`sports/skills.ts`). Eine Pole-Figur passt da nicht hinein: Ihr Fortschritt ist ein Stand je Seite und Stangenart, kein Satz mit Zahl. Es braucht eine zweite Art Skill („Figur") neben der Leiter.
+- Die Skizzen sind Strichfiguren von der Seite, aus Winkeln gerechnet (`exerciseInfo/figure.ts`). Die Stange lässt sich als Linie dazuzeichnen. Einfache Figuren (Climb, Sit, Invert, Chopper, Crucifix) gehen damit; verdrehte Figuren (Jade Split, Bird of Paradise, Rainbow Marchenko) sind als Strichfigur von der Seite kaum zu erkennen.
+- Beschreibungen, Hinweise, Voraussetzungen und Zeichnungen kämen von Claude und wären ungeprüft. Bei Figuren über Kopf ist das ein Sicherheitsthema: Anni oder eine Trainerin muss sie gegenlesen.
+
+### Vorschlag für die Reihenfolge
+
+1. **Figuren-Bibliothek, erst Beginner:** Daten (Name, andere Namen, Stufe, Kategorien, Beschreibung, Hinweise, Voraussetzungen, Kennzeichen für Hilfestellung/Matte), Ansicht unter Pole Dance mit Filter nach Stufe und Kategorie, „Meine Figuren", Stand je Seite und Stangenart. Dazu die 23 Beginner-Figuren mit Zeichnung, damit Anni die Zeichnungen beurteilt, bevor 74 weitere entstehen.
+2. Intermediate, Advanced, Expert nachziehen.
+3. Übungen On-Pole und Off-Pole, Stange als Equipment, vorhandene Übungen zuordnen.
+4. Workouts, sobald die Inhalte ausgearbeitet sind.
+5. Verknüpfung mit anderen Sportarten und Empfehlung nach gewählten Figuren.
+6. Erweiterter Fortschritt: Haltedauer, Griffe, Kontaktpunkte, Ein- und Ausstiege, Fotos.

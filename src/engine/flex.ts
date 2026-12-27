@@ -131,6 +131,8 @@ export const FLEX_GEAR: { id: string; label: string; test: RegExp }[] = [
   { id: 'band', label: 'Theraband', test: /Theraband|\bBand\b/ },
   { id: 'erhoehung', label: 'Box, Stufe oder Erhöhung', test: /\bBox\b|Stufe|Erhöhung|erhöht/ },
   { id: 'griffe', label: 'Griffe oder Parallettes', test: /Parallettes/ },
+  { id: 'pole', label: 'Pole-Stange', test: /\bPole\b/ },
+  { id: 'klimmzug', label: 'Klimmzugstange', test: /Klimmzugstange/ },
   { id: 'glatt', label: 'Glatter Boden mit Tuch oder Socken', test: /Tuch|Socke/ },
 ]
 

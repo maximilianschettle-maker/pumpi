@@ -1,4 +1,6 @@
 import type { Exercise, FlexPhase, SportId, TemplateExercise, WorkoutTemplate } from '../types.ts'
+import { POLE_COND_SEEDS, POLE_COND_TEMPLATES } from './flexPoleConditioning.ts'
+import { POLE_FLOW_SEEDS, POLE_FLOW_TEMPLATES } from './flexPoleFlow.ts'
 import { BALLET_SEEDS, BALLET_TEMPLATES } from './flexBallet.ts'
 import { COMPRESSION_SEEDS, COMPRESSION_TEMPLATES } from './flexCompression.ts'
 import { INTENSIVE_SEEDS, INTENSIVE_TEMPLATES } from './flexIntensive.ts'
@@ -149,7 +151,7 @@ const CORE_SEEDS: FlexSeed[] = [
 ]
 
 /** Alle mitgelieferten Übungen: der Grundstock hier, dazu die Inhalte je Thema. */
-const SEEDS: FlexSeed[] = [...CORE_SEEDS, ...INTENSIVE_SEEDS, ...COMPRESSION_SEEDS, ...BALLET_SEEDS]
+const SEEDS: FlexSeed[] = [...CORE_SEEDS, ...INTENSIVE_SEEDS, ...COMPRESSION_SEEDS, ...BALLET_SEEDS, ...POLE_COND_SEEDS, ...POLE_FLOW_SEEDS]
 
 export const FLEX_EXERCISES: Exercise[] = SEEDS.map((s) => ({
   id: s.id,
@@ -215,7 +217,7 @@ function build(t: FlexTemplateSeed): WorkoutTemplate {
   return { location: 'home', isStandard: false, preference: 'neutral', source: 'seed', sport: 'stretching', ...rest, exercises: exercises.map(([phase, id, sets]) => x(phase, id, sets)) }
 }
 
-export const FLEX_TEMPLATES: WorkoutTemplate[] = [...CORE_TEMPLATES, ...INTENSIVE_TEMPLATES.map(build), ...COMPRESSION_TEMPLATES.map(build), ...BALLET_TEMPLATES.map(build)]
+export const FLEX_TEMPLATES: WorkoutTemplate[] = [...CORE_TEMPLATES, ...INTENSIVE_TEMPLATES.map(build), ...COMPRESSION_TEMPLATES.map(build), ...BALLET_TEMPLATES.map(build), ...POLE_COND_TEMPLATES.map(build), ...POLE_FLOW_TEMPLATES.map(build)]
 
 /** Sortiert Workouts in der mitgelieferten Reihenfolge (leicht nach schwer); eigene stehen davor. */
 export function inSeedOrder<T extends { id: string }>(list: T[]): T[] {

@@ -207,6 +207,8 @@ export interface WorkoutTemplate {
   flexKind?: FlexKind
   /** Überschrift, unter der das Workout bei seinen Sportarten steht, z. B. „Compression & Press" */
   category?: string
+  /** nur Pole-Workouts: an der Stange, ohne Stange oder beides */
+  poleSetting?: 'on' | 'off' | 'kombi'
   preferredSlot?: PreferredSlot
   note?: string
   /** Reihenfolge = Reihenfolge im Workout */

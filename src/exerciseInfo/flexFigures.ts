@@ -1,4 +1,6 @@
 import type { Limb, Pose, Prop, Reach } from './figure.ts'
+import { FIGURES as POLE_COND_FIGURES, FIGURE_OF as POLE_COND_OF } from './flexFiguresPoleCond.ts'
+import { FIGURES as POLE_FLOW_FIGURES, FIGURE_OF as POLE_FLOW_OF } from './flexFiguresPoleFlow.ts'
 
 /**
  * Skizzen für die Flexibility-/Conditioning-Übungen: wenige Grundhaltungen, die sich viele Übungen teilen.
@@ -352,6 +354,8 @@ export const FLEX_FIGURES: Record<string, Pose[]> = {
   mermaid: [P(46, 83, 180, [20, 60], [78, -76], { leg2: [-80, 175], arm2: [32, 70, 1], foot: -90, foot2: 180, label: 'hinteren Fuß greifen' })],
   needleWand: [P(30, 59, 35, [46, 91, 1], [30, 91, 1], { leg2: [-170, -170], foot2: 180, head: 35, props: [['line', 22, 4, 22, 92]], label: 'Fuß wandert an der Wand nach oben' })],
   scorpionGurt: [P(46, 59, 170, [-170, -110], STAND, { leg2: [-105, 170], foot2: 180, head: 170, props: [['line', 36.8, 19.5, 33.3, 36]], label: 'Gurt über den Kopf, Fuß drückt nach hinten oben' })],
+  ...POLE_COND_FIGURES,
+  ...POLE_FLOW_FIGURES,
 }
 
 export const FLEX_FIGURE_OF: Record<string, string> = {
@@ -507,4 +511,6 @@ export const FLEX_FIGURE_OF: Record<string, string> = {
   'flex-mermaid': 'mermaid',
   'flex-needle-wand': 'needleWand',
   'flex-scorpion-gurt': 'scorpionGurt',
+  ...POLE_COND_OF,
+  ...POLE_FLOW_OF,
 }
