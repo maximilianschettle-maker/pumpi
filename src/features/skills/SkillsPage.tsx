@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Check, ChevronRight, Pencil, Plus, Target, X } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Pencil, Plus, Target, X } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -12,6 +12,7 @@ import { visibleGoals } from '../../engine/flexGoals.ts'
 import { inSeedOrder } from '../../sports/flex.ts'
 import { FLEX_GOALS } from '../../sports/goals.ts'
 import { lastPerformance } from '../../engine/progression.ts'
+import { SkillGuideView, SkillLadder, StageFigure } from './SkillGuide.tsx'
 import { SETS_FOR_NEXT_STAGE, type Skill, activeSkills, currentStage, mySkills, skillLibrary, stageReady } from '../../sports/skills.ts'
 import type { Exercise, WorkoutTemplate } from '../../types.ts'
 
@@ -45,8 +46,8 @@ export default function SkillsPage() {
         </Link>
         <h1 className="text-2xl font-bold">Skills</h1>
         <p className="mt-1 text-sm text-gedimmt">
-          Jeder Skill ist eine Leiter. In deinen Workouts steht immer die aktuelle Stufe. Schaffst du ihr Ziel in {SETS_FOR_NEXT_STAGE} Sätzen
-          einer Einheit, schlägt die App den Aufstieg vor.
+          Jeder Skill ist eine Leiter aus Übungen, von leicht nach schwer. Du übst immer nur die aktuelle Stufe; sie steht in deinen Workouts. Schaffst du
+          ihr Ziel in {SETS_FOR_NEXT_STAGE} Sätzen einer Einheit, schlägt die App den Aufstieg vor. Tipp auf eine Stufe: dann siehst du Zeichnung und Anleitung.
         </p>
       </div>
 
@@ -67,21 +68,9 @@ export default function SkillsPage() {
               {skill.name} · Stufe {index + 1} von {skill.stages.length}
             </h2>
             <div className={`karte ${ready ? 'border-gruen' : ''}`}>
-              <ol className="divide-y divide-rand">
-                {skill.stages.map((s, i) => (
-                  <li key={s.exerciseId} className={`flex items-center gap-3 px-4 py-2.5 text-sm ${i === index ? 'font-semibold' : i < index ? 'text-gedimmt' : 'text-gedimmt/70'}`}>
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs ${i === index ? 'border-akzent text-akzent' : 'border-rand'}`}>
-                      {i < index ? <Check size={14} aria-hidden /> : i + 1}
-                    </span>
-                    <span className="min-w-0 flex-1">{exercises.get(s.exerciseId)?.name ?? s.exerciseId}</span>
-                    {s.goal && i >= index && (
-                      <span className="shrink-0 text-xs font-normal tabular-nums text-gedimmt">
-                        {s.goal} {exercises.get(s.exerciseId)?.unit === 'seconds' ? 'Sek.' : 'Wdh'}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ol>
+              <p className="px-4 pt-3 text-sm text-gedimmt">{skill.about}</p>
+              <SkillLadder skill={skill} exercises={exercises} current={index} />
+              <SkillGuideView skill={skill} />
               <div className="space-y-3 border-t border-rand p-4">
                 <p className="text-sm">
                   {last.length ? `Zuletzt: ${last.map((l) => l.reps).join(' · ')} ${unit}` : 'Noch nicht geloggt.'}
@@ -202,7 +191,6 @@ function SkillLibrary({
   onClose: () => void
 }) {
   const [picked, setPicked] = useState<{ skill: Skill; index: number }>()
-  const unitOf = (id: string) => (exercises.get(id)?.unit === 'seconds' ? 'Sek.' : 'Wdh')
   return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60" role="dialog" aria-modal="true" aria-label="Skill-Bibliothek" onClick={onClose}>
       <div className="mx-auto flex max-h-[90%] w-full max-w-xl flex-col rounded-t-2xl border-t border-rand bg-grund" onClick={(e) => e.stopPropagation()}>
@@ -238,6 +226,8 @@ function SkillLibrary({
                       className="flex w-full items-center gap-3 px-4 py-3 text-left active:opacity-70"
                       onClick={() => setPicked({ skill, index: currentStage(skill, stored, templates) })}
                     >
+                      {/* das Ziel der Leiter als Bild */}
+                      <StageFigure exerciseId={skill.stages[skill.stages.length - 1].exerciseId} />
                       <div className="min-w-0 flex-1">
                         <div className="font-medium">{skill.name}</div>
                         <div className="mt-0.5 text-xs text-gedimmt">{skill.about}</div>
@@ -257,28 +247,10 @@ function SkillLibrary({
             <p className="text-sm text-gedimmt">{picked.skill.about}</p>
             <div className="space-y-2">
               <h2 className="ueberschrift">Wo steigst du ein?</h2>
-              <p className="text-xs text-gedimmt">Im Zweifel unten anfangen. Du kannst später jederzeit auf- oder absteigen.</p>
-              <div className="karte divide-y divide-rand" role="radiogroup" aria-label="Stufe zum Einstieg">
-                {picked.skill.stages.map((s, i) => (
-                  <button
-                    key={s.exerciseId}
-                    type="button"
-                    role="radio"
-                    aria-checked={i === picked.index}
-                    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm ${i === picked.index ? 'font-semibold' : 'text-gedimmt'}`}
-                    onClick={() => setPicked({ ...picked, index: i })}
-                  >
-                    <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-xs ${i === picked.index ? 'border-akzent bg-akzent text-grund' : 'border-rand'}`}>
-                      {i === picked.index ? <Check size={14} aria-hidden /> : i + 1}
-                    </span>
-                    <span className="min-w-0 flex-1">{exercises.get(s.exerciseId)?.name ?? s.exerciseId}</span>
-                    {s.goal && (
-                      <span className="shrink-0 text-xs font-normal tabular-nums text-gedimmt">
-                        Ziel {s.goal} {unitOf(s.exerciseId)}
-                      </span>
-                    )}
-                  </button>
-                ))}
+              <p className="text-xs text-gedimmt">Tipp die Stufe an, mit der du anfängst. Im Zweifel unten: Du kannst später jederzeit auf- oder absteigen.</p>
+              <div className="karte">
+                <SkillLadder skill={picked.skill} exercises={exercises} picked={picked.index} onPick={(i) => setPicked({ ...picked, index: i })} />
+                <SkillGuideView skill={picked.skill} open />
               </div>
             </div>
             <button

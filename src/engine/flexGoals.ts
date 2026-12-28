@@ -41,6 +41,19 @@ export interface FlexGoal {
   /** Workouts, die auf das Ziel hinarbeiten */
   workouts: string[]
   caution?: string
+  /** Anleitung für Einsteiger: Fachbegriffe erklärt, Üben Schritt für Schritt, häufige Fehler */
+  guide?: GoalGuide
+}
+
+export interface GoalGuide {
+  /** Fachbegriffe, die im Text vorkommen, je mit einem erklärenden Satz in Alltagssprache */
+  terms: { term: string; text: string }[]
+  /** so übst du, Schritt für Schritt vom Einstieg an; drei bis fünf Schritte */
+  steps: string[]
+  /** häufige Fehler, je ein kurzer Satz */
+  mistakes: string[]
+  /** Quellen, an denen die Angaben geprüft wurden (nur geöffnete und gelesene Seiten) */
+  sources?: string[]
 }
 
 /** Ziele der gewählten Sportarten. */

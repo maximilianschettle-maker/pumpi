@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { shrinkImage } from '../../ui/image.ts'
-import { ArrowLeft, Camera, Check, ChevronRight, Star, Trash2 } from 'lucide-react'
+import { ArrowLeft, Camera, Check, ChevronDown, ChevronRight, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useExerciseMap, useSettings } from '../../db/hooks.ts'
@@ -85,6 +85,62 @@ export default function FlexGoalPage() {
       <button type="button" aria-pressed={mine} onClick={() => void toggleFlexGoal(db, goal.id)} className={mine ? 'taste w-full' : 'taste-akzent w-full'}>
         <Star size={16} className={mine ? 'fill-akzent text-akzent' : ''} aria-hidden /> {mine ? 'Ist eines meiner Ziele' : 'Zu meinen Zielen nehmen'}
       </button>
+
+      {goal.guide && (
+        <details className="karte" open>
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 font-medium [&::-webkit-details-marker]:hidden">
+            So lernst du das
+            <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
+          </summary>
+          <div className="space-y-3 px-4 pb-4 text-sm">
+            {goal.guide.terms.length > 0 && (
+              <div>
+                <div className="font-medium">Begriffe</div>
+                <dl className="mt-1 space-y-1.5">
+                  {goal.guide.terms.map((t) => (
+                    <div key={t.term}>
+                      <dt className="inline font-semibold">{t.term}: </dt>
+                      <dd className="inline text-gedimmt">{t.text}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+            <div>
+              <div className="font-medium">So übst du</div>
+              <ol className="mt-1 list-decimal space-y-1.5 pl-5 text-gedimmt">
+                {goal.guide.steps.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ol>
+            </div>
+            {goal.guide.mistakes.length > 0 && (
+              <div>
+                <div className="font-medium">Häufige Fehler</div>
+                <ul className="mt-1 list-disc space-y-1 pl-5 text-gedimmt">
+                  {goal.guide.mistakes.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {goal.guide.sources && goal.guide.sources.length > 0 && (
+              <div>
+                <div className="font-medium">Quellen</div>
+                <ul className="mt-1 space-y-1">
+                  {goal.guide.sources.map((url) => (
+                    <li key={url}>
+                      <a href={url} target="_blank" rel="noreferrer" className="break-all text-xs text-akzent underline">
+                        {url.replace(/^https?:\/\/(www\.)?/, '')}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </details>
+      )}
 
       {goal.caution && <p className="karte border-gelb/40 bg-gelb/10 p-4 text-sm">{goal.caution}</p>}
 

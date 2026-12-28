@@ -6,6 +6,24 @@ export interface SkillStage {
   exerciseId: string
   /** Wiederholungen oder Sekunden, die für den Aufstieg in zwei Sätzen geschafft sein müssen; fehlt bei der letzten Stufe */
   goal?: number
+  /** ein bis zwei Sätze für Einsteiger: was genau man auf dieser Stufe tut und wie viel (Sätze, Wiederholungen oder Sekunden) */
+  todo?: string
+}
+
+/** Anleitung für Einsteiger zu einem Skill: steht auf der Skills-Seite und in der Bibliothek. */
+export interface SkillGuide {
+  /** was man braucht: Ausrüstung und was vorher sitzen sollte, je ein kurzer Satz */
+  needs: string[]
+  /** so übst du: wie oft pro Woche, wie viele Sätze, wie lange Pause, wann aufsteigen; zwei bis vier Sätze */
+  practice: string[]
+  /** häufige Fehler, je ein kurzer Satz */
+  mistakes: string[]
+  /** Sicherheitshinweis */
+  caution?: string
+  /** wie lange es üblicherweise dauert, ein Satz mit ehrlicher Spanne */
+  time?: string
+  /** Quellen, an denen Leiter und Angaben geprüft wurden (nur geöffnete und gelesene Seiten) */
+  sources?: string[]
 }
 
 /** Ein Skill ist eine Leiter von Übungen. Im Plan steht immer nur die aktuelle Stufe. */
@@ -27,6 +45,7 @@ export interface Skill {
   about: string
   /** steht bei allen in „Meine Skills", die noch nie selbst gewählt haben */
   starter?: boolean
+  guide?: SkillGuide
   stages: SkillStage[]
 }
 
