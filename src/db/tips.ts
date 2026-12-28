@@ -5,7 +5,7 @@ import { addDays, isoWeekday, timeOf, weekStartOf } from '../engine/time.ts'
 import { activeTemplates, profileOf } from '../sports/profile.ts'
 import type { Tip } from '../types.ts'
 import type { PumpiDB } from './schema.ts'
-import { replaceTemplateExercise } from './templates.ts'
+import { addTemplateExercise, replaceTemplateExercise } from './templates.ts'
 
 /** Legt höchstens einen neuen Tipp pro Woche an. Gibt den offenen Tipp zurück, wenn es einen gibt. */
 export async function ensureTip(db: PumpiDB, now = new Date()): Promise<Tip | undefined> {
@@ -43,6 +43,7 @@ export async function dismissTip(db: PumpiDB, id: string): Promise<void> {
 /**
  * Übernimmt einen Tipp. Rückgabe: Seite, die danach am meisten Sinn ergibt.
  * - swap: Übung in allen Vorlagen tauschen
+ * - direct: Isolationsübung für Bizeps oder Trizeps in die genannte Vorlage aufnehmen
  * - skip: Termin in der Standardwoche und in den kommenden Wochen kürzen
  * - weak, variety: Vorlage auf den nächsten passenden offenen Termin legen
  */
@@ -78,6 +79,10 @@ export async function acceptTip(db: PumpiDB, tip: Tip, now = new Date()): Promis
       }
     })
     target = '/woche'
+  } else if (tip.type === 'direct') {
+    const exercise = await db.exercises.get(data.exerciseId)
+    if (exercise) await addTemplateExercise(db, data.templateId, exercise)
+    target = `/vorlage/${data.templateId}`
   } else if (data.templateId) {
     const template = await db.templates.get(data.templateId)
     target = `/vorlage/${data.templateId}`

@@ -6,7 +6,7 @@ import { SEED_TEMPLATES } from '../seed/templates.seed.ts'
 import type { Session, SetLog, Settings, SkipEvent, Slot, Tip } from '../types.ts'
 import { deloadActive, deloadAfterFinish, deloadExercises, deloadWeight } from './block.ts'
 import { exerciseHistory, isPlateau } from './progression.ts'
-import { nextTip, type TipInput } from './tips.ts'
+import { directTip, nextTip, type TipInput } from './tips.ts'
 import { addDays, dayKey, weekStartOf } from './time.ts'
 
 // Mittwoch, 16. Dezember 2026, Ortszeit
@@ -190,5 +190,26 @@ describe('Tipps', () => {
     expect(from.isStaple).toBe(false)
     // mitten im Block kein Tausch
     expect(nextTip(input(parts, { settings: SEED_SETTINGS }))?.type).not.toBe('swap')
+  })
+})
+
+describe('Tipp: Arme nur nebenbei', () => {
+  // drei volle Wochen, je zweimal „Beine + Drücken": Trizeps arbeitet nur beim Drücken mit
+  const weeks = [1, 2, 3].flatMap((w) => [train('std-3', addDays(weekStartOf(NOW), -7 * w + 1)), train('std-3', addDays(weekStartOf(NOW), -7 * w + 4))])
+
+  it('schlägt eine Isolationsübung vor, wenn Trizeps ohne direkte Sätze über dem Minimum liegt', () => {
+    const tip = directTip(input(weeks)).find((d) => d.key === 'direct:trizeps')
+    expect(tip).toBeDefined()
+    const exercise = SEED_EXERCISE_BY_ID.get(tip!.data.exerciseId)!
+    expect(exercise.type).toBe('isolation')
+    expect(exercise.primaryMuscles).toContain('trizeps')
+    const template = tpl(tip!.data.templateId)
+    expect(exercise.locations).toContain(template.location)
+    expect(template.exercises.some((te) => te.exerciseId === exercise.id)).toBe(false)
+  })
+
+  it('schweigt, wenn genug direkte Sätze dabei sind', () => {
+    const more = [1, 2, 3].flatMap((w) => [train('std-1', addDays(weekStartOf(NOW), -7 * w + 2)), train('std-4', addDays(weekStartOf(NOW), -7 * w + 3))])
+    expect(directTip(input([...weeks, ...more])).some((d) => d.key === 'direct:trizeps')).toBe(false)
   })
 })

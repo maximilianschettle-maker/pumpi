@@ -6,7 +6,8 @@ import { exerciseHistory, isPlateau } from './progression.ts'
 import { similarExercises } from './similar.ts'
 import { LEGS_FALLBACK_TEMPLATE_ID, blockProgress } from './suggest.ts'
 import { addDays, daypartOf, isoWeekday, timeOf, weekStartOf } from './time.ts'
-import { ampel, loggedVolume, templateVolume } from './volume.ts'
+import { withGear } from './gear.ts'
+import { DIRECT_GROUPS, DIRECT_MIN, SECONDARY_WEIGHT, ampel, groupWeight, loggedVolume, templateVolume } from './volume.ts'
 
 export interface TipDraft {
   type: TipType
@@ -122,6 +123,67 @@ function weakTip(input: TipInput): TipDraft[] {
   return drafts.sort((a, b) => b.gap - a.gap).map((d) => d.draft)
 }
 
+/**
+ * Bizeps oder Trizeps kommen fast nur nebenbei auf ihr Ziel: 3 Wochen in Folge über dem Minimum,
+ * aber im Schnitt weniger als DIRECT_MIN direkte Sätze. Vorschlag: eine Isolationsübung in das Workout,
+ * in dem der Muskel bisher am meisten nur mitarbeitet.
+ */
+export function directTip(input: TipInput): TipDraft[] {
+  const thisWeek = weekStartOf(input.now)
+  const weeks = [1, 2, 3].map((n) => {
+    const from = addDays(thisWeek, -7 * n)
+    const to = new Date(addDays(from, 7).getTime() - 1)
+    const inWeek = input.logs.filter((l) => l.loggedAt >= from.toISOString() && l.loggedAt <= to.toISOString())
+    return {
+      valid: new Set(inWeek.map((l) => l.sessionId)).size >= 2 && !inWeek.some((l) => l.isDeload),
+      volume: loggedVolume(inWeek, input.exercises, input.targets, from, to),
+    }
+  })
+  if (weeks.some((w) => !w.valid)) return []
+  const pool = withGear([...input.exercises.values()], input.settings.homeGear)
+  const drafts: { draft: TipDraft; direct: number }[] = []
+  for (const target of input.targets) {
+    if (!DIRECT_GROUPS.includes(target.id) || target.minimum <= 0) continue
+    // unter dem Minimum ist es eine Schwachstelle: dafür gibt es den eigenen Tipp
+    if (weeks.some((w) => ampel(w.volume.groups[target.id] ?? 0, target) === 'rot')) continue
+    const direct = weeks.reduce((sum, w) => sum + (w.volume.direct[target.id] ?? 0), 0) / weeks.length
+    if (direct >= DIRECT_MIN) continue
+    const total = weeks.reduce((sum, w) => sum + (w.volume.groups[target.id] ?? 0), 0) / weeks.length
+    let best: { template: WorkoutTemplate; exercise: Exercise; indirect: number } | undefined
+    for (const t of input.templates) {
+      if (!usable(t) || t.sport === 'stretching') continue
+      let indirect = 0
+      let hasIsolation = false
+      for (const te of t.exercises) {
+        const ex = input.exercises.get(te.exerciseId)
+        if (!ex) continue
+        const w = groupWeight(ex, target.muscles)
+        if (w === SECONDARY_WEIGHT) indirect += te.sets
+        if (w === 1 && ex.type === 'isolation') hasIsolation = true
+      }
+      if (indirect <= 0 || hasIsolation) continue
+      const ids = new Set(t.exercises.map((te) => te.exerciseId))
+      const exercise = pool
+        .filter((e) => e.type === 'isolation' && e.locations.includes(t.location) && !ids.has(e.id) && target.muscles.some((m) => e.primaryMuscles.includes(m)))
+        .sort((a, b) => Number(b.isStaple) - Number(a.isStaple))[0]
+      if (!exercise) continue
+      // Standardplan zuerst, dann das Workout, in dem der Muskel am meisten nur mitarbeitet
+      if (!best || Number(t.isStandard) > Number(best.template.isStandard) || (t.isStandard === best.template.isStandard && indirect > best.indirect)) best = { template: t, exercise, indirect }
+    }
+    if (!best) continue
+    drafts.push({
+      direct,
+      draft: {
+        type: 'direct',
+        key: `direct:${target.id}`,
+        text: `${target.label} kommt bei dir fast nur nebenbei aufs Ziel: im Schnitt ${fmt(total)} Sätze pro Woche, davon nur ${fmt(direct)} direkt. „${best.exercise.name}" mit 2 Sätzen in „${best.template.name}" aufnehmen?`,
+        data: { targetId: target.id, templateId: best.template.id, exerciseId: best.exercise.id },
+      },
+    })
+  }
+  return drafts.sort((a, b) => a.direct - b.direct).map((d) => d.draft)
+}
+
 /** Ein Termin der Standardwoche fällt oft aus: kürzer machen. */
 function skipTip(input: TipInput): TipDraft[] {
   const since = addDays(weekStartOf(input.now), -56).toISOString()
@@ -205,7 +267,7 @@ function varietyTip(input: TipInput): TipDraft[] {
 
 /**
  * Der nächste Tipp, höchstens einer pro Kalenderwoche (SPEC.md 3.4). Keiner, solange ein Tipp offen ist
- * oder eine Deload-Woche läuft. Reihenfolge: Übungstausch, Schwachstelle, Ausfall-Muster, Abwechslung.
+ * oder eine Deload-Woche läuft. Reihenfolge: Übungstausch, Schwachstelle, Arme nur nebenbei, Ausfall-Muster, Abwechslung.
  */
 export function nextTip(input: TipInput): TipDraft | undefined {
   if (deloadActive(input.settings, input.now)) return undefined
@@ -213,7 +275,7 @@ export function nextTip(input: TipInput): TipDraft | undefined {
   if (input.tips.some((t) => t.status === 'open' || t.date >= weekStart)) return undefined
   const cutoff = addDays(input.now, -TIP_REPEAT_DAYS).toISOString()
   const recentKeys = new Set(input.tips.filter((t) => t.date >= cutoff).map((t) => t.key))
-  for (const rule of [swapTip, weakTip, skipTip, varietyTip]) {
+  for (const rule of [swapTip, weakTip, directTip, skipTip, varietyTip]) {
     const draft = rule(input).find((d) => !recentKeys.has(d.key))
     if (draft) return draft
   }

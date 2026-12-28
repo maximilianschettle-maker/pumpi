@@ -98,6 +98,17 @@ const oneArm = (arm: Limb, extra: Extra = {}) => H(60, 14, 180, arm, [3, 0], { s
 const TOWEL: Prop[] = [...BAR_FRONT, ['line', 38, 14, 38, 42]]
 const ONE_ARM_BENCH: Prop[] = [['rect', 56, 78, 32, 4], ['line', 62, 82, 62, 92], ['line', 82, 82, 82, 92]]
 
+/** niedrige Griffe oder Parallettes, die Hand liegt bei x auf Griffhöhe (y = 86) */
+const onGrips = (x: number, torso: number, arm: Limb, leg: L, extra: Extra = {}) => H(x, 86, torso, arm, leg, { props: [['rect', x - 4, 86, 8, 6]], ...extra })
+const lSitGrips = (label?: string) => onGrips(42, 180, DOWN, FWD, { foot: 180, label })
+const hsGrips = (label?: string) => onGrips(50, 0, DOWN, [180, 180], { foot: -90, head: -25, label })
+/** gebeugte Hüfte über den Schultern, Beine gestreckt nach unten (Pike) */
+const pikeGrips = (label?: string) => onGrips(50, 25, [-10, -10], [-12, -12], { foot: -60, head: 50, label })
+
+/** auf Griffen von vorn: 180 = Rumpf aufrecht (Grätsch-L-Sit), 0 = Hüfte über den Schultern; die Beine sind gespiegelt */
+const strLFront = (torso: 0 | 180, leg: Limb, label: string) =>
+  P(50, torso === 180 ? 86 : 38, torso, DOWN, leg, { sw: 6, hw: 3, foot: torso === 180 ? 170 : leg[0], label, props: [['rect', 40, 86, 8, 6], ['rect', 52, 86, 8, 6]] })
+
 export const FIGURES = {
   // Drücken
   bankdruecken: [lie([70, 180], { hold: 'plate' }), lie([180, 180], { hold: 'plate' })],
@@ -204,6 +215,28 @@ export const FIGURES = {
   plancheAdvTuck: [P(42, 70, 90, [58, 92, 1], [-20, -90], { foot: -90, head: 100 })],
   plancheStraddle: [P(44, 70, 90, [59, 92, 1], [-76, -76], { leg2: [-104, -104], foot: -90, head: 100, label: 'Beine weit gegrätscht' })],
   planche: [P(44, 70, 90, [59, 92, 1], [-90, -90], { foot: -90, head: 100 })],
+  // L-Sit in den Handstand
+  lSitHsHueftheben: [lSitGrips('Start im L-Sit'), onGrips(50, 76, [-15, -15], [50, -105], { foot: -90, head: 95, label: 'Knie ran, Hüfte nach hinten oben' })],
+  pressNegativStraddle: [
+    hs(50, { label: 'freier Handstand' }),
+    P(49, 45, 12, [50, 92, 1], [-35, -35], { leg2: [-62, -62], foot: -60, head: 30, label: 'gegrätscht langsam senken' }),
+  ],
+  lSitHsGebeugt: [lSitGrips('Start im L-Sit'), onGrips(50, 40, [-70, 0], [15, -120], { foot: -90, head: 60, label: 'Arme beugen, Hüfte über die Schultern' })],
+  straddlePressStand: [
+    P(49.8, 46.1, 20, [52, 92, 1], [-5, -5], { leg2: [-28, -28], foot: -60, head: 45, label: 'Schultern vor, die Füße heben ab' }),
+    P(50.5, 44.5, 8, [51, 92, 1], [-78, -78], { leg2: [-102, -102], foot: -90, head: 20, label: 'Beine gegrätscht nach oben führen' }),
+  ],
+  lSitHsNegativ: [hsGrips('Handstand auf den Griffen'), pikeGrips('Schultern vor, Beine langsam senken')],
+  lSitHs: [lSitGrips('Start im L-Sit'), pikeGrips('Hüfte über die Schultern heben'), hsGrips('Beine nach oben strecken')],
+  // Grätsch-L-Sit in den Handstand: die Grätsche von vorn gesehen
+  strLHalten: [strLFront(180, [98, 98], 'von vorn: Beine weit gegrätscht, Füße über Kniehöhe')],
+  strLPressWand: [
+    P(51, 45, 8, [52, 92, 1], [-15, -15], { leg2: [-42, -42], foot: -60, head: 30, props: [['line', 61, 4, 61, 92]], label: 'Rücken zur Wand: sie bremst das Vorlehnen' }),
+  ],
+  strLPressErhoeht: [P(48, 44, 10, [52, 92, 1], [-36, -36], { foot: -90, head: 35, props: [['rect', 12, 70, 24, 22]], label: 'Füße erhöht, die Hüfte steht schon hoch' })],
+  strLHalbPress: [strLFront(0, [28, 28], 'von vorn: Hüfte hoch, die Füße heben ab'), strLFront(0, [58, 58], 'Hüfte über den Schultern, dann gegrätscht senken')],
+  strLNegativ: [strLFront(0, [140, 140], 'von vorn: Handstand, Beine gegrätscht'), strLFront(0, [88, 88], 'Beine seitlich langsam senken')],
+  strLHs: [strLFront(180, [98, 98], 'Start im Grätsch-L-Sit'), strLFront(0, [80, 80], 'Hüfte über die Schultern, Beine seitlich hoch'), strLFront(0, [174, 174], 'im Handstand schließen')],
   // Ringe
   ringStuetz: [ringFront([5, 5], { label: 'von vorn: Arme gestreckt, Ringe am Körper' })],
   ringStuetzRto: [ringFront([5, 5]), ringFront([16, 16], { label: 'Handflächen nach vorn gedreht' })],

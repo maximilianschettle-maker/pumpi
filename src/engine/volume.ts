@@ -16,7 +16,17 @@ export interface VolumeCount {
   muscles: Partial<Record<MuscleId, number>>
   /** Sätze je Zielgruppe (Schlüssel = VolumeTarget.id) */
   groups: Record<string, number>
+  /** davon direkte Sätze je Zielgruppe: nur Übungen, bei denen die Gruppe Hauptmuskel ist */
+  direct: Record<string, number>
 }
+
+/**
+ * Gruppen, die fast nur „nebenbei" auf ihr Wochenziel kommen können (Arme über Drücken und Ziehen).
+ * Für sie zeigt die App die direkten Sätze eigens an und empfiehlt eine Mindestzahl (SPEC.md 19).
+ */
+export const DIRECT_GROUPS = ['bizeps', 'trizeps']
+/** Direkte Sätze pro Woche, unter denen die App eine eigene Arm-Übung vorschlägt (eigene Setzung, keine Norm). */
+export const DIRECT_MIN = 4
 
 /** Anteil eines Satzes dieser Übung, der auf den Muskel entfällt (1, 0,5 oder 0). */
 export function muscleWeight(exercise: Exercise, muscle: MuscleId): number {
@@ -39,7 +49,11 @@ export function groupWeight(exercise: Exercise, muscles: MuscleId[]): number {
 export function countVolume(items: VolumeItem[], targets: VolumeTarget[]): VolumeCount {
   const muscles: Partial<Record<MuscleId, number>> = {}
   const groups: Record<string, number> = {}
-  for (const t of targets) groups[t.id] = 0
+  const direct: Record<string, number> = {}
+  for (const t of targets) {
+    groups[t.id] = 0
+    direct[t.id] = 0
+  }
   for (const { exercise, sets } of items) {
     if (sets <= 0) continue
     for (const m of exercise.primaryMuscles) muscles[m] = (muscles[m] ?? 0) + sets * PRIMARY_WEIGHT
@@ -47,9 +61,13 @@ export function countVolume(items: VolumeItem[], targets: VolumeTarget[]): Volum
       if (exercise.primaryMuscles.includes(m)) continue
       muscles[m] = (muscles[m] ?? 0) + sets * SECONDARY_WEIGHT
     }
-    for (const t of targets) groups[t.id] += sets * groupWeight(exercise, t.muscles)
+    for (const t of targets) {
+      const w = groupWeight(exercise, t.muscles)
+      groups[t.id] += sets * w
+      if (w === PRIMARY_WEIGHT) direct[t.id] += sets
+    }
   }
-  return { muscles, groups }
+  return { muscles, groups, direct }
 }
 
 /** Übungen einer Vorlage als Zähl-Einträge. Unbekannte Übungen werden übersprungen. */

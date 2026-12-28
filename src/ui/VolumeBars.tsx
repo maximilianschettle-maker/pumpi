@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { db } from '../db/schema.ts'
-import { ampel, reorderTargets, type Ampel } from '../engine/volume.ts'
+import { DIRECT_GROUPS, ampel, reorderTargets, type Ampel } from '../engine/volume.ts'
 import type { VolumeTarget } from '../types.ts'
 import { formatSets } from './labels.ts'
 import { useHoldReorder } from './useHoldReorder.ts'
@@ -22,13 +22,15 @@ interface Props {
   hideEmpty?: boolean
   /** Sätze, die ein geplantes Workout dazubringt: als heller Abschnitt hinter dem Ist-Stand */
   added?: Record<string, number>
+  /** direkte Sätze je Zielgruppe: bei Bizeps und Trizeps steht dann „davon direkt" dabei */
+  direct?: Record<string, number>
 }
 
 /**
  * Balken je Zielgruppe: Sätze gegen Minimum (dünner Strich) und Ziel (dicker Strich).
  * Gedrückt halten und ziehen ändert die Reihenfolge, sie gilt danach überall.
  */
-export default function VolumeBars({ targets, groups, colored = true, hideEmpty = false, added }: Props) {
+export default function VolumeBars({ targets, groups, colored = true, hideEmpty = false, added, direct }: Props) {
   const rows = targets.filter((t) => !hideEmpty || (groups[t.id] ?? 0) + (added?.[t.id] ?? 0) > 0)
   const listRef = useRef<HTMLUListElement>(null)
   const save = (ids: string[]) =>
@@ -52,7 +54,10 @@ export default function VolumeBars({ targets, groups, colored = true, hideEmpty 
         return (
           <li key={t.id} {...row} className={dragging ? 'relative z-10 -mx-2 -my-1 rounded-lg bg-hoch px-2 py-1 shadow-lg ring-1 ring-akzent' : undefined}>
             <div className="flex items-baseline justify-between text-sm">
-              <span>{t.label}</span>
+              <span>
+                {t.label}
+                {direct && DIRECT_GROUPS.includes(t.id) && <span className="ml-2 text-xs text-gedimmt">davon direkt {formatSets(direct[t.id] ?? 0)}</span>}
+              </span>
               <span className="tabular-nums text-gedimmt">
                 <span className={`font-semibold ${colored ? TEXT[status] : 'text-schrift'}`}>{formatSets(sets)}</span>
                 {plus > 0 && <span className="font-semibold text-akzent"> +{formatSets(plus)}</span>}

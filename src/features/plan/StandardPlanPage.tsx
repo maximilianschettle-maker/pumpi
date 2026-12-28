@@ -468,7 +468,7 @@ function Editor({ initial, templates, exercises, targets, settings, onSaved }: {
             <p className={`mb-4 text-sm font-semibold ${short.length === 0 ? 'text-gruen' : ''}`}>
               {short.length === 0 ? 'Alle Wochenziele sind erreicht.' : `Unter Ziel: ${short.map((t) => t.label).join(', ')}.`}
             </p>
-            <VolumeBars targets={targets} groups={volume.groups} />
+            <VolumeBars targets={targets} groups={volume.groups} direct={volume.direct} />
             <p className="mt-4 text-xs text-gedimmt">
               Gezählt sind die fest gewählten Workouts.
               {free > 0 ? ` ${free === 1 ? 'Ein Training' : `${free} Trainings`} wählt die App jede Woche neu: Sie füllt damit, was dann noch fehlt.` : ''}

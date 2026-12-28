@@ -125,7 +125,7 @@ export default function PlanPage() {
             <div className="px-4 pb-4">{sliderPanel}</div>
           ) : (
             <div className="space-y-4 px-4 pb-4">
-              <VolumeBars targets={targets} groups={week.groups} />
+              <VolumeBars targets={targets} groups={week.groups} direct={week.direct} />
               <p className="text-xs text-gedimmt">
                 <TermInfo term="volumen" className="float-right -mr-2 -mt-2" />
                 Harte Sätze pro Woche gegen das Ziel. Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5. Dicker Strich = Ziel, dünner Strich = Minimum.
@@ -144,7 +144,7 @@ export default function PlanPage() {
         <h2 className="ueberschrift">Wochenvolumen im Standardplan</h2>
         <div className={sliders ? 'karte p-4' : 'hidden'}>{sliders && !simple && sliderPanel}</div>
         <div className={sliders ? 'hidden' : 'karte p-4'}>
-          <VolumeBars targets={targets} groups={week.groups} />
+          <VolumeBars targets={targets} groups={week.groups} direct={week.direct} />
           <p className="mt-4 text-xs text-gedimmt">
             Harte Sätze pro Woche gegen das Ziel. Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5. Dicker Strich = Ziel, dünner
             Strich = Minimum.

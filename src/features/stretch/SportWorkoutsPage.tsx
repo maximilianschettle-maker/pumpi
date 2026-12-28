@@ -29,7 +29,7 @@ export default function SportWorkoutsPage() {
           dein Wochenvolumen.
         </p>
       </div>
-      <Link to="/beweglichkeit" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+      <Link to={`/beweglichkeit?sport=${sport}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
         <Target size={20} className="shrink-0 text-akzent" aria-hidden />
         <div className="min-w-0 flex-1">
           <div className="font-medium">Ziele &amp; Messwerte</div>

@@ -388,7 +388,7 @@ export interface SkipEvent {
   note?: string
 }
 
-export type TipType = 'swap' | 'weak' | 'skip' | 'variety'
+export type TipType = 'swap' | 'weak' | 'direct' | 'skip' | 'variety'
 
 export interface Tip {
   id: string

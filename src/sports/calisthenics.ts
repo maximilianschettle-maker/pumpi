@@ -70,6 +70,19 @@ const EXERCISES: Exercise[] = (
     { id: 'cali-cross-pullouts', name: 'Cross-Pullouts, Fersen auf der Kiste', primaryMuscles: ['brust', 'ruecken_lat'], secondaryMuscles: ['bizeps', 'schulter_vorne'], type: 'compound', repMin: 5, repMax: 8, minutesPerSet: 4, isStaple: false, unit: 'reps' },
     { id: 'cali-cross-band', name: 'Iron Cross mit Band (halten)', primaryMuscles: ['brust', 'ruecken_lat'], secondaryMuscles: ['bizeps', 'schulter_vorne'], type: 'compound', repMin: 3, repMax: 10, minutesPerSet: 4, isStaple: false, unit: 'seconds' },
     { id: 'cali-iron-cross', name: 'Iron Cross (halten)', primaryMuscles: ['brust', 'ruecken_lat'], secondaryMuscles: ['bizeps', 'schulter_vorne'], type: 'compound', repMin: 2, repMax: 5, minutesPerSet: 4, isStaple: false, unit: 'seconds' },
+    // Press in den Handstand: aus dem L-Sit und aus dem Grätsch-L-Sit
+    { id: 'cali-lsit-hs-hueftheben', name: 'L-Sit: Hüfte heben bis zur Tuck Planche', primaryMuscles: ['core', 'schulter_vorne'], secondaryMuscles: ['trizeps'], type: 'compound', repMin: 3, repMax: 8, minutesPerSet: 2, isStaple: false, unit: 'reps' },
+    { id: 'cali-lsit-hs-negativ-straddle', name: 'Negativer Straddle Press (aus dem Handstand senken)', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 2, repMax: 5, minutesPerSet: 2.5, isStaple: false, unit: 'reps' },
+    { id: 'cali-lsit-hs-gebeugt', name: 'L-Sit in den Handstand, Arme gebeugt', primaryMuscles: ['schulter_vorne', 'trizeps'], secondaryMuscles: ['core', 'schulter_seite'], type: 'compound', repMin: 1, repMax: 3, minutesPerSet: 3, isStaple: false, unit: 'reps' },
+    { id: 'cali-lsit-hs-straddle-stand', name: 'Straddle Press aus dem Stand', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 1, repMax: 3, minutesPerSet: 3, isStaple: false, unit: 'reps' },
+    { id: 'cali-lsit-hs-negativ', name: 'Negativer L-Sit Press (Handstand in den L-Sit)', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 1, repMax: 3, minutesPerSet: 3, isStaple: false, unit: 'reps' },
+    { id: 'cali-lsit-hs', name: 'L-Sit in den Handstand', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 1, repMax: 3, minutesPerSet: 3, isStaple: false, unit: 'reps' },
+    { id: 'cali-strl-halten', name: 'Grätsch-L-Sit (halten)', primaryMuscles: ['core'], secondaryMuscles: ['quads', 'trizeps'], type: 'isolation', repMin: 5, repMax: 20, minutesPerSet: 1.5, isStaple: false, unit: 'seconds' },
+    { id: 'cali-strl-press-wand', name: 'Straddle Press an der Wand', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 2, repMax: 5, minutesPerSet: 2.5, isStaple: false, unit: 'reps' },
+    { id: 'cali-strl-press-erhoeht', name: 'Straddle Press, Füße erhöht', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 2, repMax: 5, minutesPerSet: 2.5, isStaple: false, unit: 'reps' },
+    { id: 'cali-strl-halb-press', name: 'Halber Press in den Grätsch-L-Sit', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 2, repMax: 5, minutesPerSet: 2.5, isStaple: false, unit: 'reps' },
+    { id: 'cali-strl-negativ', name: 'Negativer Grätsch-L-Sit Press (Handstand in den Grätsch-L-Sit)', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 1, repMax: 3, minutesPerSet: 3, isStaple: false, unit: 'reps' },
+    { id: 'cali-strl-hs', name: 'Grätsch-L-Sit in den Handstand', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 1, repMax: 3, minutesPerSet: 3, isStaple: false, unit: 'reps' },
   ] satisfies Seed[]
 ).map((e) => ({ locations: ['home', 'gym'], ...e, equipment: 'bodyweight', source: 'seed', sports: ['calisthenics'] }))
 
@@ -123,6 +136,8 @@ const TEMPLATES: WorkoutTemplate[] = [
 // Leitern, Zahlen und Hinweise sind an den Quellen in `guide.sources` geprüft; wo sie sich widersprechen, gilt die vorsichtigere Angabe.
 // Die Reihenfolge bestehender Stufen bleibt fest: der Stand der Nutzer ist als Index gespeichert. Neue Stufen kommen nur ans Ende.
 const FITLOOP = 'https://fitloop.app/skills'
+/** Übungstabellen aus Overcoming Gravity (Steven Low), 2. Auflage: ordnen die Press- und Planche-Stufen nach Schwierigkeit */
+const OG_CHARTS = 'https://www.calisthenics-101.co.uk/wp-content/uploads/2020/05/Overcoming-Gravity-2nd-Edition-Exercise-Charts.pdf'
 const SKILLS: Skill[] = [
   {
     id: 'klimmzug',
@@ -711,6 +726,139 @@ const SKILLS: Skill[] = [
       },
       { exerciseId: 'cali-cross-band', goal: 10, todo: 'Ein Band zwischen beide Ringe spannen und die Füße hineinstellen. Aus dem Stütz in das Kreuz senken und halten, das Band trägt einen Teil. 5 bis 6 Sätze mit 5 Sekunden, dann ein dünneres Band.' },
       { exerciseId: 'cali-iron-cross', todo: 'Aus dem Stütz mit gestreckten Armen langsam senken, bis die Arme waagerecht sind, und halten. Wenige frische Versuche mit 2 bis 3 Sekunden und langen Pausen.' },
+    ],
+  },
+  {
+    id: 'l-sit-handstand',
+    name: 'L-Sit in den Handstand',
+    sport: 'calisthenics',
+    level: 'fortgeschritten',
+    about: 'Aus dem L-Sit auf den Griffen drückst du dich ohne Schwung in den Handstand: Die Hüfte steigt über die Schultern, dann strecken sich die Beine nach oben.',
+    guide: {
+      needs: [
+        'Liegestützgriffe oder Parallettes, die nicht rutschen oder kippen. Auf Griffen ist dieser Press etwas leichter als am Boden.',
+        'Einen freien Handstand von mindestens 30 Sekunden mit gestreckten Armen. Ohne ihn fehlt dir oben das Gleichgewicht.',
+        'Einen L-Sit, den du ruhig hältst (Ziel der L-Sit-Leiter: 30 Sekunden).',
+        'Bewegliche Beinrückseiten und Hüften: Im Sitzen mit gestreckten Beinen sollte die Brust fast auf die Oberschenkel kommen, auch in der Grätsche. Fehlt das, musst du dich weiter vorlehnen und brauchst viel mehr Kraft.',
+        'Für Stufe 3 Handstand-Liegestütze an der Wand, bei denen der Kopf den Boden antippt.',
+      ],
+      practice: [
+        'Press heißt: ohne Schwung, nur mit Kraft in den Handstand drücken. Übe 2 bis 3 Mal pro Woche, frisch am Anfang der Einheit, und wärm vorher Handgelenke und Schultern auf.',
+        'Mach wenige saubere Versuche: 3 bis 5 Sätze mit 1 bis 5 Wiederholungen und 2 bis 3 Minuten Pause. Nach etwa fünf Fehlversuchen ist Schluss für heute.',
+        'Der Weg nach unten kommt vor dem Weg nach oben: Erst wenn du dich sehr langsam aus dem Handstand senken kannst, klappt das Hochdrücken.',
+        'Weiter geht es, wenn du in einer Einheit in 2 Sätzen das Ziel der Stufe schaffst.',
+        'Übe nebenher Kompression. So heißt die Kraft, die gestreckten Beine nah an den Oberkörper zu ziehen. Dafür eignen sich Klappmesser: auf dem Rücken liegend Beine und Oberkörper gleichzeitig heben, bis die Hände die Füße berühren.',
+      ],
+      mistakes: [
+        'Mit Schwung hochschleudern. Auf Griffen geht das leicht, baut aber die Kraft nicht auf.',
+        'Die Schultern falsch weit vorschieben. Sie müssen so weit vor die Hände, dass die Hüfte über die Hände kommt, aber nicht weiter.',
+        'Die Schultern sacken ein. Drück die Griffe weg und zieh die Schultern Richtung Ohren, sobald die Hüfte steigt.',
+        'Die Beine zu früh strecken. Erst kommt die Hüfte über die Schultern, dann gehen die Beine nach oben.',
+        'Den Press üben, bevor der freie Handstand sicher steht.',
+        'Sich bei den negativen Stufen an die Wand lehnen. Die Wand ist nur zur Sicherheit da.',
+      ],
+      caution: 'Du bist kopfüber auf kleinen Griffen: Übe nur, wenn du sicher aus dem Handstand aussteigen kannst, und halte den Platz um dich frei. Hör bei Schmerzen in Schulter, Handgelenk oder Ellbogen auf. Sprich bei Bluthochdruck oder Augenkrankheiten wie grünem Star vorher mit einer Ärztin oder einem Arzt.',
+      time: 'Feste Zahlen nennt keine der Quellen. Erfahrene Trainer sprechen beim Press mit gestreckten Armen von einem Vorhaben auf lange Sicht: Rechne ab dem sicheren freien Handstand eher mit vielen Monaten bis Jahren als mit Wochen.',
+      sources: [
+        'https://www.strongfirst.com/community/threads/l-sit-to-handstand-press.29619/',
+        'https://www.crossfit.com/essentials/presses-to-handstands',
+        'https://www.allthingsgym.com/press-to-handstand-tips/',
+        'https://www.gymnasticbodies.com/exercises/half-press-handstand-to-l-sit/',
+        'https://torokhtiy.com/blogs/guides/how-to-do-a-press-handstand',
+        'https://www.gymnasticbodies.com/forum/topic/19301-negative-tuck-planche-press-to-handstand',
+        OG_CHARTS,
+      ],
+    },
+    stages: [
+      { exerciseId: 'cali-lsit-hs-hueftheben', goal: 8, todo: 'Im L-Sit auf den Griffen starten, die Knie anziehen und die Hüfte nach hinten oben heben, bis der Rücken waagerecht ist und die Schultern vor den Händen stehen. Kurz halten, zurück in den L-Sit. 3 bis 4 Sätze mit 3 bis 8 Wiederholungen.' },
+      {
+        exerciseId: 'cali-lsit-hs-negativ-straddle',
+        goal: 5,
+        todo: 'Am Boden, anfangs mit einer Wand im Rücken als Sicherung: in den Handstand schwingen, die Beine grätschen (Straddle) und so langsam wie möglich zu den Händen senken. Die Füße sollen den Boden nur antippen. 3 Sätze mit 2 bis 5 Wiederholungen.',
+      },
+      { exerciseId: 'cali-lsit-hs-gebeugt', goal: 3, todo: 'Aus dem L-Sit die Hüfte heben, die Arme beugen und dich mit angezogenen Knien in den Handstand drücken. Oben Arme und Beine strecken. 3 bis 5 Sätze mit 1 bis 3 Wiederholungen.' },
+      {
+        exerciseId: 'cali-lsit-hs-straddle-stand',
+        goal: 3,
+        todo: 'Jetzt mit gestreckten Armen: in weiter Grätsche stehen, Hände vor den Füßen aufsetzen, Schultern vorschieben, bis die Füße abheben, und die gegrätschten Beine seitlich nach oben führen. 3 bis 5 Sätze mit 1 bis 3 Wiederholungen.',
+      },
+      {
+        exerciseId: 'cali-lsit-hs-negativ',
+        goal: 3,
+        todo: 'Im Handstand auf den Griffen starten, die Hüfte beugen und die Beine langsam senken, bis du im L-Sit ankommst. Die Arme bleiben gestreckt. Gegrätscht ist es leichter als mit geschlossenen Beinen. 3 Sätze mit 1 bis 3 Wiederholungen.',
+      },
+      { exerciseId: 'cali-lsit-hs', todo: 'Aus dem L-Sit mit gestreckten Armen: Schultern vor, die Hüfte hinter dir über die Schultern heben, dabei die Beine grätschen und oben schließen. Wenige frische Versuche, 3 bis 5 Sätze mit 1 bis 2 Wiederholungen.' },
+    ],
+  },
+  {
+    id: 'straddle-l-handstand',
+    name: 'Grätsch-L-Sit in den Handstand',
+    sport: 'calisthenics',
+    level: 'fortgeschritten',
+    about: 'Aus dem Grätsch-L-Sit (Straddle-L) auf den Griffen drückst du dich mit gestreckten Armen und ohne Schwung in den Handstand. Die gegrätschten Beine wandern seitlich nach oben. Im Turnen heißt das Stalder Press.',
+    guide: {
+      needs: [
+        'Liegestützgriffe oder Parallettes, die fest stehen. Für die Stufen 2 und 3 eine freie Wand und eine niedrige, stabile Kiste oder Stufe.',
+        'Einen freien Handstand von mindestens 30 Sekunden mit gestreckten Armen.',
+        'Einen sicheren L-Sit. Der Grätsch-L-Sit ist schwerer, weil die Hüftbeuger die Beine in der Grätsche oben halten müssen.',
+        'Eine bewegliche Grätsche: Im Sitzen mit weit gegrätschten Beinen sollte der Oberkörper fast flach auf den Boden kommen. Je weniger das klappt, desto weiter musst du dich vorlehnen und desto mehr Kraft kostet es.',
+        'Vor Stufe 5 solltest du den Straddle Press aus dem Stand frei können. Das ist Stufe 4 der Leiter „L-Sit in den Handstand".',
+      ],
+      practice: [
+        'Press heißt: ohne Schwung, nur mit Kraft in den Handstand drücken. Straddle heißt gegrätscht. Übe 2 bis 3 Mal pro Woche, frisch am Anfang der Einheit, und wärm vorher Handgelenke und Schultern auf.',
+        'Mach wenige saubere Versuche: 3 bis 5 Sätze mit 2 bis 3 Minuten Pause. Nach etwa fünf Fehlversuchen ist Schluss für heute.',
+        'Der Weg nach unten kommt vor dem Weg nach oben. Klappt in einer Stufe das Hochdrücken noch nicht, mach nur den Weg nach unten, so langsam du kannst.',
+        'Weiter geht es, wenn du in einer Einheit in 2 Sätzen das Ziel der Stufe schaffst.',
+        'Für die Kraft in den Hüftbeugern hilft es, aus dem Sitz immer wieder in den Grätsch-L-Sit hinein und zurück zu rollen. Dehne nebenher die Grätsche.',
+      ],
+      mistakes: [
+        'Nach vorn kippen wie bei einer Planche. Die Schultern bleiben über den Händen oder nur knapp davor. Die Wand in Stufe 2 gewöhnt dir das ab.',
+        'Abspringen oder Schwung holen statt drücken.',
+        'Die Schultern sacken ein. Schieb sie kräftig Richtung Ohren und drück die Griffe weg.',
+        'Die Beine gehen nach hinten statt zur Seite. In der Grätsche kreisen sie außen herum nach oben.',
+        'Im Grätsch-L-Sit die Knie beugen oder die Füße unter Kniehöhe sinken lassen.',
+        'Den Press üben, bevor der freie Handstand sicher steht.',
+      ],
+      caution: 'Du bist kopfüber auf kleinen Griffen: Übe nur, wenn du sicher aus dem Handstand aussteigen kannst, und halte den Platz um dich frei. Krämpfe vorn in der Hüfte sind im Grätsch-L-Sit am Anfang normal: absetzen, ausschütteln, kürzer halten. Hör bei Schmerzen in Schulter, Handgelenk oder Ellbogen auf. Sprich bei Bluthochdruck oder Augenkrankheiten wie grünem Star vorher mit einer Ärztin oder einem Arzt.',
+      time: 'Feste Zahlen nennt keine der Quellen. Der Press aus dem Grätsch-L-Sit gilt als etwas leichter als der aus dem L-Sit, bleibt aber ein Vorhaben auf lange Sicht: Rechne ab dem sicheren freien Handstand eher mit vielen Monaten bis Jahren als mit Wochen.',
+      sources: [
+        'https://go.american-gymnast.com/training-information/straddle-l-press-to-handstand',
+        'https://gymnasticbodies.com/exercises/half-press-handstand-to-straddle-l',
+        'https://www.strongfirst.com/community/threads/l-sit-to-handstand-press.29619/',
+        'https://www.allthingsgym.com/press-to-handstand-tips/',
+        'https://www.crossfit.com/essentials/presses-to-handstands',
+        'https://torokhtiy.com/blogs/guides/how-to-do-a-press-handstand',
+        'https://www.gymnasticbodies.com/forum/topic/19301-negative-tuck-planche-press-to-handstand',
+        OG_CHARTS,
+      ],
+    },
+    stages: [
+      {
+        exerciseId: 'cali-strl-halten',
+        goal: 15,
+        todo: 'Zwischen den Griffen sitzen, Beine weit gegrätscht, die Hände greifen zwischen den Beinen. Arme strecken und Po und Beine abheben, die Füße höher als die Knie. 4 bis 6 Sätze mit 5 bis 10 Sekunden, bis du 15 Sekunden hältst.',
+      },
+      {
+        exerciseId: 'cali-strl-press-wand',
+        goal: 5,
+        todo: 'Mit dem Rücken zur Wand in weiter Grätsche stehen, Hände nah an der Wand aufsetzen. Die Hüfte heben, bis die Füße abheben, und die Beine seitlich nach oben führen. Die Wand hält dich vom Vorkippen ab. 3 Sätze mit 2 bis 5 Wiederholungen.',
+      },
+      {
+        exerciseId: 'cali-strl-press-erhoeht',
+        goal: 5,
+        todo: 'Ohne Wand: Füße in der Grätsche auf eine niedrige Kiste, Hände davor auf den Boden. Ohne Absprung die Hüfte über die Hände heben und die Beine seitlich in den Handstand führen. 3 Sätze mit 2 bis 5 Wiederholungen, dann die Kiste niedriger.',
+      },
+      {
+        exerciseId: 'cali-strl-halb-press',
+        goal: 5,
+        todo: 'Hinter den Griffen stehen und sie dicht vor den Füßen fassen. Drücken, bis die Füße abheben und die Hüfte über den Schultern steht, dann gegrätscht in den Grätsch-L-Sit senken und kurz halten. 3 Sätze mit 2 bis 5 Wiederholungen.',
+      },
+      {
+        exerciseId: 'cali-strl-negativ',
+        goal: 3,
+        todo: 'Im Handstand auf den Griffen die Beine weit grätschen und so langsam wie möglich seitlich senken, bis du im Grätsch-L-Sit ankommst. Die Arme bleiben gestreckt. 3 Sätze mit 1 bis 3 Wiederholungen.',
+      },
+      { exerciseId: 'cali-strl-hs', todo: 'Aus dem Grätsch-L-Sit mit gestreckten Armen: Schultern leicht vor, die Hüfte hinter dir über die Schultern heben, die Beine seitlich nach oben führen und oben schließen. Wenige frische Versuche, 3 bis 5 Sätze mit 1 bis 2 Wiederholungen.' },
     ],
   },
 ]

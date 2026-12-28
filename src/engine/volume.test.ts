@@ -49,6 +49,18 @@ describe('Volumen-Zählung', () => {
     expect(v.muscles.ruecken_oben).toBe(2)
   })
 
+  it('direkte Sätze zählen nur, wo die Gruppe Hauptmuskel ist', () => {
+    const v = countVolume(
+      [
+        { exercise: ex('latzug-breit'), sets: 2 },
+        { exercise: ex('kurzhantel-curls'), sets: 2 },
+      ],
+      EXAMPLE_TARGETS,
+    )
+    expect(v.groups.bizeps).toBe(3)
+    expect(v.direct.bizeps).toBe(2)
+  })
+
   it('Ampel und Defizit', () => {
     const brust = target('brust')
     expect(ampel(10, brust)).toBe('gruen')

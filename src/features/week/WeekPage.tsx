@@ -782,7 +782,7 @@ export default function WeekPage() {
               <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
             </summary>
             <div className="px-4 pb-4">
-              <VolumeBars targets={targets} groups={summary.volume.groups} />
+              <VolumeBars targets={targets} groups={summary.volume.groups} direct={summary.volume.direct} />
               <p className="mt-4 flex items-center text-xs text-gedimmt">
                 <span>Geloggte Sätze dieser Woche plus das, was die offenen Termine bringen.</span>
                 <TermInfo term="volumen" />
@@ -793,7 +793,7 @@ export default function WeekPage() {
           <section className="space-y-3">
             <h2 className="ueberschrift">Volumen am Ende der Woche</h2>
             <div className="karte p-4">
-              <VolumeBars targets={targets} groups={summary.volume.groups} />
+              <VolumeBars targets={targets} groups={summary.volume.groups} direct={summary.volume.direct} />
               <p className="mt-4 text-xs text-gedimmt">Geloggte Sätze dieser Woche plus das, was die offenen Termine bringen.</p>
             </div>
           </section>

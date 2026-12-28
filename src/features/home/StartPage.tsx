@@ -499,7 +499,7 @@ export default function StartPage() {
                 if (target) navigate(target)
               }}
             >
-              {tip.type === 'swap' ? 'Tauschen' : tip.type === 'skip' ? 'Kürzen' : 'Einplanen'}
+              {tip.type === 'swap' ? 'Tauschen' : tip.type === 'skip' ? 'Kürzen' : tip.type === 'direct' ? 'Aufnehmen' : 'Einplanen'}
             </button>
             <button type="button" className="taste" onClick={() => void dismissTip(db, tip.id)}>
               Nein danke
@@ -713,7 +713,7 @@ export default function StartPage() {
 
       {profile?.some((p) => p.sport === 'akrobatik') && (
         <section className="space-y-3">
-          <Link to="/beweglichkeit" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+          <Link to="/beweglichkeit?gruppe=akrobatik" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
             <div className="min-w-0 flex-1">
               <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">Akrobatik</div>
               <div className="mt-0.5 font-medium">Ziele &amp; Messwerte</div>
@@ -841,7 +841,7 @@ export default function StartPage() {
                 ))}
               </div>
             </div>
-            {volumeView === 'body' ? <MuscleMap muscles={suggestion.volume.muscles} targets={targets} sport={sport.muscles} /> : <VolumeBars targets={targets} groups={suggestion.volume.groups} />}
+            {volumeView === 'body' ? <MuscleMap muscles={suggestion.volume.muscles} targets={targets} sport={sport.muscles} /> : <VolumeBars targets={targets} groups={suggestion.volume.groups} direct={suggestion.volume.direct} />}
             {deload && <p className="text-xs text-gedimmt">Deload-Woche: Diese Sätze zählen nicht mit, rote Balken sind jetzt in Ordnung.</p>}
             <p className="flex items-center text-xs text-gedimmt">
               Block {block.blockNo} · {block.done} von {block.length} Trainings
@@ -880,7 +880,7 @@ export default function StartPage() {
           {volumeView === 'body' ? (
             <MuscleMap muscles={suggestion.volume.muscles} targets={targets} sport={sport.muscles} />
           ) : (
-            <VolumeBars targets={targets} groups={suggestion.volume.groups} />
+            <VolumeBars targets={targets} groups={suggestion.volume.groups} direct={suggestion.volume.direct} />
           )}
           {deload && <p className="mt-4 text-xs text-gedimmt">Deload-Woche: Diese Sätze zählen nicht mit, rote Balken sind jetzt in Ordnung.</p>}
         </div>

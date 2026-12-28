@@ -161,7 +161,7 @@ export default function SkillsPage() {
       {visibleGoals(FLEX_GOALS, profile).length > 0 && (
         <section className="space-y-2">
           <h2 className="ueberschrift">Skills mit Messwerten</h2>
-          <Link to="/beweglichkeit" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+          <Link to="/beweglichkeit?gruppe=calisthenics" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
         <Target size={20} className="shrink-0 text-akzent" aria-hidden />
         <div className="min-w-0 flex-1">
           <div className="font-medium">Ziele &amp; Messwerte</div>

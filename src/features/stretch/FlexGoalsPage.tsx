@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, ChevronRight, Star } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useExerciseMap, useHistory, useNow, useProfile, useSettings } from '../../db/hooks.ts'
 import { flexInsights } from '../../engine/flexPlan.ts'
 import { setFlexLevel } from '../../db/flexGoals.ts'
@@ -25,6 +25,7 @@ export default function FlexGoalsPage() {
   const now = useNow()
   const history = useHistory(now)
   const exercises = useExerciseMap()
+  const [params] = useSearchParams()
   if (!profile || !settings) return null
   const simple = settings.simpleView === true
   const goals = visibleGoals(FLEX_GOALS, profile)
@@ -32,6 +33,13 @@ export default function FlexGoalsPage() {
   const measures = settings.flexMeasures ?? []
   const groups = (Object.keys(GROUP_LABEL) as GoalGroup[]).map((id) => ({ id, goals: goals.filter((g) => g.group === id) })).filter((g) => g.goals.length > 0)
   const level = settings.flexLevel ?? {}
+  // Einstieg von einer Sportart aus (?gruppe=akrobatik oder ?sport=tanzen): deren Ziele stehen ganz oben
+  const wanted = params.get('gruppe')
+  const fromSport = params.get('sport')
+  const focus =
+    groups.find((g) => g.id === wanted) ??
+    (fromSport ? [...groups].sort((a, b) => Number(a.id === 'flexibilitaet') - Number(b.id === 'flexibilitaet')).find((g) => g.goals.some((x) => x.sports.some((s) => s === fromSport))) : undefined)
+  const inFocus = (g: FlexGoal) => focus !== undefined && g.group === focus.id
   const insights = history && exercises ? flexInsights(goals.filter((g) => mine.has(g.id)), measures, history.logs, exercises, now) : []
 
   const row = (g: FlexGoal) => {
@@ -77,6 +85,13 @@ export default function FlexGoalsPage() {
 
       {goals.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Keine deiner Sportarten bringt Ziele mit Messwerten mit. Wähle im Profil Flexibility &amp; Mobility, Tanzen oder Calisthenics.</p>}
 
+      {focus && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold">{GROUP_LABEL[focus.id]}</h2>
+          <ul className="space-y-2">{focus.goals.map(row)}</ul>
+        </section>
+      )}
+
       {insights.length > 0 && (
         <section className="space-y-2">
           <h2 className="ueberschrift">Hinweise</h2>
@@ -96,16 +111,16 @@ export default function FlexGoalsPage() {
         </section>
       )}
 
-      {goals.some((g) => mine.has(g.id)) && (
+      {goals.some((g) => mine.has(g.id) && !inFocus(g)) && (
         <section className="space-y-2">
-          <h2 className="ueberschrift">Meine Ziele</h2>
-          <ul className="space-y-2">{goals.filter((g) => mine.has(g.id)).map(row)}</ul>
+          <h2 className="ueberschrift">{focus ? 'Meine weiteren Ziele' : 'Meine Ziele'}</h2>
+          <ul className="space-y-2">{goals.filter((g) => mine.has(g.id) && !inFocus(g)).map(row)}</ul>
         </section>
       )}
 
       {groups.map((group) => {
         const rest = group.goals.filter((g) => !mine.has(g.id))
-        if (rest.length === 0) return null
+        if (rest.length === 0 || group.id === focus?.id) return null
         return (
           <section key={group.id} className="space-y-2">
             <h2 className="ueberschrift">{GROUP_LABEL[group.id]}</h2>
