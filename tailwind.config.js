@@ -14,6 +14,7 @@ export default {
         schrift: '#FFFFFF',
         gedimmt: '#B4B9C1',
         akzent: '#F6CB85', // Strohgelb: gewählte Zustände, Hervorhebungen
+        blau: '#4AA3FF', // was das aktuelle Workout zu den Wochenzielen beiträgt (Volumen-Balken)
         gruen: '#4ADE80',
         gelb: '#FFA64D',
         rot: '#FF7B72',

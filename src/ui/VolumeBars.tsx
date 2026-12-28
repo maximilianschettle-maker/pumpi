@@ -60,15 +60,15 @@ export default function VolumeBars({ targets, groups, colored = true, hideEmpty 
               </span>
               <span className="tabular-nums text-gedimmt">
                 <span className={`font-semibold ${colored ? TEXT[status] : 'text-schrift'}`}>{formatSets(sets)}</span>
-                {plus > 0 && <span className="font-semibold text-akzent"> +{formatSets(plus)}</span>}
+                {plus > 0 && <span className="font-semibold text-blau"> +{formatSets(plus)}</span>}
                 {' / '}
                 {targetText(t)}
               </span>
             </div>
             <div className="relative mt-1 h-2 rounded-full bg-hoch">
-              {plus > 0 && <div className="absolute inset-y-0 left-0 rounded-full bg-akzent/60" style={{ width: pct(sets + plus) }} />}
+              {plus > 0 && <div className="absolute inset-y-0 left-0 rounded-full bg-blau" style={{ width: pct(sets + plus) }} />}
               <div
-                className={`relative h-full rounded-full ${colored ? BAR[status] : 'bg-akzent'}`}
+                className={`relative h-full rounded-full ${colored ? BAR[status] : 'bg-blau'}`}
                 style={{ width: pct(sets) }}
               />
               {t.minimum > 0 && (
