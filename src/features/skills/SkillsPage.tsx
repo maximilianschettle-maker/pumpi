@@ -6,12 +6,11 @@ import { Link } from 'react-router-dom'
 import { useExerciseMap, useProfile, useSettings, useTemplates } from '../../db/hooks.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
 import { db } from '../../db/schema.ts'
-import { addSkill, removeSkill, setSkillStage } from '../../db/skills.ts'
+import { addSkill } from '../../db/skills.ts'
 import { flexMinutes } from '../../engine/flex.ts'
 import { visibleGoals } from '../../engine/flexGoals.ts'
 import { inSeedOrder } from '../../sports/flex.ts'
 import { FLEX_GOALS } from '../../sports/goals.ts'
-import { lastPerformance } from '../../engine/progression.ts'
 import { SkillGuideView, SkillLadder, StageFigure } from './SkillGuide.tsx'
 import { SETS_FOR_NEXT_STAGE, type Skill, activeSkills, currentStage, mySkills, skillLibrary, stageReady } from '../../sports/skills.ts'
 import type { Exercise, WorkoutTemplate } from '../../types.ts'
@@ -47,55 +46,57 @@ export default function SkillsPage() {
         <h1 className="text-2xl font-bold">Skills</h1>
         <p className="mt-1 text-sm text-gedimmt">
           Jeder Skill ist eine Leiter aus Übungen, von leicht nach schwer. Du übst immer nur die aktuelle Stufe; sie steht in deinen Workouts. Schaffst du
-          ihr Ziel in {SETS_FOR_NEXT_STAGE} Sätzen einer Einheit, schlägt die App den Aufstieg vor. Tipp auf eine Stufe: dann siehst du Zeichnung und Anleitung.
+          ihr Ziel in {SETS_FOR_NEXT_STAGE} Sätzen einer Einheit, schlägt die App den Aufstieg vor. Tipp auf einen Skill: dann siehst du die ganze Leiter mit Zeichnungen und Anleitung.
         </p>
       </div>
 
       {!hasLibrary && <p className="karte p-4 text-sm text-gedimmt">Keine deiner Sportarten bringt Skills mit.</p>}
       {hasLibrary && skills.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Du übst gerade keinen Skill. Such dir unten einen aus der Bibliothek aus.</p>}
 
+      {skills.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-bold">Daran arbeitest du gerade</h2>
+          <ul className="space-y-3">
       {skills.map((skill) => {
         const index = currentStage(skill, settings.skillStages, data.templates)
         const stage = skill.stages[index]
         const ex = exercises.get(stage.exerciseId)
         const unit = ex?.unit === 'seconds' ? 'Sek.' : 'Wdh'
-        const last = lastPerformance(data.logs, stage.exerciseId)
         const ready = stageReady(skill, index, data.logs)
-        const planned = data.templates.some((t) => t.exercises.some((te) => te.exerciseId === stage.exerciseId))
         return (
-          <section key={skill.id} className="space-y-2">
-            <h2 className="ueberschrift">
-              {skill.name} · Stufe {index + 1} von {skill.stages.length}
-            </h2>
-            <div className={`karte ${ready ? 'border-gruen' : ''}`}>
-              <p className="px-4 pt-3 text-sm text-gedimmt">{skill.about}</p>
-              <SkillLadder skill={skill} exercises={exercises} current={index} />
-              <SkillGuideView skill={skill} />
-              <div className="space-y-3 border-t border-rand p-4">
-                <p className="text-sm">
-                  {last.length ? `Zuletzt: ${last.map((l) => l.reps).join(' · ')} ${unit}` : 'Noch nicht geloggt.'}
-                  {stage.goal
-                    ? ` Ziel für den Aufstieg: ${SETS_FOR_NEXT_STAGE} Sätze mit ${stage.goal} ${unit}${unit.endsWith('.') ? '' : '.'}`
-                    : ' Das ist die letzte Stufe.'}
-                </p>
-                {ready && <p className="text-sm text-gruen">Ziel geschafft. Du kannst aufsteigen.</p>}
-                {!planned && <p className="text-xs text-gedimmt">Diese Übung steht gerade in keinem Workout. Füge sie unter „Plan" einem Workout hinzu.</p>}
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" className={ready ? 'taste-akzent' : 'taste'} disabled={index >= skill.stages.length - 1} onClick={() => void setSkillStage(db, skill, index + 1)}>
-                    Aufsteigen
-                  </button>
-                  <button type="button" className="taste text-gedimmt" disabled={index === 0} onClick={() => void setSkillStage(db, skill, index - 1)}>
-                    Eine Stufe zurück
-                  </button>
+          <li key={skill.id}>
+            {/* Übersicht: großer Name, Bild der aktuellen Stufe, Fortschritt auf der Leiter; die ganze Leiter steht auf der eigenen Seite */}
+            <Link to={`/skills/${skill.id}`} className={`karte flex items-center gap-3 p-4 active:opacity-70 ${ready ? 'border-gruen' : ''}`}>
+              <StageFigure exerciseId={stage.exerciseId} />
+              <div className="min-w-0 flex-1">
+                <div className="text-lg font-bold leading-tight">{skill.name}</div>
+                <div className="mt-1 text-sm">
+                  <span className="font-medium text-akzent">
+                    Stufe {index + 1} von {skill.stages.length}
+                  </span>
+                  <span className="text-gedimmt"> · {ex?.name ?? stage.exerciseId}</span>
                 </div>
-                <button type="button" className="min-h-11 w-full text-sm text-gedimmt underline" onClick={() => void removeSkill(db, skill)}>
-                  Nicht mehr üben
-                </button>
+                <div className="mt-2 flex gap-1" aria-hidden>
+                  {skill.stages.map((s, i) => (
+                    <span key={s.exerciseId} className={`h-1.5 flex-1 rounded-full ${i < index ? 'bg-akzent/50' : i === index ? 'bg-akzent' : 'bg-rand'}`} />
+                  ))}
+                </div>
+                <div className={`mt-2 text-xs ${ready ? 'text-gruen' : 'text-gedimmt'}`}>
+                  {ready
+                    ? 'Ziel geschafft. Du kannst aufsteigen.'
+                    : stage.goal
+                      ? `Ziel: ${SETS_FOR_NEXT_STAGE} Sätze mit ${stage.goal} ${unit}${unit.endsWith('.') ? '' : '.'}`
+                      : 'Letzte Stufe: das ist der Skill.'}
+                </div>
               </div>
-            </div>
-          </section>
+              <ChevronRight size={20} className="shrink-0 text-gedimmt" aria-hidden />
+            </Link>
+          </li>
         )
       })}
+          </ul>
+        </section>
+      )}
 
       {hasLibrary && (
         <div className="space-y-2">

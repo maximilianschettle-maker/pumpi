@@ -10,6 +10,7 @@ import SetupPage from './features/profile/SetupPage.tsx'
 import SportProfilePage from './features/profile/SportProfilePage.tsx'
 import { ensureSeeded, syncSeedExercises, syncTemplateNames, syncUpperBodyTemplate } from './db/seed.ts'
 import CalendarPage from './features/calendar/CalendarPage.tsx'
+import SkillPage from './features/skills/SkillPage.tsx'
 import SkillsPage from './features/skills/SkillsPage.tsx'
 import PolePage from './features/pole/PolePage.tsx'
 import PoleFigurePage from './features/pole/PoleFigurePage.tsx'
@@ -223,6 +224,7 @@ export default function App() {
           <Route path="/beweglichkeit/:id" element={<FlexGoalPage />} />
           <Route path="/dehnen/:id" element={<StretchPlayerPage />} />
           <Route path="/skills" element={<SkillsPage />} />
+          <Route path="/skills/:id" element={<SkillPage />} />
           <Route path="/pole" element={<PolePage />} />
           <Route path="/pole/:id" element={<PoleFigurePage />} />
           <Route path="/ziele" element={<GoalsPage />} />
