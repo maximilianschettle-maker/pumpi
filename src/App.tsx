@@ -83,10 +83,15 @@ function useScrollMemory(ref: React.RefObject<HTMLElement | null>, ready: boolea
     // Bis sie reicht, wird nachgezogen; scrollt man selbst oder ist eine Sekunde um, ist Schluss.
     let frame = 0
     let pulling = false
+    // wann der Finger, das Mausrad oder die Tastatur zuletzt gescrollt hat: dann wird nie nachgezogen
+    let userAt = 0
+    const bottom = () => Math.max(0, el.scrollHeight - el.clientHeight)
+    // Am unteren Rand federt die Seite auf dem Handy über das Ende hinaus: gemerkt wird höchstens das echte Ende.
+    const save = () => positions.set(key, Math.min(el.scrollTop, bottom()))
     const stop = () => {
       cancelAnimationFrame(frame)
       pulling = false
-      positions.set(key, el.scrollTop)
+      save()
     }
     const pullTo = (goal: number) => {
       cancelAnimationFrame(frame)
@@ -100,22 +105,28 @@ function useScrollMemory(ref: React.RefObject<HTMLElement | null>, ready: boolea
       frame = requestAnimationFrame(pull)
     }
     if (target > 0) pullTo(target)
-    const touched = () => pulling && stop()
+    const touched = () => {
+      userAt = performance.now()
+      if (pulling) stop()
+    }
     const remember = () => {
       if (pulling) return
       const last = positions.get(key) ?? 0
+      const max = bottom()
       // Der Inhalt ist kurz zusammengefallen (eine Seite lädt nach einem Tipp neu) und hat die Position nach oben
-      // gedrückt: nicht merken, sondern zurückholen, sobald der Inhalt wieder da ist.
-      if (el.scrollTop < last && el.scrollHeight - el.clientHeight < last) pullTo(last)
-      else positions.set(key, el.scrollTop)
+      // gedrückt: nicht merken, sondern zurückholen, sobald der Inhalt wieder da ist. Nur wenn die Seite deutlich
+      // kürzer wurde, die Position genau am neuen Ende klebt und gerade niemand selbst scrollt; sonst hält das
+      // Zurückholen die Seite unten fest, sobald man vom Ende wieder hochscrollt.
+      const collapsed = last - max > 80 && el.scrollTop >= max - 1 && performance.now() - userAt > 3000
+      if (collapsed) pullTo(last)
+      else save()
     }
-    el.addEventListener('pointerdown', touched, { passive: true })
-    el.addEventListener('wheel', touched, { passive: true })
+    const events = ['pointerdown', 'touchstart', 'touchmove', 'wheel', 'keydown'] as const
+    for (const e of events) el.addEventListener(e, touched, { passive: true })
     el.addEventListener('scroll', remember, { passive: true })
     return () => {
       cancelAnimationFrame(frame)
-      el.removeEventListener('pointerdown', touched)
-      el.removeEventListener('wheel', touched)
+      for (const e of events) el.removeEventListener(e, touched)
       el.removeEventListener('scroll', remember)
     }
   }, [key, type, ref, ready])
