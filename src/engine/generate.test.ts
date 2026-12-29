@@ -7,26 +7,26 @@ const ex = (...primaryMuscles: MuscleId[]) => ({ primaryMuscles })
 describe('workoutName', () => {
   it('nennt einen klaren Schwerpunkt', () => {
     expect(workoutName([ex('quads'), ex('hamstrings'), ex('glutes'), ex('core')])).toBe('Leg Day')
-    expect(workoutName([ex('ruecken_lat'), ex('ruecken_oben'), ex('bizeps')])).toBe('Breites Kreuz')
+    expect(workoutName([ex('ruecken_lat'), ex('ruecken_oben'), ex('bizeps')])).toBe('Back Day')
   })
 
   it('nennt zwei Bereiche, der größere zuerst', () => {
-    expect(workoutName([ex('schulter_seite'), ex('schulter_hinten'), ex('ruecken_lat'), ex('ruecken_oben'), ex('ruecken_lat'), ex('bizeps')])).toBe('V-Form')
-    expect(workoutName([ex('brust'), ex('brust'), ex('trizeps'), ex('bizeps')])).toBe('Strandfigur')
+    expect(workoutName([ex('schulter_seite'), ex('schulter_hinten'), ex('ruecken_lat'), ex('ruecken_oben'), ex('ruecken_lat'), ex('bizeps')])).toBe('Back + Shoulders')
+    expect(workoutName([ex('brust'), ex('brust'), ex('trizeps'), ex('bizeps')])).toBe('Chest + Arms')
   })
 
-  it('nimmt ohne eigenen Paarnamen beide Bereiche', () => {
-    expect(workoutName([ex('quads'), ex('glutes'), ex('brust'), ex('brust')])).toBe('Beine & Brust')
+  it('nimmt bei Gleichstand die feste Reihenfolge der Bereiche', () => {
+    expect(workoutName([ex('quads'), ex('glutes'), ex('brust'), ex('brust')])).toBe('Legs + Chest')
   })
 
   it('fasst drei Bereiche nach Bewegungsrichtung zusammen', () => {
     expect(workoutName([ex('brust'), ex('schulter_seite'), ex('trizeps')])).toBe('Push Day')
     expect(workoutName([ex('ruecken_lat'), ex('schulter_hinten'), ex('bizeps')])).toBe('Pull Day')
-    expect(workoutName([ex('brust'), ex('ruecken_lat'), ex('schulter_seite'), ex('bizeps'), ex('core')])).toBe('T-Shirt-Füller')
+    expect(workoutName([ex('brust'), ex('ruecken_lat'), ex('schulter_seite'), ex('bizeps'), ex('core')])).toBe('Upper Body')
   })
 
   it('erkennt Beine mit Oberkörper', () => {
     expect(workoutName([ex('quads'), ex('hamstrings'), ex('ruecken_lat'), ex('schulter_hinten'), ex('bizeps')])).toBe('Leg Day + Pull')
-    expect(workoutName([ex('quads'), ex('waden'), ex('brust'), ex('ruecken_lat'), ex('schulter_seite'), ex('bizeps')])).toBe('Rundumschlag')
+    expect(workoutName([ex('quads'), ex('waden'), ex('brust'), ex('ruecken_lat'), ex('schulter_seite'), ex('bizeps')])).toBe('Full Body')
   })
 })

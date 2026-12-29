@@ -51,24 +51,15 @@ const AREA: Record<MuscleId, Area> = {
   unterarme: 'arme',
   core: 'core',
 }
-const AREA_PLAIN: Record<Area, string> = { beine: 'Beine', ruecken: 'Rücken', brust: 'Brust', schultern: 'Schultern', arme: 'Arme', core: 'Core' }
+// schlichte englische Namen, wie bei den mitgelieferten Workouts
+const AREA_PLAIN: Record<Area, string> = { beine: 'Legs', ruecken: 'Back', brust: 'Chest', schultern: 'Shoulders', arme: 'Arms', core: 'Core' }
 const AREA_NAME: Record<Area, string> = {
   beine: 'Leg Day',
-  ruecken: 'Breites Kreuz',
-  brust: 'Brustpanzer',
-  schultern: 'Schulterfeuer',
-  arme: 'Armschmiede',
-  core: 'Stahlmitte',
-}
-// Schlüssel: beide Bereiche in der Reihenfolge von AREA_ORDER
-const PAIR_NAME: Record<string, string> = {
-  'beine+core': 'Fundament',
-  'ruecken+brust': 'Brust & Kreuz',
-  'ruecken+schultern': 'V-Form',
-  'ruecken+arme': 'Klimmzug-Kraft',
-  'brust+schultern': 'Breite Front',
-  'brust+arme': 'Strandfigur',
-  'schultern+arme': 'Ärmelsprenger',
+  ruecken: 'Back Day',
+  brust: 'Chest Day',
+  schultern: 'Shoulder Day',
+  arme: 'Arm Day',
+  core: 'Core Day',
 }
 const AREA_ORDER: Area[] = ['beine', 'ruecken', 'brust', 'schultern', 'arme', 'core']
 const PUSH: MuscleId[] = ['brust', 'schulter_vorne', 'schulter_seite', 'trizeps']
@@ -77,12 +68,11 @@ const PULL: MuscleId[] = ['ruecken_lat', 'ruecken_oben', 'schulter_hinten', 'biz
 /**
  * Name eines zusammengestellten Workouts aus seinen Übungen. Gezählt werden nur die Hauptmuskeln,
  * jede Übung zählt gleich viel:
- * 1. ein Bereich mit mindestens 60 % → eigener Name, z. B. „Breites Kreuz" für Rücken
- * 2. zwei Bereiche mit zusammen mindestens 75 % → Paarname, z. B. „V-Form" für Rücken und Schultern,
- *    ohne eigenen Paarnamen „Beine & Brust" (größerer zuerst)
- * 3. Beine und Oberkörper je mindestens 25 % → „Leg Day + Pull", „Leg Day + Push" oder „Rundumschlag"
- * 4. kaum Beine → „Pull Day", „Push Day" oder „T-Shirt-Füller"
- * 5. sonst „Rundumschlag"
+ * 1. ein Bereich mit mindestens 60 % → „Back Day", „Leg Day" usw.
+ * 2. zwei Bereiche mit zusammen mindestens 75 % → beide Bereiche, der größere zuerst, z. B. „Back + Shoulders"
+ * 3. Beine und Oberkörper je mindestens 25 % → „Leg Day + Pull", „Leg Day + Push" oder „Full Body"
+ * 4. kaum Beine → „Pull Day", „Push Day" oder „Upper Body"
+ * 5. sonst „Full Body"
  */
 export function workoutName(exercises: Pick<Exercise, 'primaryMuscles'>[]): string {
   const area: Record<Area, number> = { beine: 0, ruecken: 0, brust: 0, schultern: 0, arme: 0, core: 0 }
@@ -98,21 +88,18 @@ export function workoutName(exercises: Pick<Exercise, 'primaryMuscles'>[]): stri
       else if (PULL.includes(m)) pull += share
     }
   }
-  if (total <= 0) return 'Rundumschlag'
+  if (total <= 0) return 'Full Body'
 
   const ranked = AREA_ORDER.filter((a) => area[a] > 0).sort((a, b) => area[b] - area[a])
   const [first, second] = ranked
   if (area[first] / total >= 0.6) return AREA_NAME[first]
-  if (second && (area[first] + area[second]) / total >= 0.75) {
-    const key = [first, second].sort((a, b) => AREA_ORDER.indexOf(a) - AREA_ORDER.indexOf(b)).join('+')
-    return PAIR_NAME[key] ?? `${AREA_PLAIN[first]} & ${AREA_PLAIN[second]}`
-  }
+  if (second && (area[first] + area[second]) / total >= 0.75) return `${AREA_PLAIN[first]} + ${AREA_PLAIN[second]}`
 
   const upper = push + pull
   const direction = upper > 0 && pull / upper >= 0.75 ? 'Pull' : upper > 0 && push / upper >= 0.75 ? 'Push' : undefined
-  if (area.beine / total >= 0.25 && upper / total >= 0.25) return direction ? `Leg Day + ${direction}` : 'Rundumschlag'
-  if (area.beine / total < 0.15) return direction ? `${direction} Day` : 'T-Shirt-Füller'
-  return 'Rundumschlag'
+  if (area.beine / total >= 0.25 && upper / total >= 0.25) return direction ? `Leg Day + ${direction}` : 'Full Body'
+  if (area.beine / total < 0.15) return direction ? `${direction} Day` : 'Upper Body'
+  return 'Full Body'
 }
 
 /**
