@@ -988,3 +988,7 @@ Neuer Calisthenics-Skill in der Bibliothek, Stufe „Mittel", keine Start-Auswah
 - **Eigene Festlegungen, nicht aus den Quellen:** die Ziele der Stufen (30/20/20 Sek.), 3 Sätze mit 1 bis 2 Minuten Pause (wie bei den anderen Skills), die Aufteilung in genau diese vier Stufen und die Muskel-Zuordnung (Schulter vorn und Core, dazu oberer Rücken und Trizeps).
 - **Weggelassen:** Healthline rät auch während der Periode ab; das steht nicht in der App. Der Dreipunkt-Kopfstand gilt bei Peloton als schwerere Variante und ist keine Stufe.
 - Braucht kein Equipment. Zählt nicht ins bewegte Gewicht (Halteübungen).
+
+## 28. „Einstellungen und Daten" in zwei Teilen (29.12.2026, gebaut, im Browser ungesehen)
+
+Anlass: Im Profil der einfachen Ansicht führten „Pause, Töne, Block und Deload" und „Backup" auf dieselbe Seite; hinter „Backup" standen so auch die Trainingseinstellungen. `/daten?teil=training` zeigt jetzt nur den Abschnitt Training (Titel „Trainingseinstellungen"), `/daten?teil=daten` nur Backup, Speicher und Zurücksetzen (Titel „Daten & Datenschutz"). Der Backup-Hinweis auf der Startseite führt ebenfalls nur zum Daten-Teil. Ohne Angabe (Link aus der ausführlichen Ansicht) zeigt die Seite wie bisher alles.

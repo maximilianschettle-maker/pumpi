@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeft, Download, RotateCcw, ShieldCheck, Upload } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { backupFileName, exportBackup, importBackup, parseBackup, type ParseResult } from '../../db/backup.ts'
 import { logsToCsv } from '../../db/csv.ts'
@@ -21,8 +21,15 @@ function formatDate(iso: string): string {
   return new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+/**
+ * Einstellungen und Daten. Mit `?teil=training` zeigt die Seite nur die Trainingseinstellungen, mit `?teil=daten` nur
+ * Backup, Speicher und Zurücksetzen (so verlinkt das Profil in der einfachen Ansicht); ohne Angabe alles zusammen.
+ */
 export default function DataPage() {
   const settings = useSettings()
+  const part = useSearchParams()[0].get('teil')
+  const showTraining = part !== 'daten'
+  const showData = part !== 'training'
   const now = useNow()
   const counts = useLiveQuery(
     async () => ({
@@ -110,7 +117,7 @@ export default function DataPage() {
         <Link to="/profil" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
           <ArrowLeft size={18} aria-hidden /> Profil
         </Link>
-        <h1 className="text-2xl font-bold">Einstellungen und Daten</h1>
+        <h1 className="text-2xl font-bold">{part === 'training' ? 'Trainingseinstellungen' : part === 'daten' ? 'Daten & Datenschutz' : 'Einstellungen und Daten'}</h1>
       </div>
 
       {message && (
@@ -119,7 +126,7 @@ export default function DataPage() {
         </p>
       )}
 
-      {settings && (
+      {settings && showTraining && (
         <section className="space-y-3">
           <h2 className="ueberschrift">Training</h2>
           <div className="karte space-y-4 p-4">
@@ -238,6 +245,8 @@ export default function DataPage() {
         </section>
       )}
 
+      {showData && (
+      <>
       <section className="space-y-3">
         <h2 className="ueberschrift">Backup</h2>
         <div className="karte space-y-3 p-4">
@@ -338,6 +347,8 @@ export default function DataPage() {
           )}
         </div>
       </section>
+      </>
+      )}
     </div>
   )
 }

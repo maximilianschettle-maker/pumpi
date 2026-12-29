@@ -165,7 +165,7 @@ export default function ProfilePage() {
             {weightForm}
           </div>
           <div className="karte divide-y divide-rand">
-            <Row to="/daten" title="Pause, Töne, Block und Deload" text="Pause zwischen den Sätzen, Signalton, Trainingsblock und Deload-Woche." />
+            <Row to="/daten?teil=training" title="Pause, Töne, Block und Deload" text="Pause zwischen den Sätzen, Signalton, Trainingsblock und Deload-Woche." />
             {profile.some((p) => p.sport === 'stretching') && <Row to="/dehnen/sperren" title="Gesperrte Dehnübungen" text="Übungen, die dir nicht vorgeschlagen werden sollen." />}
           </div>
           <GearSection settings={settings} nested />
@@ -176,7 +176,7 @@ export default function ProfilePage() {
           <p className="text-sm text-gedimmt">Alle Daten liegen nur auf diesem Gerät. Ein Backup sichert sie als Datei.</p>
           <div className="karte divide-y divide-rand">
             <Row
-              to="/daten"
+              to="/daten?teil=daten"
               title="Backup exportieren oder importieren"
               text={`Letztes Backup: ${settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleDateString('de-DE') : 'noch keins'}. Dazu Speicher und Zurücksetzen.`}
             />

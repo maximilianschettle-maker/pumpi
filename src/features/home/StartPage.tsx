@@ -577,7 +577,7 @@ export default function StartPage() {
       </div>
 
       {backupDue(history.sessions, settings.lastBackupAt) && (
-        <Link to="/daten" className="karte flex items-center gap-3 border-gelb/40 bg-gelb/10 p-4 text-sm">
+        <Link to="/daten?teil=daten" className="karte flex items-center gap-3 border-gelb/40 bg-gelb/10 p-4 text-sm">
           <span className="flex-1">Seit dem letzten Backup sind 10 Trainings dazugekommen. Jetzt sichern.</span>
           <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
         </Link>
