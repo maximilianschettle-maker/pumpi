@@ -935,3 +935,9 @@ Vorlage: `data/Pumpi_UI_Uebergabe_Warm_and_Focused.md` (Antwort auf `UI-UEBERGAB
 
 - `cali-dips-barren` und `cali-dips-negativ` stehen in `HOME_NEEDS` (Parallettes/Stützbarren oder Ringe). Ohne beides gibt es sie zu Hause nicht mehr; „Dips zwischen Stühlen" bleibt. Vorher fehlte der Eintrag, die Übung wurde ohne Barren vorgeschlagen.
 - `sameMove` (`engine/similar.ts`): Dips-Fassungen und Klimmzug-Fassungen gelten als dieselbe Bewegung. Die Feinabstimmung der Woche (`tune.ts`) und der Generator (`generate.ts`) nehmen keine zweite Fassung in dasselbe Workout; mehr Volumen kommt dann über mehr Sätze oder eine andere Übung. Liegestütz-Fassungen sind bewusst nicht erfasst.
+
+## 22. Startseite: Sportarten-Karten untereinander, Stoppuhr auf der Skill-Seite (29.12.2026, gebaut, im Browser ungesehen)
+
+- **Sportarten-Karten:** In der einfachen Ansicht stehen die Karten unter „Deine Sportarten" untereinander über die volle Breite statt in zwei Spalten; die feste Mindesthöhe entfällt.
+- **Stoppuhr auf der Skill-Seite:** Ist die aktuelle Stufe eine Halteübung (`unit: 'seconds'`), steht auf `/skills/<id>` in beiden Ansichten „Stoppuhr starten". Dieselbe Leiste wie im Training (`Stopwatch`, 3 Sekunden Vorlauf, Ton beim Loslaufen und am Ziel, zählt hoch). Ziel ist die Vorgabe für den Aufstieg, auf der letzten Stufe die beste Zeit vom letzten Mal (mindestens 10 Sek.).
+- **Trägt nichts ein:** Die Uhr ist zum Üben zwischendurch. Nach „Stopp" steht die gehaltene Zeit auf der Seite; für den Aufstieg zählen weiter nur die Sätze aus dem Workout (dort gibt es die Stoppuhr seit 11z).

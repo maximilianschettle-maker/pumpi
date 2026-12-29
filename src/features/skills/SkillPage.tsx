@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ShieldAlert } from 'lucide-react'
+import { ArrowLeft, ShieldAlert, Timer } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useExerciseMap, useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
@@ -8,6 +9,11 @@ import { lastPerformance } from '../../engine/progression.ts'
 import { SETS_FOR_NEXT_STAGE, currentStage, mySkills, stageReady } from '../../sports/skills.ts'
 import { SkillGuideView, SkillLadder } from './SkillGuide.tsx'
 import { FocusCard, useSimple } from '../../ui/simple.tsx'
+import { cancelBeep, scheduleBeeps } from '../../ui/beep.ts'
+import Stopwatch from '../session/Stopwatch.tsx'
+
+/** Sekunden Vorlauf, um in die Position zu kommen, bevor die Stoppuhr läuft (wie im Training) */
+const CLOCK_LEAD = 3
 
 /** Ein Skill, den man übt, ausführlich: die ganze Leiter, die Anleitung, auf- und absteigen. */
 export default function SkillPage() {
@@ -17,6 +23,14 @@ export default function SkillPage() {
   const settings = useSettings()
   const exercises = useExerciseMap()
   const simple = useSimple()
+  // Stoppuhr zum Üben einer Halte-Stufe: läuft nur auf dieser Seite, trägt nichts ein
+  const [clock, setClock] = useState<{ startAt: number; target: number } | null>(null)
+  const [stopped, setStopped] = useState<number | null>(null)
+  // wer die Seite mit laufender Uhr verlässt, nimmt die geplanten Töne mit
+  useEffect(() => {
+    if (!clock) return
+    return () => cancelBeep()
+  }, [clock])
   const data = useLiveQuery(async () => ({ templates: await db.templates.toArray(), logs: await db.setLogs.toArray() }), [])
   if (!profile || !settings || !exercises || !data) return null
 
@@ -41,6 +55,49 @@ export default function SkillPage() {
   const ready = stageReady(skill, index, data.logs)
   const planned = data.templates.some((t) => t.exercises.some((te) => te.exerciseId === stage.exerciseId))
   const goalText = stage.goal ? `${SETS_FOR_NEXT_STAGE} Sätze mit ${stage.goal} ${unit}${unit.endsWith('.') ? '' : '.'}` : undefined
+  const timed = exercises.get(stage.exerciseId)?.unit === 'seconds'
+  // Ziel der Uhr: die Vorgabe für den Aufstieg, auf der letzten Stufe die beste Zeit vom letzten Mal
+  const clockTarget = stage.goal ?? Math.max(10, ...last.map((l) => l.reps))
+  const closeClock = () => {
+    cancelBeep()
+    setClock(null)
+  }
+  const stopwatch = timed && (
+    <>
+      {!clock && (
+        <button
+          type="button"
+          className={simple ? 'taste-fokus-neben mt-4 w-full' : 'taste w-full'}
+          onClick={() => {
+            setStopped(null)
+            if (settings.restSound !== false) scheduleBeeps([CLOCK_LEAD, CLOCK_LEAD + clockTarget])
+            setClock({ startAt: Date.now() + CLOCK_LEAD * 1000, target: clockTarget })
+          }}
+        >
+          <Timer size={18} aria-hidden /> Stoppuhr starten
+        </button>
+      )}
+      {stopped !== null && !clock && (
+        <p className="mt-2 text-sm tabular-nums" role="status">
+          Gehalten: {stopped} Sek.{stopped >= clockTarget && stage.goal ? ' Ziel erreicht.' : ''} Für den Aufstieg zählen die Sätze aus dem Workout.
+        </p>
+      )}
+      {clock && (
+        <Stopwatch
+          key={clock.startAt}
+          label={exercises.get(stage.exerciseId)?.name ?? stage.exerciseId}
+          startAt={clock.startAt}
+          target={clock.target}
+          mode="hold"
+          onDone={(seconds) => {
+            closeClock()
+            setStopped(seconds)
+          }}
+          onCancel={closeClock}
+        />
+      )}
+    </>
+  )
   const remove = (
     <button
       type="button"
@@ -71,6 +128,7 @@ export default function SkillPage() {
           <p className="mt-3 text-sm">{goalText ? `Ziel für den Aufstieg: ${goalText}` : 'Das ist die letzte Stufe: der Skill selbst.'}</p>
           <p className="mt-1 text-sm tabular-nums">{last.length ? `Zuletzt: ${last.map((l) => l.reps).join(' · ')} ${unit}` : 'Noch nicht geloggt.'}</p>
           {ready && <p className="mt-2 text-sm font-semibold">Ziel geschafft. Du kannst aufsteigen.</p>}
+          {stopwatch}
           {index < skill.stages.length - 1 && (
             <button type="button" className={`${ready ? 'taste-dunkel' : 'taste-fokus-neben'} mt-4 w-full`} onClick={() => void setSkillStage(db, skill, index + 1)}>
               Aufsteigen
@@ -124,6 +182,7 @@ export default function SkillPage() {
             {stage.goal ? ` Ziel für den Aufstieg: ${SETS_FOR_NEXT_STAGE} Sätze mit ${stage.goal} ${unit}${unit.endsWith('.') ? '' : '.'}` : ' Das ist die letzte Stufe.'}
           </p>
           {ready && <p className="text-sm text-gruen">Ziel geschafft. Du kannst aufsteigen.</p>}
+          {stopwatch && <div>{stopwatch}</div>}
           {!planned && <p className="text-xs text-gedimmt">Diese Übung steht gerade in keinem Workout. Füge sie unter „Plan" einem Workout hinzu.</p>}
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className={ready ? 'taste-akzent' : 'taste'} disabled={index >= skill.stages.length - 1} onClick={() => void setSkillStage(db, skill, index + 1)}>
