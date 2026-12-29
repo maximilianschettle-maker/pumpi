@@ -8,6 +8,7 @@ import { estimateMinutes } from '../../engine/duration.ts'
 import { db } from '../../db/schema.ts'
 import { addSkill } from '../../db/skills.ts'
 import { flexMinutes } from '../../engine/flex.ts'
+import { missingHomeGear } from '../../engine/gear.ts'
 import { visibleGoals } from '../../engine/flexGoals.ts'
 import { inSeedOrder } from '../../sports/flex.ts'
 import { FLEX_GOALS } from '../../sports/goals.ts'
@@ -121,6 +122,7 @@ export default function SkillsPage() {
         const ex = exercises.get(stage.exerciseId)
         const unit = ex?.unit === 'seconds' ? 'Sek.' : 'Wdh'
         const ready = stageReady(skill, index, data.logs)
+        const missing = missingHomeGear(skill.stages.map((s) => s.exerciseId), settings.homeGear)
         return (
           <li key={skill.id}>
             {/* Übersicht: großer Name, Bild der aktuellen Stufe, Fortschritt auf der Leiter; die ganze Leiter steht auf der eigenen Seite */}
@@ -146,6 +148,7 @@ export default function SkillsPage() {
                       ? `Ziel: ${SETS_FOR_NEXT_STAGE} Sätze mit ${stage.goal} ${unit}${unit.endsWith('.') ? '' : '.'}`
                       : 'Letzte Stufe: das ist der Skill.'}
                 </div>
+                {missing.length > 0 && <div className="mt-1 text-xs text-gelb">Braucht zu Hause: {missing.join(', ')}</div>}
               </div>
               <ChevronRight size={20} className="shrink-0 text-gedimmt" aria-hidden />
             </Link>
@@ -232,7 +235,7 @@ export default function SkillsPage() {
         </section>
       )}
 
-      {library && <SkillLibrary groups={groups} exercises={exercises} stored={settings.skillStages} templates={data.templates} onClose={() => setLibrary(false)} />}
+      {library && <SkillLibrary groups={groups} exercises={exercises} homeGear={settings.homeGear} stored={settings.skillStages} templates={data.templates} onClose={() => setLibrary(false)} />}
     </div>
   )
 }
@@ -241,17 +244,21 @@ export default function SkillsPage() {
 function SkillLibrary({
   groups,
   exercises,
+  homeGear,
   stored,
   templates,
   onClose,
 }: {
   groups: ReturnType<typeof skillLibrary>
   exercises: Map<string, Exercise>
+  homeGear: readonly string[] | undefined
   stored: Record<string, number> | undefined
   templates: WorkoutTemplate[]
   onClose: () => void
 }) {
   const [picked, setPicked] = useState<{ skill: Skill; index: number }>()
+  // was für den Skill zu Hause fehlt; er bleibt wählbar, weil er im Gym geht
+  const missing = (skill: Skill) => missingHomeGear(skill.stages.map((s) => s.exerciseId), homeGear)
   return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/60" role="dialog" aria-modal="true" aria-label="Skill-Bibliothek" onClick={onClose}>
       <div className="mx-auto flex max-h-[90%] w-full max-w-xl flex-col rounded-t-2xl border-t border-rand bg-grund" onClick={(e) => e.stopPropagation()}>
@@ -293,6 +300,7 @@ function SkillLibrary({
                         <div className="font-medium">{skill.name}</div>
                         <div className="mt-0.5 text-xs text-gedimmt">{skill.about}</div>
                         <div className="mt-1 text-xs text-gedimmt">{skill.stages.length} Stufen</div>
+                        {missing(skill).length > 0 && <div className="mt-0.5 text-xs text-gelb">Braucht zu Hause: {missing(skill).join(', ')}</div>}
                       </div>
                       <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
                     </button>
@@ -306,6 +314,11 @@ function SkillLibrary({
         {picked && (
           <div className="space-y-4 overflow-y-auto px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3">
             <p className="text-sm text-gedimmt">{picked.skill.about}</p>
+            {missing(picked.skill).length > 0 && (
+              <p className="karte border-gelb/40 bg-gelb/10 p-3 text-sm">
+                Braucht zu Hause: {missing(picked.skill).join(', ')}. Das steht nicht in deinem Equipment, zu Hause fallen diese Stufen aus den Workouts. Im Gym geht der Skill.
+              </p>
+            )}
             <div className="space-y-2">
               <h2 className="ueberschrift">Wo steigst du ein?</h2>
               <p className="text-xs text-gedimmt">Tipp die Stufe an, mit der du anfängst. Im Zweifel unten: Du kannst später jederzeit auf- oder absteigen.</p>

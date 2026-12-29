@@ -25,7 +25,7 @@ export interface ShapeInput {
   desired: Record<string, number>
   targets: VolumeTarget[]
   exercises: Map<string, Exercise>
-  settings: Pick<Settings, 'durationFactor' | 'profile' | 'homeGear'>
+  settings: Pick<Settings, 'durationFactor' | 'profile' | 'homeGear' | 'mySkills' | 'skillStages' | 'exerciseMutes'>
 }
 
 export interface ShapeChange {

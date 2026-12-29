@@ -484,6 +484,11 @@ export interface Settings {
   warmup?: { on: boolean; minutes: number }
   /** aktuelle Stufe je Skill (Index in der Leiter); fehlt: erste Stufe bzw. die aus den Vorlagen */
   skillStages?: Record<string, number>
+  /**
+   * Übungen, die die App nicht von sich aus vorschlägt: 'immer' oder das Ende der Pause als ISO-Zeitpunkt
+   * (`engine/mute.ts`). Von Hand wählen kann man sie weiter.
+   */
+  exerciseMutes?: Record<string, string>
   /** Skills, an denen gerade gearbeitet wird (aus der Bibliothek gewählt); fehlt: die Start-Auswahl der Sportart */
   mySkills?: string[]
   /** Ziele für Beweglichkeit und Skills, an denen gerade gearbeitet wird (IDs aus `src/sports/goals.ts`); zugleich die Trainingsschwerpunkte */

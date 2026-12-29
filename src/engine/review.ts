@@ -1,4 +1,4 @@
-import type { Exercise, Session, SetLog, VolumeTarget } from '../types.ts'
+import type { BodyWeight, Exercise, Session, SetLog, VolumeTarget } from '../types.ts'
 import { formatKg, improved, lastPerformance } from './progression.ts'
 import { MAX_REPS_FOR_1RM, epley } from './stats.ts'
 import { countVolume, type VolumeItem } from './volume.ts'
@@ -23,15 +23,77 @@ export interface SessionReview {
   down: number
   first: number
   records: number
-  /** bewegtes Gewicht in kg (Gewicht × Wiederholungen) */
+  /** bewegtes Gewicht in kg (Gewicht × Wiederholungen), mit dem Anteil des Körpergewichts, wo man es selbst bewegt */
   volumeKg: number
+  /** davon Körpergewicht; 0 ohne eingetragenes Körpergewicht oder ohne passende Übung */
+  bodyKg: number
   /** Sätze je Zielgruppe, die dieses Training gebracht hat */
   added: Record<string, number>
 }
 
-/** Bewegtes Gewicht: Gewicht × Wiederholungen über alle Sätze. Sätze ohne Gewicht zählen nicht. */
-export function tonnage(logs: SetLog[]): number {
-  return Math.round(logs.reduce((sum, l) => sum + l.weightKg * l.reps, 0))
+/**
+ * Anteil des Körpergewichts, den man bei einer Übung selbst bewegt (0 = zählt nicht), der Reihe nach geprüft.
+ * Die Zahl dient der Motivation, nicht der Messung. Belegt sind nur die Liegestütze: 0,64 normal, 0,70 mit erhöhten
+ * Füßen, gemessen auf der Kraftmessplatte (Ebben u. a., „Kinetic Analysis of Several Variations of Push-Ups",
+ * https://ojs.ub.uni-konstanz.de/cpa/article/view/4457). Wo der ganze Körper hängt oder auf den Händen steht, ist es 1.
+ * Alles andere ist geschätzt (auf Wunsch am 29.12.2026, ohne Quelle): grob der Teil des Körpers, der sich hebt.
+ */
+const BODY_SHARE: [RegExp, number][] = [
+  [/scapula|raises-baeuchlings|snow-angels|superman|cross-pullouts/, 0], // nur Schultern oder Arme bewegen sich
+  [/klimmzu[eg]|chin-ups|muscle-up|^dips-barren|^cali-dips|handstand-liegestuetze|skin-the-cat|lsit-hs|strl-/, 1],
+  [/wadenheben/, 1], // der ganze Körper hebt sich
+  [/squat|step-ups/, 0.88], // geschätzt: Körper ohne Unterschenkel und Füße
+  [/dips-zwischen-stuehlen/, 0.8], // geschätzt: die Füße tragen etwas mit
+  [/dragon-flag/, 0.8], // geschätzt
+  [/pike-push-ups.*erhoeht/, 0.8], // geschätzt
+  [/pike-push-ups|wall-walks/, 0.7], // geschätzt
+  [/liegestuetze-fuesse-erhoeht/, 0.7],
+  [/liegestuetz|dive-bomber/, 0.64],
+  [/rudern-unter-dem-tisch|nordic|kreuzheben-weste/, 0.6], // geschätzt
+  [/bankdips|hip-thrust|hyperextensions$|ab-wheel|trizeps-extensions-am-tisch/, 0.5], // geschätzt
+  [/handtuch|hamstring-slides/, 0.4], // geschätzt: zurückgelehnt an der Tür, Becken angehoben
+  [/leg-raises|beinheben|reverse-hyperextensions/, 0.3], // geschätzt: nur die Beine
+]
+
+export function bodyShare(ex: Pick<Exercise, 'id' | 'equipment' | 'unit' | 'flex'> | undefined): number {
+  if (!ex || ex.flex || ex.unit === 'seconds' || (ex.equipment !== 'bodyweight' && ex.equipment !== 'vest')) return 0
+  return BODY_SHARE.find(([test]) => test.test(ex.id))?.[1] ?? 0
+}
+
+/** Körpergewicht an einem Tag: der letzte Eintrag bis dahin, sonst der erste danach. `weights` nach Datum sortiert. */
+export function bodyKgAt(weights: Pick<BodyWeight, 'date' | 'kg'>[], iso: string): number | undefined {
+  const day = iso.slice(0, 10)
+  let found: number | undefined
+  for (const w of weights) {
+    if (w.date.slice(0, 10) > day) break
+    found = w.kg
+  }
+  return found ?? weights[0]?.kg
+}
+
+export interface BodyContext {
+  exercises: Map<string, Pick<Exercise, 'id' | 'equipment' | 'unit' | 'flex'>>
+  /** Körpergewichte, nach Datum sortiert */
+  weights: Pick<BodyWeight, 'date' | 'kg'>[]
+}
+
+/** Körpergewicht, das die Sätze mitbewegt haben: Anteil × Körpergewicht des Tages × Wiederholungen. */
+export function bodyTonnage(logs: SetLog[], body: BodyContext | undefined): number {
+  if (!body || body.weights.length === 0) return 0
+  return Math.round(
+    logs.reduce((sum, l) => {
+      const share = bodyShare(body.exercises.get(l.exerciseId))
+      return share > 0 ? sum + share * (bodyKgAt(body.weights, l.loggedAt) ?? 0) * l.reps : sum
+    }, 0),
+  )
+}
+
+/**
+ * Bewegtes Gewicht: Gewicht × Wiederholungen über alle Sätze. Mit `body` kommt bei Übungen, in denen man das eigene
+ * Körpergewicht bewegt, dessen Anteil dazu (`bodyShare`); das eingetragene Gewicht ist dort der Zusatz.
+ */
+export function tonnage(logs: SetLog[], body?: BodyContext): number {
+  return Math.round(logs.reduce((sum, l) => sum + l.weightKg * l.reps, 0)) + bodyTonnage(logs, body)
 }
 
 const real = (l: SetLog) => !l.isDeload && !l.estimated
@@ -67,6 +129,7 @@ export function reviewSession(
   history: SetLog[],
   exercises: Map<string, Exercise>,
   targets: VolumeTarget[],
+  weights: Pick<BodyWeight, 'date' | 'kg'>[] = [],
 ): SessionReview {
   const comparable = !session.isDeload && !session.backfilled
   const items: VolumeItem[] = []
@@ -74,7 +137,7 @@ export function reviewSession(
     const exercise = exercises.get(l.exerciseId)
     if (exercise && !l.isDeload) items.push({ exercise, sets: 1 })
   }
-  const review: SessionReview = { comparable, exercises: [], up: 0, same: 0, down: 0, first: 0, records: 0, volumeKg: tonnage(logs), added: countVolume(items, targets).groups }
+  const review: SessionReview = { comparable, exercises: [], up: 0, same: 0, down: 0, first: 0, records: 0, volumeKg: tonnage(logs, { exercises, weights }), bodyKg: bodyTonnage(logs, { exercises, weights }), added: countVolume(items, targets).groups }
   if (!comparable) return review
 
   const earlier = history.filter((l) => l.sessionId !== session.id && l.loggedAt < session.startedAt && real(l))

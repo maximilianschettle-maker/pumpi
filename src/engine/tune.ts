@@ -2,6 +2,7 @@ import { exerciseActive, profileOf } from '../sports/profile.ts'
 import type { Exercise, Location, MuscleId, Settings, TemplateExercise, VolumeTarget, WorkoutTemplate } from '../types.ts'
 import { estimateMinutes } from './duration.ts'
 import { withGear } from './gear.ts'
+import { suggestable } from './mute.ts'
 import { sameMove } from './similar.ts'
 import { LEG_MUSCLES } from './recovery.ts'
 import { isLegTarget } from './score.ts'
@@ -31,7 +32,9 @@ export interface TuneInput {
   logged: Record<string, number>
   targets: VolumeTarget[]
   exercises: Map<string, Exercise>
-  settings: Pick<Settings, 'durationFactor' | 'profile' | 'homeGear'>
+  settings: Pick<Settings, 'durationFactor' | 'profile' | 'homeGear' | 'mySkills' | 'skillStages' | 'exerciseMutes'>
+  /** für abgewählte Übungen mit Pause; fehlt: jetzt */
+  now?: Date
 }
 
 interface Change {
@@ -67,7 +70,9 @@ export function tuneWeek(input: TuneInput): Map<string, WorkoutTemplate> {
   const lists = new Map(input.items.map((i) => [i.id, i.template.exercises]))
   const hasGym = input.items.some((i) => i.location === 'gym')
   const profile = profileOf(settings)
-  const pool = withGear([...exercises.values()], settings.homeGear).filter((ex) => exerciseActive(ex, profile))
+  const now = input.now ?? new Date()
+  // neu angehängt wird nur, was die App vorschlagen darf (nicht abgewählt, keine unerreichte Skill-Stufe)
+  const pool = withGear([...exercises.values()], settings.homeGear).filter((ex) => exerciseActive(ex, profile) && suggestable(ex, settings, now))
 
   const volume = (): Record<string, number> => {
     const groups: Record<string, number> = {}

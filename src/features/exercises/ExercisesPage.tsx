@@ -3,8 +3,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, Plus, Search, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { defaultMinutesPerSet, deleteExercise, saveExercise, type ExerciseInput } from '../../db/exercises.ts'
-import { useActiveExercises } from '../../db/hooks.ts'
+import { useActiveExercises, useSettings } from '../../db/hooks.ts'
+import { setExerciseMute } from '../../db/mute.ts'
 import { db } from '../../db/schema.ts'
+import { MUTE_ALWAYS, MUTE_WEEKS, muteState, muteUntil } from '../../engine/mute.ts'
 import { bestSet, exerciseHistory, formatKg } from '../../engine/progression.ts'
 import { MUSCLE_LABELS, MUSCLE_SHORT } from '../../seed/exercises.ts'
 import { MUSCLE_IDS, type Equipment, type Exercise, type Location, type MuscleId, type SetLog } from '../../types.ts'
@@ -191,6 +193,7 @@ function ExerciseForm({ initial, id, onDone }: { initial: ExerciseInput; id?: st
 }
 
 function ExerciseRow({ ex, open, onToggle, onEdit }: { ex: Exercise; open: boolean; onToggle: () => void; onEdit: () => void }) {
+  const muted = muteState(ex.id, useSettings()?.exerciseMutes, new Date())
   // einfache Ansicht: lange Namen brechen um, statt abgeschnitten zu werden
   const cut = useSimple() ? 'break-words' : 'truncate'
   return (
@@ -202,6 +205,7 @@ function ExerciseRow({ ex, open, onToggle, onEdit }: { ex: Exercise; open: boole
             <span className={`min-w-0 ${cut}`}>{ex.name}</span>
             {ex.source === 'user' && <span className="shrink-0 rounded bg-hoch px-1.5 py-0.5 text-[10px] text-gedimmt">eigene</span>}
             {ex.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
+            {muted && <span className="shrink-0 rounded bg-hoch px-1.5 py-0.5 text-[10px] text-gelb">abgewählt</span>}
           </div>
           <div className={`mt-0.5 ${cut} text-xs text-gedimmt`}>
             {ex.primaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')} · {ex.locations.map((l) => LOCATION_LABEL[l]).join(' + ')} ·{' '}
@@ -227,6 +231,31 @@ function ExerciseRow({ ex, open, onToggle, onEdit }: { ex: Exercise; open: boole
           <dt className="text-gedimmt">Dauer</dt>
           <dd>{ex.minutesPerSet.toString().replace('.', ',')} Min. pro Satz inkl. Pause</dd>
         </dl>
+      )}
+      {open && (
+        <div className="space-y-2 border-t border-rand px-4 py-3">
+          <p className="text-xs text-gedimmt">
+            {muted === 'immer'
+              ? 'Abgewählt: Die App schlägt diese Übung nicht mehr vor.'
+              : muted
+                ? `Abgewählt bis ${muted.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}, danach wird sie wieder vorgeschlagen.`
+                : `Die App darf diese Übung vorschlagen. „Vorerst" heißt ${MUTE_WEEKS} Wochen.`}
+          </p>
+          {muted ? (
+            <button type="button" className="taste w-full" onClick={() => void setExerciseMute(db, ex.id, undefined)}>
+              Wieder vorschlagen
+            </button>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" className="taste" onClick={() => void setExerciseMute(db, ex.id, muteUntil(new Date()))}>
+                Vorerst nicht vorschlagen
+              </button>
+              <button type="button" className="taste" onClick={() => void setExerciseMute(db, ex.id, MUTE_ALWAYS)}>
+                Nie mehr vorschlagen
+              </button>
+            </div>
+          )}
+        </div>
       )}
       {open && ex.source === 'user' && (
         <div className="border-t border-rand px-4 py-2">

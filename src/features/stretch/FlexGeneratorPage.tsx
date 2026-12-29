@@ -8,7 +8,7 @@ import { runningSession, startSession } from '../../db/sessions.ts'
 import { saveFlexCopy } from '../../db/templates.ts'
 import { PHASE_LABEL, flexDose, flexMinutes, groupByPhase } from '../../engine/flex.ts'
 import { EXPERIENCE_MAX_LEVEL } from '../../engine/flexGoals.ts'
-import { generateFlex } from '../../engine/flexPlan.ts'
+import { flexLocksOf, generateFlex } from '../../engine/flexPlan.ts'
 import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
 import type { WorkoutTemplate } from '../../types.ts'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
@@ -36,7 +36,7 @@ export default function FlexGeneratorPage() {
   const result = useMemo(
     () =>
       exercises && templates && blocked
-        ? generateFlex({ minutes, goals, templates, exercises, locks: settings?.flexLocks, maxLevel: experience ? EXPERIENCE_MAX_LEVEL[experience] : undefined, blocked })
+        ? generateFlex({ minutes, goals, templates, exercises, locks: flexLocksOf(settings), maxLevel: experience ? EXPERIENCE_MAX_LEVEL[experience] : undefined, blocked })
         : undefined,
     [minutes, goals, templates, exercises, blocked, settings, experience],
   )

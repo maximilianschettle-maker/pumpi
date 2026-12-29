@@ -952,3 +952,29 @@ Vorlage: Abschnitt 11.1 in `data/Pumpi_UI_Uebergabe_Warm_and_Focused.md`. Gilt n
 - **Trainingseinstellungen** als eigener Punkt: Supersätze, Körpergewicht, Weg zu Pause/Töne/Block/Deload (`/daten`), gesperrte Dehnübungen (nur mit Flexibility & Mobility), darunter Equipment zu Hause (`GearSection` mit `nested`).
 - **Daten & Datenschutz** ganz unten: Hinweis, dass alles auf dem Gerät liegt, Weg zum Backup mit Datum des letzten Backups, Einrichtung noch einmal durchgehen. Export und Import bleiben auf `/daten` mit ihren Warnungen.
 - **Sportarten-Karten:** Im Profil zeigt die Karte nur noch Name und Häkchen. Die Erklärung steht hinter „Was ist das?", Wochenziel und Links hinter einer Zeile mit dem aktuellen Ziel (z. B. „Ziel: 60 Min. pro Woche"). In der Einrichtung (`compact`) bleibt alles offen.
+
+## 24. Equipment: Flexibility übernimmt das Profil, Skills zeigen, was fehlt (29.12.2026, gebaut, im Browser ungesehen)
+
+Anlass: Prüfung, ob Übungen ohne das nötige Gerät gezeigt werden. Kraft und Calisthenics waren sauber, zwei Lücken blieben.
+
+- **Flexibility:** Klimmzugstange, Bänder und Griffe/Parallettes gibt man nur noch im Profil an. `flexLocksOf` (`engine/flexPlan.ts`) ergänzt die Sperren um das, was laut `homeGear` fehlt (`FLEX_GEAR_FROM_PROFILE`: `klimmzug` ← `stange`, `band` ← `baender`, `griffe` ← `griffe` oder `parallettes`). Für diese drei gilt nur das Profil; auf „Sperren und Zubehör" sind sie ausgegraut mit „aus dem Profil". Ohne Angabe im Profil bleibt alles wie bisher. Wand, Stuhl, Blöcke, Erhöhung, Pole-Stange und glatter Boden kennt weiter nur die Sperren-Seite.
+- **Skills:** In der Bibliothek, in der Einstiegs-Ansicht und auf den eigenen Skill-Karten steht „Braucht zu Hause: Turnringe", wenn für eine Stufe das Equipment fehlt (`missingHomeGear` in `engine/gear.ts`). Der Skill bleibt wählbar, weil er im Gym geht.
+- Offen: „Pistol Squats mit Gewicht" hat keine Equipment-Bedingung.
+
+## 25. Bewegtes Gewicht mit Körpergewicht (29.12.2026, gebaut, im Browser ungesehen)
+
+Im Resümee zählt beim bewegten Gewicht das eigene Körpergewicht mit, wo man es selbst bewegt (`bodyShare`, `bodyTonnage`, `tonnage` in `engine/review.ts`). Das eingetragene Gewicht ist dort der Zusatz und kommt obendrauf. Gilt zu Hause wie im Gym, auch für den Vergleich mit dem letzten Mal.
+
+- **Anteile** (`BODY_SHARE`): Die Zahl dient der Motivation, nicht der Messung.
+  - 1: Klimmzüge, Chin-ups, Muscle-up, Dips am Barren, Handstand-Liegestütze, Skin the Cat, Press in den Handstand, Wadenheben (der ganze Körper hängt, stützt oder hebt sich).
+  - 0,64 Liegestütze, 0,70 mit erhöhten Füßen. **Beleg:** Anteil des Körpergewichts auf den Händen, gemessen auf der Kraftmessplatte: normal 0,64, Füße 30 cm erhöht 0,70, 61 cm erhöht 0,74, auf den Knien 0,49 („Kinetic Analysis of Several Variations of Push-Ups", https://ojs.ub.uni-konstanz.de/cpa/article/view/4457, am 29.12.2026 über die Websuche gelesen, nicht im Volltext).
+  - **Geschätzt, ohne Quelle** (Wunsch des Nutzers am 29.12.2026: plausible Größen reichen): 0,88 Kniebeugen-Fassungen und Step-ups · 0,8 Dips zwischen Stühlen, Dragon Flag, Pike Push-ups mit erhöhten Füßen · 0,7 Pike Push-ups, Wall Walks · 0,6 Rudern unter dem Tisch, Nordic Curls, einbeiniges Kreuzheben · 0,5 Bankdips, Hip Thrust, Hyperextensions, Ab-Wheel, Trizeps-Extensions am Tisch · 0,4 Übungen mit Handtuch an der Tür, Hamstring Slides · 0,3 Beinheben, Reverse Hyperextensions.
+  - 0: Halteübungen, Scapula-Klimmzüge, Raises bäuchlings, Superman (nur Schultern oder Arme bewegen sich).
+- **Körpergewicht:** der letzte Eintrag bis zum Tag des Satzes, sonst der erste danach. Ohne Eintrag bleibt es beim Zusatzgewicht.
+- Die Verlaufskurven unter Stats (schwerster Satz, 1RM) rechnen weiter nur mit dem eingetragenen Gewicht.
+
+## 26. Übungen abwählen, Skill-Stufen erst nach Erreichen (29.12.2026, gebaut, im Browser ungesehen)
+
+- **Abwählen:** Im Training hat das Menü einer Übung „Vorerst nicht vorschlagen" (4 Wochen, `MUTE_WEEKS`) und „Nie mehr vorschlagen"; abgewählt steht dort „Wieder vorschlagen". Dasselbe unter „Übungen" in der aufgeklappten Zeile, mit Marke „abgewählt". Gespeichert in `Settings.exerciseMutes` (`'immer'` oder Ende als ISO-Zeitpunkt, `engine/mute.ts`, `db/mute.ts`). Nicht für Flexibility-Übungen, die haben ihre Sperren.
+- **Wirkung:** Abgewähltes fehlt im zusammengestellten Workout, in der Feinabstimmung der Woche, in Tipps, im Schnell-Entwurf eines neuen Workouts und unter „Ähnliche Übungen" beim Ersetzen. In mitgelieferten Workouts wird es wie fehlendes Equipment getauscht (`fitTemplates`, jetzt auch im Gym), solange es abgewählt ist. Eigene Workouts und das laufende Training bleiben. Über Suche und Muskel-Filter kann man die Übung weiter von Hand wählen.
+- **Skill-Stufen:** Übungen, die ein Sportarten-Modul als Stufe einer Leiter mitbringt (German Hang, Front Lever Tuck …), schlägt die App nur vor, wenn man den Skill übt und die Stufe höchstens die aktuelle ist (`skillNotReached`). Ausnahmen: Übungen aus dem Kraft-Bestand (Klimmzüge, Pike Push-ups) und Stammübungen aus Anfänger-Leitern (Dips am Barren, Handstand an der Wand). Ohne gespeicherte Stufe gilt die erste. Bestehende Workouts ändert das nicht; es betrifft nur neue Vorschläge.

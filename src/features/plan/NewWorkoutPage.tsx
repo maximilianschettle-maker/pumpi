@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { aiCall, useAiCall, useAiStatus } from '../../ai/client.ts'
 import { WorkoutAnswer } from '../../ai/contract.ts'
 import { checkWorkout, workoutRequest, type CheckedWorkout } from '../../ai/workout.ts'
-import { useActiveExercises, useExerciseMap, useHistory, useNow, useSettings, useTargets } from '../../db/hooks.ts'
+import { useActiveExercises, useExerciseMap, useHistory, useNow, useSettings, useSuggestable, useTargets } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { createTemplate } from '../../db/templates.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
@@ -26,6 +26,7 @@ export default function NewWorkoutPage() {
   const now = useNow()
   const exercises = useExerciseMap()
   const selectable = useActiveExercises()
+  const suggest = useSuggestable()
   const targets = useTargets()
   const settings = useSettings()
   const history = useHistory(now)
@@ -62,8 +63,8 @@ export default function NewWorkoutPage() {
   }
 
   const draft = useMemo(
-    () => (selectable && muscles.length ? draftWorkout(selectable, { location, minutes, muscles, factor: settings?.durationFactor ?? 1 }) : []),
-    [selectable, muscles, location, minutes, settings],
+    () => (selectable && muscles.length ? draftWorkout(selectable.filter(suggest), { location, minutes, muscles, factor: settings?.durationFactor ?? 1 }) : []),
+    [selectable, muscles, location, minutes, settings, suggest],
   )
 
   if (!exercises || !targets || !settings) return null

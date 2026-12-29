@@ -1,6 +1,7 @@
 import type { Exercise, Location, MuscleId, TemplateExercise, WorkoutTemplate } from '../types.ts'
 import { exerciseActive, profileOf } from '../sports/profile.ts'
 import { withGear } from './gear.ts'
+import { suggestable } from './mute.ts'
 import { blockedMuscles } from './recovery.ts'
 import { sameMove } from './similar.ts'
 import { W, isLegTarget, type PlanState } from './score.ts'
@@ -117,7 +118,7 @@ export function generateWorkout(
 
   const profile = profileOf(state.settings)
   const pool = withGear([...state.exercises.values()], state.settings.homeGear).filter(
-    (ex) => exerciseActive(ex, profile) && ex.locations.includes(ctx.location) && blockedMuscles(ex, state.loads, state.settings, ctx.at, state.blocks).length === 0,
+    (ex) => exerciseActive(ex, profile) && suggestable(ex, state.settings, ctx.at) && ex.locations.includes(ctx.location) && blockedMuscles(ex, state.loads, state.settings, ctx.at, state.blocks).length === 0,
   )
   const picked: Exercise[] = []
   let minutes = 0

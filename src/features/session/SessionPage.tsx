@@ -22,6 +22,8 @@ import {
   unlogSet,
 } from '../../db/sessions.ts'
 import { toggleFlexLock } from '../../db/flexGoals.ts'
+import { setExerciseMute } from '../../db/mute.ts'
+import { MUTE_ALWAYS, MUTE_WEEKS, muteState, muteUntil } from '../../engine/mute.ts'
 import { deloadWeight } from '../../engine/block.ts'
 import { FEEL_LABEL, FLEX_SWITCH_SECONDS, METHOD_LABEL, PHASE_LABEL, flexRest, isFlexSession } from '../../engine/flex.ts'
 import { PLATEAU_TEXT, deloadHint, exerciseHistory, formatKg, hint, isPlateau, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
@@ -562,6 +564,31 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                         Ersetzen
                       </button>
                       {today.length > 0 && <p className="col-span-2 text-xs text-gedimmt">Ersetzen geht nur, solange noch kein Satz geloggt ist.</p>}
+                      {!ex.flex &&
+                        (muteState(p.exerciseId, settings?.exerciseMutes, new Date()) ? (
+                          <button type="button" className="taste col-span-2" onClick={() => void setExerciseMute(db, p.exerciseId, undefined)}>
+                            Wieder vorschlagen
+                          </button>
+                        ) : (
+                          <>
+                            <button type="button" className="taste" onClick={() => void setExerciseMute(db, p.exerciseId, muteUntil(new Date()))}>
+                              Vorerst nicht vorschlagen
+                            </button>
+                            <button type="button" className="taste" onClick={() => void setExerciseMute(db, p.exerciseId, MUTE_ALWAYS)}>
+                              Nie mehr vorschlagen
+                            </button>
+                          </>
+                        ))}
+                      {!ex.flex && (
+                        <p className="col-span-2 text-xs text-gedimmt">
+                          {(() => {
+                            const state = muteState(p.exerciseId, settings?.exerciseMutes, new Date())
+                            if (state === 'immer') return 'Abgewählt: Die App schlägt diese Übung nicht mehr vor. Dieses Training bleibt, wie es ist.'
+                            if (state) return `Abgewählt bis ${state.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}. Dieses Training bleibt, wie es ist.`
+                            return `„Vorerst" heißt ${MUTE_WEEKS} Wochen. Die Übung kommt dann in keinem vorgeschlagenen Workout mehr vor; von Hand kannst du sie weiter wählen.`
+                          })()}
+                        </p>
+                      )}
                       {ex.flex && (
                         <button
                           type="button"

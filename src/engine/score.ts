@@ -38,7 +38,7 @@ export interface PlanState {
   /** Erholungszeiten aus Sport-Einheiten und Muskelkater */
   blocks?: MuscleBlock[]
   targets: VolumeTarget[]
-  settings: Pick<Settings, 'legRecoveryHours' | 'upperRecoveryHours' | 'durationFactor' | 'profile' | 'homeGear'>
+  settings: Pick<Settings, 'legRecoveryHours' | 'upperRecoveryHours' | 'durationFactor' | 'profile' | 'homeGear' | 'mySkills' | 'skillStages' | 'exerciseMutes'>
   exercises: Map<string, Exercise>
 }
 

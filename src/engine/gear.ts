@@ -131,6 +131,22 @@ export function withGear<T extends Pick<Exercise, 'id' | 'locations'>>(all: T[],
 }
 
 /**
+ * Equipment, das für diese Übungen zu Hause fehlt, als lesbare Liste: „Klimmzugstange", bei mehreren Möglichkeiten
+ * „Parallettes oder Stützbarren oder Turnringe". Leer, wenn alles da ist oder das Equipment nie angegeben wurde.
+ * Für die Skill-Auswahl: Der Skill bleibt wählbar (im Gym geht er), aber man sieht, was zu Hause fehlt.
+ */
+export function missingHomeGear(exerciseIds: readonly string[], gear: readonly string[] | undefined): string[] {
+  if (!gear) return []
+  const out = new Map<string, string>()
+  for (const id of exerciseIds) {
+    const need = [HOME_NEEDS[id] ?? []].flat()
+    if (need.length === 0 || need.some((g) => gear.includes(g))) continue
+    out.set(need.join('|'), need.map((g) => GEAR.find((x) => x.id === g)!.label).join(' oder '))
+  }
+  return [...out.values()]
+}
+
+/**
  * Ohne Gewichtsweste sind die Westen-Übungen schlicht Übungen mit dem eigenen Körpergewicht: der Zusatz
  * „(Weste)" fällt weg, das Gewichtsfeld heißt „Zusatz kg". Ohne Angabe (noch nie gefragt) bleibt alles wie es ist.
  */

@@ -49,6 +49,7 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
   const settings = useSettings()
   const simple = useSimple()
   const bodyWeight = useLiveQuery(async () => (await db.bodyWeights.orderBy('date').last()) ?? null, [])
+  const weights = useLiveQuery(() => db.bodyWeights.orderBy('date').toArray(), [])
   const strength = !session.activity && !session.stretch
   // Flexibility-Workout: zählt als Stretching, zeigt aber wie ein Training seine Übungen und Sätze
   const flex = isFlexSession(session)
@@ -64,12 +65,14 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
           .filter((s) => s.templateId === session.templateId && s.startedAt < session.startedAt && !s.isDeload && !s.backfilled)
           .sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1))[0]
       : undefined
-    const previousKg = previous ? tonnage(await db.setLogs.where('sessionId').equals(previous.id).toArray()) : undefined
+    // dieselbe Rechnung wie fürs Resümee: mit dem Körpergewicht, wo man es selbst bewegt
+    const body = { exercises: new Map((await db.exercises.toArray()).map((e) => [e.id, e])), weights: await db.bodyWeights.orderBy('date').toArray() }
+    const previousKg = previous ? tonnage(await db.setLogs.where('sessionId').equals(previous.id).toArray(), body) : undefined
     return { history, window, end, previousKg, previousDate: previous?.startedAt }
   }, [session.id, session.endedAt, strength])
   const review = useMemo(
-    () => (strength && exercises && logs && targets && context ? reviewSession(session, logs, context.history, exercises, targets) : undefined),
-    [strength, session, logs, context, exercises, targets],
+    () => (strength && exercises && logs && targets && context && weights ? reviewSession(session, logs, context.history, exercises, targets, weights) : undefined),
+    [strength, session, logs, context, exercises, targets, weights],
   )
   const before = useMemo(
     () => (context && exercises && targets ? loggedVolume(context.window, exercises, targets, windowStart(context.end), context.end) : undefined),
@@ -169,6 +172,11 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
                     )
                   </>
                 )}
+              </p>
+            )}
+            {review.bodyKg > 0 && (
+              <p className="text-xs text-gedimmt">
+                Davon {kgText(review.bodyKg)} kg Körpergewicht, je Übung grob geschätzt: Klimmzüge und Dips zählen ganz, Kniebeugen fast ganz, Liegestütze zu rund zwei Dritteln. Zusatzgewicht kommt obendrauf.
               </p>
             )}
           </div>

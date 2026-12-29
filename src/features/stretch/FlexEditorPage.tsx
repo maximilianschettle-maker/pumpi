@@ -6,7 +6,7 @@ import { useFlexExercises, useSettings } from '../../db/hooks.ts'
 import { saveFlexWorkout } from '../../db/flexGoals.ts'
 import { db } from '../../db/schema.ts'
 import { PHASE_LABEL, defaultPhase, flexDose, flexMinutes, flexSeconds, sortByPhase } from '../../engine/flex.ts'
-import { lockReason } from '../../engine/flexPlan.ts'
+import { flexLocksOf, lockReason } from '../../engine/flexPlan.ts'
 import { FLEX_PHASES, type FlexPhase, type TemplateExercise } from '../../types.ts'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
 import Stepper from '../../ui/Stepper.tsx'
@@ -33,6 +33,7 @@ export default function FlexEditorPage() {
   const byId = new Map(all.map((e) => [e.id, e]))
   const list = template.exercises
   const simple = settings.simpleView === true
+  const locks = flexLocksOf(settings)
   const save = (exercises: TemplateExercise[]) => void saveFlexWorkout(db, template.id, { exercises: sortByPhase(exercises) })
   const patch = (exerciseId: string, change: Partial<TemplateExercise>) => save(list.map((te) => (te.exerciseId === exerciseId ? { ...te, ...change } : te)))
   // nach oben oder unten, aber nur innerhalb derselben Phase
@@ -88,7 +89,7 @@ export default function FlexEditorPage() {
           {list.map((te, i) => {
             const ex = byId.get(te.exerciseId)
             if (!ex) return null
-            const locked = lockReason(ex, settings.flexLocks)
+            const locked = lockReason(ex, locks)
             return (
               <li key={te.exerciseId} className="karte space-y-2 p-3">
                 {simple && (i === 0 || list[i - 1].phase !== te.phase) && (
@@ -158,7 +159,7 @@ export default function FlexEditorPage() {
                   <div className="text-sm font-medium leading-snug">{e.name}</div>
                   <div className="text-xs text-gedimmt">
                     {PHASE_LABEL[defaultPhase(e)]} · Technik {e.flex?.level} · Belastung {e.flex?.load}
-                    {lockReason(e, settings.flexLocks) ? ` · ${lockReason(e, settings.flexLocks)}` : ''}
+                    {lockReason(e, locks) ? ` · ${lockReason(e, locks)}` : ''}
                   </div>
                 </div>
                 <InfoButton exercise={e} />

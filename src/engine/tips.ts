@@ -7,6 +7,7 @@ import { similarExercises } from './similar.ts'
 import { LEGS_FALLBACK_TEMPLATE_ID, blockProgress } from './suggest.ts'
 import { addDays, daypartOf, isoWeekday, timeOf, weekStartOf } from './time.ts'
 import { withGear } from './gear.ts'
+import { suggestable } from './mute.ts'
 import { DIRECT_GROUPS, DIRECT_MIN, SECONDARY_WEIGHT, ampel, groupWeight, loggedVolume, templateVolume } from './volume.ts'
 
 export interface TipDraft {
@@ -54,7 +55,7 @@ const usable = (t: WorkoutTemplate) => t.source !== 'generated' && t.preference 
 function swapTip(input: TipInput): TipDraft[] {
   const block = blockProgress(input.sessions.filter(countsForBlock).length, input.settings.blockLengthSessions)
   if (block.blockNo < 2 || block.done >= SWAP_WINDOW_SESSIONS) return []
-  const all = [...input.exercises.values()]
+  const all = [...input.exercises.values()].filter((e) => suggestable(e, input.settings, input.now))
   const seen = new Set<string>()
   const found: { draft: TipDraft; staple: boolean; sessions: number }[] = []
   for (const t of input.templates) {
@@ -140,7 +141,7 @@ export function directTip(input: TipInput): TipDraft[] {
     }
   })
   if (weeks.some((w) => !w.valid)) return []
-  const pool = withGear([...input.exercises.values()], input.settings.homeGear)
+  const pool = withGear([...input.exercises.values()], input.settings.homeGear).filter((e) => suggestable(e, input.settings, input.now))
   const drafts: { draft: TipDraft; direct: number }[] = []
   for (const target of input.targets) {
     if (!DIRECT_GROUPS.includes(target.id) || target.minimum <= 0) continue

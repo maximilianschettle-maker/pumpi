@@ -1,4 +1,4 @@
-import type { Exercise, FlexLocks, FlexMeasure, FlexPhase, MuscleId, Session, SetLog, TemplateExercise, WorkoutTemplate } from '../types.ts'
+import type { Exercise, FlexLocks, FlexMeasure, FlexPhase, MuscleId, Session, SetLog, Settings, TemplateExercise, WorkoutTemplate } from '../types.ts'
 import { FLEX_PHASES } from '../types.ts'
 import { FLEX_GEAR, flexNeeds, flexSeconds, flexSetSeconds } from './flex.ts'
 import { goalState, weakerSide, type FlexGoal } from './flexGoals.ts'
@@ -19,6 +19,25 @@ export const FLEX_PATTERNS: { id: string; label: string; hint: string; test: (ex
 ]
 
 export const NO_LOCKS: FlexLocks = { exercises: [], patterns: [] }
+
+/**
+ * Flexibility-Zubehör, das im Profil unter „Equipment zu Hause" steht: Zubehör → Profil-Equipment (eines davon reicht).
+ * Man gibt es nur dort an; das übrige Zubehör (Wand, Blöcke, Pole-Stange …) kennt nur die Seite „Sperren und Zubehör".
+ */
+export const FLEX_GEAR_FROM_PROFILE: Record<string, string[]> = { klimmzug: ['stange'], band: ['baender'], griffe: ['griffe', 'parallettes'] }
+
+/**
+ * Die Sperren, wie die Flexibility-Workouts sie sehen: die eigenen, dazu als fehlend, was laut Profil zu Hause nicht da ist.
+ * Für Zubehör aus dem Profil gilt nur das Profil. Ohne Angabe im Profil (noch nie gefragt) bleiben die Sperren, wie sie sind.
+ */
+export function flexLocksOf(settings: Pick<Settings, 'flexLocks' | 'homeGear'> | undefined): FlexLocks {
+  const locks = settings?.flexLocks ?? NO_LOCKS
+  const gear = settings?.homeGear
+  if (!gear) return locks
+  const own = (locks.noGear ?? []).filter((g) => !(g in FLEX_GEAR_FROM_PROFILE))
+  const missing = Object.entries(FLEX_GEAR_FROM_PROFILE).filter(([, ids]) => !ids.some((id) => gear.includes(id))).map(([g]) => g)
+  return own.length + missing.length === 0 && !locks.noGear?.length ? locks : { ...locks, noGear: [...own, ...missing] }
+}
 
 /** Warum eine Übung nicht geht: einzeln gesperrt, gesperrtes Bewegungsmuster oder fehlendes Zubehör. `undefined`, wenn sie frei ist. */
 export function lockReason(ex: Exercise, locks: FlexLocks | undefined): string | undefined {

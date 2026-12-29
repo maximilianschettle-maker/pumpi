@@ -5,7 +5,7 @@ import type { Exercise, SetLog } from '../types.ts'
 import { addToDraft, patchDraft, removeFromDraft, replaceInDraft } from './draft.ts'
 import { targetsByRegion, targetsInSet } from './goals.ts'
 import { clampRest, formatRest } from './rest.ts'
-import { reviewHeadline, reviewSession, tonnage } from './review.ts'
+import { bodyKgAt, bodyShare, reviewHeadline, reviewSession, tonnage } from './review.ts'
 
 let n = 0
 function log(sessionId: string, exerciseId: string, setNumber: number, weightKg: number, reps: number, loggedAt: string, extra: Partial<SetLog> = {}): SetLog {
@@ -128,5 +128,60 @@ describe('Pause', () => {
     expect(clampRest(-5)).toBe(0)
     expect(formatRest(75)).toBe('1:15')
     expect(formatRest(600)).toBe('10:00')
+  })
+})
+
+describe('Körpergewicht im bewegten Gewicht', () => {
+  const weights = [
+    { date: '2026-11-01T07:00:00Z', kg: 80 },
+    { date: '2026-12-01T07:00:00Z', kg: 82 },
+  ]
+  const body = { exercises: SEED_EXERCISE_BY_ID, weights }
+
+  it('kennt den Anteil je Übung', () => {
+    const share = (id: string) => bodyShare(SEED_EXERCISE_BY_ID.get(id))
+    expect(share('klimmzuege-obergriff')).toBe(1)
+    expect(share('chin-ups-untergriff')).toBe(1)
+    expect(share('dips-barren')).toBe(1)
+    expect(share('liegestuetze-weste')).toBe(0.64)
+    expect(share('liegestuetze-fuesse-erhoeht-weste')).toBe(0.7)
+    expect(share('pike-push-ups')).toBe(0.7)
+    // geschätzte Anteile
+    expect(share('cossack-squats')).toBe(0.88)
+    expect(share('bulgarian-split-squats-weste')).toBe(0.88)
+    expect(share('dips-zwischen-stuehlen-weste')).toBe(0.8)
+    expect(share('rudern-unter-dem-tisch-weste')).toBe(0.6)
+    expect(share('hanging-leg-raises')).toBe(0.3)
+    expect(share('reverse-hyperextensions-tisch')).toBe(0.3)
+    expect(share('hyperextensions')).toBe(0.5)
+    expect(share('einbeiniges-wadenheben-weste')).toBe(1)
+    // nur Schultern oder Arme bewegen sich, Halteübungen, Gewichte: zählt nicht
+    expect(share('scapula-klimmzuege')).toBe(0)
+    expect(share('y-raises-baeuchlings-weste')).toBe(0)
+    expect(share('plank-weste')).toBe(0)
+    expect(share('bankdruecken-langhantel')).toBe(0)
+    expect(bodyShare(undefined)).toBe(0)
+  })
+
+  it('nimmt das Körpergewicht des Tages', () => {
+    expect(bodyKgAt(weights, '2026-11-15T18:00:00Z')).toBe(80)
+    expect(bodyKgAt(weights, '2026-12-01T06:00:00Z')).toBe(82)
+    expect(bodyKgAt(weights, '2026-10-01T06:00:00Z')).toBe(80)
+    expect(bodyKgAt([], '2026-10-01T06:00:00Z')).toBeUndefined()
+  })
+
+  it('rechnet Körpergewicht und Zusatz zusammen', () => {
+    const logs = [
+      log('s9', 'klimmzuege-obergriff', 1, 10, 5, '2026-12-08T07:10:00Z'), // (82 + 10) × 5
+      log('s9', 'liegestuetze-weste', 1, 0, 10, '2026-12-08T07:20:00Z'), // 0,64 × 82 × 10
+      log('s9', 'bankdruecken-langhantel', 1, 80, 8, '2026-12-08T07:30:00Z'), // 640
+    ]
+    expect(tonnage(logs)).toBe(50 + 640)
+    expect(tonnage(logs, body)).toBe(50 + 640 + Math.round(82 * 5 + 0.64 * 82 * 10))
+    // ohne eingetragenes Körpergewicht bleibt es beim Zusatz
+    expect(tonnage(logs, { exercises: SEED_EXERCISE_BY_ID, weights: [] })).toBe(50 + 640)
+    const r = reviewSession(session('s9', '2026-12-08T07:00:00Z'), logs, logs, SEED_EXERCISE_BY_ID, EXAMPLE_TARGETS, weights)
+    expect(r.bodyKg).toBe(Math.round(82 * 5 + 0.64 * 82 * 10))
+    expect(r.volumeKg).toBe(tonnage(logs, body))
   })
 })

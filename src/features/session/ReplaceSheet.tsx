@@ -1,5 +1,6 @@
 import { Search, Star, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { useSuggestable } from '../../db/hooks.ts'
 import { exercisesForMuscle, similarExercises } from '../../engine/similar.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import { MUSCLE_IDS, type Exercise, type Location, type MuscleId } from '../../types.ts'
@@ -27,6 +28,8 @@ interface Row {
 export default function ReplaceSheet({ original, all, location, excludeIds, onPick, onClose }: Props) {
   const [text, setText] = useState('')
   const [muscle, setMuscle] = useState<MuscleId | null>(null)
+  // die Vorschläge („Ähnliche Übungen") lassen Abgewähltes und unerreichte Skill-Stufen weg; Suche und Filter zeigen alles
+  const suggest = useSuggestable()
   // die Muskeln der ersetzten Übung stehen vorn
   const muscles = useMemo(() => {
     const own = original ? [...original.primaryMuscles, ...original.secondaryMuscles] : []
@@ -43,13 +46,13 @@ export default function ReplaceSheet({ original, all, location, excludeIds, onPi
         .filter((r) => r.exercise.name.toLowerCase().includes(needle))
         .map((r) => ({ exercise: r.exercise, minor: !r.primary }))
     }
-    if (!needle && original) return similarExercises(original, all, location, excludeIds, true).map((exercise) => ({ exercise }))
+    if (!needle && original) return similarExercises(original, all.filter(suggest), location, excludeIds, true).map((exercise) => ({ exercise }))
     const skip = new Set(exclude)
     return all
       .filter((e) => !skip.has(e.id) && e.locations.includes(location) && e.name.toLowerCase().includes(needle))
       .sort((a, b) => Number(b.isStaple) - Number(a.isStaple) || a.name.localeCompare(b.name, 'de'))
       .map((exercise) => ({ exercise }))
-  }, [text, muscle, original, all, location, excludeIds])
+  }, [text, muscle, original, all, location, excludeIds, suggest])
 
   const heading = muscle
     ? `Übungen für ${MUSCLE_SHORT[muscle]}`

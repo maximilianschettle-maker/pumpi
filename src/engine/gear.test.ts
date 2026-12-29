@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { SEED_EXERCISES } from '../seed/exercises.ts'
 import { MODULES } from '../sports/index.ts'
-import { GEAR, HOME_NEEDS, HOME_WITH_BARBELL, HOME_WITH_DUMBBELLS, HOME_WITH_EZ_BAR, applyGear, withGear, withoutVest } from './gear.ts'
+import { GEAR, HOME_NEEDS, HOME_WITH_BARBELL, HOME_WITH_DUMBBELLS, HOME_WITH_EZ_BAR, applyGear, missingHomeGear, withGear, withoutVest } from './gear.ts'
+import { flexLocksOf } from './flexPlan.ts'
 import { sameMove } from './similar.ts'
 
 const all = [...SEED_EXERCISES, ...MODULES.flatMap((m) => m.exercises)]
@@ -91,5 +92,24 @@ describe('Equipment zu Hause', () => {
     expect(applyGear(ex, [])).toBeUndefined()
     expect(applyGear(ex, ['griffe'])).toBe(ex)
     expect(applyGear(ex, ['parallettes'])).toBe(ex)
+  })
+
+  it('nennt, was einem Skill zu Hause fehlt', () => {
+    expect(missingHomeGear(['cali-iron-cross', 'cali-ring-stuetz'], [])).toEqual(['Turnringe'])
+    expect(missingHomeGear(['cali-dips-barren', 'klimmzuege-obergriff'], ['stange'])).toEqual(['Parallettes oder Stützbarren oder Turnringe'])
+    expect(missingHomeGear(['cali-iron-cross'], ['ringe'])).toEqual([])
+    expect(missingHomeGear(['cali-iron-cross'], undefined)).toEqual([])
+    expect(missingHomeGear(['pike-push-ups'], [])).toEqual([])
+  })
+
+  it('Flexibility übernimmt Klimmzugstange, Bänder und Griffe aus dem Profil', () => {
+    const own = { exercises: ['x'], patterns: [], noGear: ['wand', 'band'] }
+    // nie gefragt: die eigenen Sperren bleiben
+    expect(flexLocksOf({ flexLocks: own })).toBe(own)
+    // nichts zu Hause: alle drei fehlen, die eigene Angabe „Wand" bleibt
+    expect(flexLocksOf({ flexLocks: own, homeGear: [] }).noGear).toEqual(['wand', 'klimmzug', 'band', 'griffe'])
+    // das Profil gilt: Bänder sind da, auch wenn sie früher als fehlend markiert waren; Parallettes zählen als Griffe
+    expect(flexLocksOf({ flexLocks: own, homeGear: ['baender', 'parallettes', 'stange'] }).noGear).toEqual(['wand'])
+    expect(flexLocksOf({ homeGear: ['stange'] })).toMatchObject({ exercises: [], patterns: [], noGear: ['band', 'griffe'] })
   })
 })

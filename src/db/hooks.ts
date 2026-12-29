@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { fitTemplates } from '../engine/fit.ts'
 import { withGear, withoutVest } from '../engine/gear.ts'
+import { suggestable } from '../engine/mute.ts'
 import { activeTemplates, exerciseActive, profileOf } from '../sports/profile.ts'
 import type { Exercise, ProfileEntry } from '../types.ts'
 import { db } from './schema.ts'
@@ -34,6 +35,18 @@ export function useActiveExercises(): Exercise[] | undefined {
     const profile = profileOf(settings)
     return withGear((await db.exercises.toArray()).filter((e) => exerciseActive(e, profile)), settings?.homeGear).map((e) => withoutVest(e, settings?.homeGear))
   }, [])
+}
+
+/**
+ * Darf die App diese Übung von sich aus vorschlagen? Nicht, wenn sie abgewählt ist oder eine Skill-Stufe, die noch
+ * nicht erreicht ist. Solange die Einstellungen laden, gilt alles als erlaubt.
+ */
+export function useSuggestable(): (ex: Exercise) => boolean {
+  const settings = useSettings()
+  return useMemo(() => {
+    const now = new Date()
+    return (ex: Exercise) => !settings || suggestable(ex, settings, now)
+  }, [settings])
 }
 
 /** Flexibility-/Conditioning-Übungen des Stretching-Moduls: zur Auswahl in einem Flexibility-Workout. */

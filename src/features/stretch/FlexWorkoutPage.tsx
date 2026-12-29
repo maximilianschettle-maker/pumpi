@@ -8,7 +8,7 @@ import { runningSession, startSession } from '../../db/sessions.ts'
 import { deleteTemplate, saveFlexCopy } from '../../db/templates.ts'
 import { PHASE_LABEL, adjustFlex, flexDose, flexMinutes, flexSeconds, groupByPhase, type FlexLength } from '../../engine/flex.ts'
 import { EXPERIENCE_LABEL, EXPERIENCE_MAX_LEVEL, startLength } from '../../engine/flexGoals.ts'
-import { applyLocks, tiredMuscles } from '../../engine/flexPlan.ts'
+import { applyLocks, flexLocksOf, tiredMuscles } from '../../engine/flexPlan.ts'
 import TermInfo from '../../ui/Term.tsx'
 import { useBlockedMuscles } from './useBlocked.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
@@ -44,7 +44,7 @@ export default function FlexWorkoutPage() {
   const [openPhases, setOpenPhases] = useState<ReadonlySet<number>>(new Set())
   // alle Übungen mit den Sätzen der gewählten Länge (auch die weggelassenen, damit man sie zurückholen kann)
   // gesperrte Übungen sind schon ersetzt oder entfernt, bevor Länge und Weglassen greifen
-  const unlocked = useMemo(() => (template && exercises ? applyLocks(template.exercises, exercises, settings?.flexLocks) : { list: [], changes: [] }), [template, exercises, settings])
+  const unlocked = useMemo(() => (template && exercises ? applyLocks(template.exercises, exercises, flexLocksOf(settings)) : { list: [], changes: [] }), [template, exercises, settings])
   const sized = useMemo(() => adjustFlex(unlocked.list, length), [unlocked, length])
   const blocked = useBlockedMuscles()
   const planned = useMemo(() => sized.filter((te) => !omitted.has(te.exerciseId)), [sized, omitted])

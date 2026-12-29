@@ -5,7 +5,7 @@ import { useFlexExercises, useSettings } from '../../db/hooks.ts'
 import { toggleFlexLock } from '../../db/flexGoals.ts'
 import { db } from '../../db/schema.ts'
 import { FLEX_GEAR, usesGear } from '../../engine/flex.ts'
-import { FLEX_PATTERNS, NO_LOCKS } from '../../engine/flexPlan.ts'
+import { FLEX_GEAR_FROM_PROFILE, FLEX_PATTERNS, NO_LOCKS, flexLocksOf } from '../../engine/flexPlan.ts'
 
 /** Übungen und Bewegungsmuster sperren, z. B. wegen Beschwerden. Gesperrtes steht in keinem Workout mehr. */
 export default function FlexLocksPage() {
@@ -14,6 +14,9 @@ export default function FlexLocksPage() {
   const [query, setQuery] = useState('')
   if (!settings || !all) return null
   const locks = settings.flexLocks ?? NO_LOCKS
+  // Zubehör, das im Profil steht, kommt von dort und lässt sich hier nicht umschalten
+  const noGear = flexLocksOf(settings).noGear ?? []
+  const fromProfile = (id: string) => !!settings.homeGear && id in FLEX_GEAR_FROM_PROFILE
   const simple = settings.simpleView === true
   const q = query.trim().toLowerCase()
   const sorted = [...all].sort((a, b) => a.name.localeCompare(b.name, 'de'))
@@ -60,14 +63,17 @@ export default function FlexLocksPage() {
         <h2 className="ueberschrift">Zubehör, das du hast</h2>
         <ul className="karte divide-y divide-rand">
           {FLEX_GEAR.map((g) => {
-            const have = !(locks.noGear ?? []).includes(g.id)
+            const have = !noGear.includes(g.id)
+            const fixed = fromProfile(g.id)
             return (
               <li key={g.id}>
-                <button type="button" aria-pressed={have} onClick={() => void toggleFlexLock(db, 'noGear', g.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left">
-                  {box(have)}
+                <button type="button" aria-pressed={have} disabled={fixed} onClick={() => void toggleFlexLock(db, 'noGear', g.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left">
+                  <span className={fixed ? 'opacity-60' : ''}>{box(have)}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{g.label}</span>
-                    <span className="block text-xs text-gedimmt">{all.filter((e) => usesGear(e, g.id)).length} Übungen nutzen das</span>
+                    <span className="block text-xs text-gedimmt">
+                      {all.filter((e) => usesGear(e, g.id)).length} Übungen nutzen das{fixed ? ' · aus dem Profil' : ''}
+                    </span>
                   </span>
                   {tag(have ? 'Vorhanden' : 'Fehlt', have ? 'text-gruen' : 'text-gelb')}
                 </button>
@@ -76,6 +82,14 @@ export default function FlexLocksPage() {
           })}
         </ul>
         <p className="text-xs text-gedimmt">Nimm den Haken weg, wenn dir etwas fehlt: Übungen, die es brauchen, werden ersetzt oder entfallen.</p>
+        {settings.homeGear && (
+          <p className="text-xs text-gedimmt">
+            Klimmzugstange, Bänder und Griffe oder Parallettes kommen aus deinem Profil.{' '}
+            <Link to="/profil" className="underline">
+              Equipment zu Hause ändern
+            </Link>
+          </p>
+        )}
       </section>
   )
   const single = (

@@ -10,7 +10,7 @@ import { addDays } from '../../engine/time.ts'
 import { flexMinutes } from '../../engine/flex.ts'
 import { flexKindOf, inSeedOrder } from '../../sports/flex.ts'
 import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
-import { NO_LOCKS, suggestFlexWorkout } from '../../engine/flexPlan.ts'
+import { flexLocksOf, suggestFlexWorkout } from '../../engine/flexPlan.ts'
 import { useBlockedMuscles } from './useBlocked.ts'
 import type { TermId } from '../../ui/Term.tsx'
 import TermInfo from '../../ui/Term.tsx'
@@ -45,7 +45,7 @@ export default function StretchPage() {
   const focusIds = new Set(myGoals.flatMap((g) => g.workouts))
   const focus = inSeedOrder((workouts ?? []).filter((t) => focusIds.has(t.id)))
   const today = exercises && blocked && allSessions ? suggestFlexWorkout(focus, allSessions, exercises, blocked) : undefined
-  const locks = settings?.flexLocks ?? NO_LOCKS
+  const locks = flexLocksOf(settings)
   const lockCount = locks.exercises.length + locks.patterns.length + (locks.noGear?.length ?? 0)
   const sessionGoal = profile.find((p) => p.sport === 'stretching')?.sessionsPerWeek ?? 0
 
