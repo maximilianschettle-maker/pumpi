@@ -333,7 +333,7 @@ function SportTile({ sport, name, to, action, highlight, children }: { sport: Sp
       </div>
     </>
   )
-  const frame = `karte flex min-h-24 gap-3 p-3 ${highlight ? '!border-gruen' : ''}`
+  const frame = `karte flex gap-3 p-3 ${highlight ? '!border-gruen' : ''}`
   if (to && !action) {
     return (
       <Link to={to} className={`${frame} active:opacity-70`}>
@@ -806,7 +806,7 @@ export default function StartPage() {
       {(hasSkills || stretchGoal !== undefined || activities.length > 0 || profile?.some((p) => p.sport === 'akrobatik')) && <h2 className="ueberschrift -mb-3">Deine Sportarten</h2>}
 
       {simple && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3">
           {hasSkills && (
             <SportTile sport="calisthenics" to="/skills" name={skillSports} highlight={!!skillReady}>
               <div className="text-sm">{skillReady ? `${skillReady.name}: bereit für die nächste Stufe` : skills.length > 0 ? `${skills.length} Skills in Arbeit` : 'Skills'}</div>
