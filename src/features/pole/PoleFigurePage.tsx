@@ -16,6 +16,7 @@ import { POLE_CATEGORIES, POLE_LEVELS, POLE_SAFETY_LABEL } from '../../sports/po
 import type { PoleStage } from '../../types.ts'
 import ExerciseFigure from '../../ui/ExerciseFigure.tsx'
 import { shrinkImage } from '../../ui/image.ts'
+import { FocusCard, useSimple } from '../../ui/simple.tsx'
 
 const CATEGORY_LABEL = new Map(POLE_CATEGORIES.map((c) => [c.id, c.label]))
 const LEVEL_LABEL = new Map(POLE_LEVELS.map((l) => [l.id, l.label]))
@@ -41,6 +42,9 @@ export default function PoleFigurePage() {
   const templates = useLiveQuery(async () => (await db.templates.toArray()).filter((t) => t.sport === 'stretching'), [])
   const photos = useLiveQuery(() => (id ? db.flexPhotos.where('goalId').equals(id).sortBy('at') : []), [id])
   const [photoError, setPhotoError] = useState(false)
+  const simple = useSimple()
+  // einfache Ansicht: Stand je Stangenart getrennt zeigen
+  const [modeTab, setModeTab] = useState<string>()
   // ungespeicherte Notiz, an ihre Figur gebunden: beim Wechsel der Figur gilt wieder die gespeicherte
   const [draft, setDraft] = useState<{ id: string; text: string } | null>(null)
 
@@ -57,6 +61,27 @@ export default function PoleFigurePage() {
   const goals = [...new Set(figure.themes.flatMap((t) => POLE_THEME_GOALS[t] ?? []))].flatMap((g) => FLEX_GOAL_BY_ID.get(g) ?? [])
   const note = draft?.id === figure.id ? draft.text : null
   const noteText = note ?? progress?.note ?? ''
+  const modes = [...new Set(cells.map((c) => c.mode))]
+  // die schwächere Seite geht schon mindestens mit Hilfestellung: nur dann gibt es dafür eine Fokuskarte
+  const weakStarted = !!weak && Math.max(progress?.stages?.[`${weak}-static`] ?? 0, progress?.stages?.[`${weak}-spinning`] ?? 0) > 0
+  const mode = modeTab && modes.includes(modeTab) ? modeTab : modes[0]
+  const safety = (figure.caution || figure.safety?.length) && (
+    <div className="karte border-gelb/40 bg-gelb/10 p-4 text-sm">
+      <div className="flex items-center gap-2 font-semibold">
+        <ShieldAlert size={18} className="shrink-0 text-gelb" aria-hidden /> Sicherheit
+      </div>
+      {figure.safety && figure.safety.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {figure.safety.map((s) => (
+            <span key={s} className="chip text-gelb">
+              {POLE_SAFETY_LABEL[s]}
+            </span>
+          ))}
+        </div>
+      )}
+      {figure.caution && <p className="mt-2">{figure.caution}</p>}
+    </div>
+  )
 
   return (
     <div className="space-y-5">
@@ -77,6 +102,9 @@ export default function PoleFigurePage() {
         </div>
       </div>
 
+      {/* einfache Ansicht: Sicherheit steht ganz oben, vor Zeichnung und Ablauf */}
+      {simple && safety}
+
       <div className="karte p-3">
         <div className="flex justify-center gap-2">
           {figure.poses.map((pose, n) => (
@@ -96,23 +124,7 @@ export default function PoleFigurePage() {
         </p>
       )}
 
-      {(figure.caution || figure.safety?.length) && (
-        <div className="karte border-gelb/40 bg-gelb/10 p-4 text-sm">
-          <div className="flex items-center gap-2 font-semibold">
-            <ShieldAlert size={18} className="shrink-0 text-gelb" aria-hidden /> Sicherheit
-          </div>
-          {figure.safety && figure.safety.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {figure.safety.map((s) => (
-                <span key={s} className="chip text-gelb">
-                  {POLE_SAFETY_LABEL[s]}
-                </span>
-              ))}
-            </div>
-          )}
-          {figure.caution && <p className="mt-2">{figure.caution}</p>}
-        </div>
-      )}
+      {!simple && safety}
 
       <section className="karte space-y-3 p-4 text-sm">
         <h2 className="ueberschrift">So geht es</h2>
@@ -156,6 +168,76 @@ export default function PoleFigurePage() {
 
       <section className="space-y-2">
         <h2 className="ueberschrift">Mein Stand</h2>
+        {simple && modes.length > 1 && (
+          <div className="flex rounded-2xl bg-hoch p-1" role="tablist" aria-label="Stangenart">
+            {modes.map((m) => (
+              <button key={m} type="button" role="tab" aria-selected={m === mode} onClick={() => setModeTab(m)} className={`min-h-11 flex-1 rounded-xl text-sm font-semibold ${m === mode ? 'bg-akzent text-grund' : 'text-gedimmt'}`}>
+                {m}
+              </button>
+            ))}
+          </div>
+        )}
+        {simple && (
+          <div className={`grid gap-2 ${cells.filter((c) => c.mode === mode).length > 1 ? 'grid-cols-2' : ''}`}>
+            {cells
+              .filter((c) => c.mode === mode)
+              .map((cell) => {
+                const stage = progress?.stages?.[cell.id] ?? 0
+                const hold = progress?.holds?.[cell.id]
+                return (
+                  <div key={cell.id} className="karte space-y-2 p-3">
+                    <div className="text-sm font-semibold">{cell.side || 'Stand'}</div>
+                    <select
+                      aria-label={`Stand ${cell.side} ${cell.mode}`}
+                      value={stage}
+                      onChange={(e) => void setPoleStage(db, figure.id, cell.id, Number(e.target.value) as PoleStage)}
+                      className={`feld w-full px-2 ${stage >= POLE_SOLID ? 'text-gruen' : ''}`}
+                    >
+                      {POLE_STAGES.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                    {figure.holdable && stage > 0 && (
+                      <label className="block text-xs text-gedimmt">
+                        Beste Haltedauer
+                        <span className="mt-1 flex items-baseline gap-1.5">
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={600}
+                            defaultValue={hold ?? ''}
+                            key={`${cell.id}-${hold ?? ''}`}
+                            onBlur={(e) => void setPoleHold(db, figure.id, cell.id, Number(e.target.value) || undefined)}
+                            aria-label={`Haltedauer ${cell.side} ${cell.mode} in Sekunden`}
+                            placeholder="0"
+                            className="feld w-20 px-2 text-center text-2xl font-semibold tabular-nums text-schrift"
+                          />
+                          <span className="text-sm">Sek.</span>
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                )
+              })}
+          </div>
+        )}
+        {simple && weak && weakStarted && (
+          <FocusCard label="Seitenunterschied" title={`Deine ${weak === 'links' ? 'linke' : 'rechte'} Seite hinkt hinterher`}>
+            <p className="mt-2 text-sm">Fang im Training mit ihr an.</p>
+            {workouts.length > 0 && (
+              <Link to={`/dehnen/workout/${workouts[0].id}`} className="taste-dunkel mt-4 w-full">
+                Passendes Conditioning ansehen
+              </Link>
+            )}
+          </FocusCard>
+        )}
+        {simple && weak && !weakStarted && (
+          <p className="text-sm text-gelb">Deine {weak === 'links' ? 'linke' : 'rechte'} Seite hinkt hinterher. Fang im Training mit ihr an.</p>
+        )}
+        {!simple && (
         <div className="karte divide-y divide-rand">
           {cells.map((cell) => {
             const stage = progress?.stages?.[cell.id] ?? 0
@@ -196,7 +278,8 @@ export default function PoleFigurePage() {
             )
           })}
         </div>
-        {weak && <p className="text-sm text-gelb">Deine {weak === 'links' ? 'linke' : 'rechte'} Seite hinkt hinterher. Fang im Training mit ihr an.</p>}
+        )}
+        {!simple && weak && <p className="text-sm text-gelb">Deine {weak === 'links' ? 'linke' : 'rechte'} Seite hinkt hinterher. Fang im Training mit ihr an.</p>}
         <div className="karte space-y-3 p-4">
           <div>
             <div className="text-sm font-medium">Ausführung</div>

@@ -52,3 +52,13 @@ export function exercisesForMuscle(muscle: MuscleId, all: Exercise[], location: 
     .map((exercise) => ({ exercise, primary: exercise.primaryMuscles.includes(muscle) }))
     .sort((a, b) => Number(b.primary) - Number(a.primary) || Number(b.exercise.isStaple) - Number(a.exercise.isStaple) || a.exercise.name.localeCompare(b.exercise.name, 'de'))
 }
+
+// Bewegungen, von denen ein Workout nur eine Fassung braucht: zwei Dips-Arten oder zwei Klimmzug-Arten
+// hintereinander bringen kaum mehr als zusätzliche Sätze derselben Übung.
+const SAME_MOVE = [/dips/i, /klimmz|chin-up/i]
+
+/** Wahr, wenn beide Übungen Fassungen derselben Bewegung sind (Dips, Klimmzüge). */
+export function sameMove(a: Pick<Exercise, 'name'>, b: Pick<Exercise, 'name'>): boolean {
+  return SAME_MOVE.some((r) => r.test(a.name) && r.test(b.name))
+}
+

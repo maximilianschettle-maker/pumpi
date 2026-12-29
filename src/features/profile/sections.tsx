@@ -8,11 +8,20 @@ import { MODULES, PLANNED_SPORTS } from '../../sports/index.ts'
 import { DEFAULT_STRETCH_MINUTES } from '../../sports/stretching.ts'
 import type { ProfileEntry, Settings, SportId } from '../../types.ts'
 import Stepper from '../../ui/Stepper.tsx'
+import { SportStripe, useSimple } from '../../ui/simple.tsx'
+
+/** Einfache Ansicht: Equipment in Gruppen. Was hier nicht steht, landet unter „Weiteres". */
+const GEAR_GROUPS: { title: string; ids: string[] }[] = [
+  { title: 'Stangen, Griffe und Ringe', ids: ['stange', 'griffe', 'parallettes', 'ringe', 'sprossenwand'] },
+  { title: 'Gewichte', ids: ['kurzhanteln', 'langhantel', 'szstange', 'weste'] },
+  { title: 'Kleines Zubehör', ids: ['baender', 'abwheel'] },
+]
 
 /** Sportarten wählen, je Sportart ihre Einstellungen. Gemeinsam für Profil und Einrichtung. */
 export function SportsSection({ profile, compact = false }: { profile: ProfileEntry[]; compact?: boolean }) {
   const active = new Map(profile.map((p) => [p.sport, p]))
   const save = (next: ProfileEntry[]) => void setProfile(db, next)
+  const simple = useSimple()
 
   function toggle(sport: SportId) {
     if (active.has(sport)) save(profile.filter((p) => p.sport !== sport))
@@ -37,6 +46,7 @@ export function SportsSection({ profile, compact = false }: { profile: ProfileEn
                 onClick={() => toggle(m.id)}
                 className="flex w-full items-start gap-3 p-4 text-left"
               >
+                {simple && <SportStripe sport={m.id} className="-ml-1" />}
                 <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${entry ? 'border-akzent bg-akzent text-grund' : 'border-rand'}`}>
                   {entry && <Check size={16} aria-hidden />}
                 </span>
@@ -110,6 +120,12 @@ export function SportsSection({ profile, compact = false }: { profile: ProfileEn
 
 /** Equipment zu Hause ankreuzen. */
 export function GearSection({ settings }: { settings: Settings }) {
+  const simple = useSimple()
+  const grouped = new Set(GEAR_GROUPS.flatMap((g) => g.ids))
+  const groups = simple
+    ? [...GEAR_GROUPS.map((g) => ({ title: g.title, items: GEAR.filter((x) => g.ids.includes(x.id)) })), { title: 'Weiteres', items: GEAR.filter((x) => !grouped.has(x.id)) }].filter((g) => g.items.length > 0)
+    : [{ title: '', items: [...GEAR] }]
+  const chosen = settings.homeGear?.length ?? 0
   return (
       <section className="space-y-3">
         <h2 className="ueberschrift">Equipment zu Hause</h2>
@@ -117,8 +133,16 @@ export function GearSection({ settings }: { settings: Settings }) {
           Was hast du zu Hause? Danach richtet sich, welche Übungen dir für Home-Workouts und als Ersatz angeboten werden. Stuhl, Tisch, Tür
           und Handtuch setzt die App voraus. Im Gym steht immer alles zur Wahl.
         </p>
+        {simple && settings.homeGear && (
+          <p className="text-sm tabular-nums text-gedimmt">
+            {chosen} von {GEAR.length} gewählt
+          </p>
+        )}
+        {groups.map((group) => (
+        <div key={group.title} className="space-y-2">
+        {group.title && <h3 className="text-sm font-semibold">{group.title}</h3>}
         <div className="karte divide-y divide-rand">
-          {GEAR.map((g) => {
+          {group.items.map((g) => {
             const on = settings.homeGear?.includes(g.id) ?? false
             return (
               <button
@@ -139,6 +163,8 @@ export function GearSection({ settings }: { settings: Settings }) {
             )
           })}
         </div>
+        </div>
+        ))}
         {settings.homeGear ? (
           <p className="text-xs text-gedimmt">
             Übungen, für die dir etwas fehlt, werden zu Hause nicht mehr vorgeschlagen. In bestehenden Workouts bleiben sie stehen, bis du sie ersetzt.

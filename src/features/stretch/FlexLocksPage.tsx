@@ -14,12 +14,102 @@ export default function FlexLocksPage() {
   const [query, setQuery] = useState('')
   if (!settings || !all) return null
   const locks = settings.flexLocks ?? NO_LOCKS
+  const simple = settings.simpleView === true
   const q = query.trim().toLowerCase()
   const sorted = [...all].sort((a, b) => a.name.localeCompare(b.name, 'de'))
   const locked = sorted.filter((e) => locks.exercises.includes(e.id))
   const found = q.length >= 2 ? sorted.filter((e) => !locks.exercises.includes(e.id) && (e.name.toLowerCase().includes(q) || (e.flex?.nameEn ?? '').toLowerCase().includes(q))).slice(0, 12) : []
+  // einfache Ansicht: Sperren rot und beschriftet, damit sie nicht mit den Haken beim Zubehör verwechselt werden
+  const lockBox = (on: boolean) =>
+    simple ? (
+      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${on ? 'border-rot bg-rot text-grund' : 'border-rand'}`}>{on && <Check size={16} aria-hidden />}</span>
+    ) : (
+      box(on)
+    )
+  const tag = (text: string, tone: string) => (simple ? <span className={`shrink-0 text-xs font-semibold ${tone}`}>{text}</span> : null)
   const box = (on: boolean) => (
     <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${on ? 'border-akzent bg-akzent text-grund' : 'border-rand'}`}>{on && <Check size={16} aria-hidden />}</span>
+  )
+
+  const patterns = (
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Bewegungsmuster</h2>
+        <ul className="karte divide-y divide-rand">
+          {FLEX_PATTERNS.map((p) => {
+            const on = locks.patterns.includes(p.id)
+            return (
+              <li key={p.id}>
+                <button type="button" aria-pressed={on} onClick={() => void toggleFlexLock(db, 'patterns', p.id)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left">
+                  {lockBox(on)}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{p.label}</span>
+                    <span className="block text-xs text-gedimmt">
+                      {p.hint} · {all.filter((e) => p.test(e)).length} Übungen
+                    </span>
+                  </span>
+                  {tag(on ? 'Gesperrt' : 'Frei', on ? 'text-rot' : 'text-gedimmt')}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+  )
+  const gear = (
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Zubehör, das du hast</h2>
+        <ul className="karte divide-y divide-rand">
+          {FLEX_GEAR.map((g) => {
+            const have = !(locks.noGear ?? []).includes(g.id)
+            return (
+              <li key={g.id}>
+                <button type="button" aria-pressed={have} onClick={() => void toggleFlexLock(db, 'noGear', g.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left">
+                  {box(have)}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{g.label}</span>
+                    <span className="block text-xs text-gedimmt">{all.filter((e) => usesGear(e, g.id)).length} Übungen nutzen das</span>
+                  </span>
+                  {tag(have ? 'Vorhanden' : 'Fehlt', have ? 'text-gruen' : 'text-gelb')}
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="text-xs text-gedimmt">Nimm den Haken weg, wenn dir etwas fehlt: Übungen, die es brauchen, werden ersetzt oder entfallen.</p>
+      </section>
+  )
+  const single = (
+      <section className="space-y-2">
+        <h2 className="ueberschrift">Einzelne Übungen</h2>
+        {locked.length > 0 && (
+          <ul className="karte divide-y divide-rand">
+            {locked.map((e) => (
+              <li key={e.id}>
+                <button type="button" aria-pressed onClick={() => void toggleFlexLock(db, 'exercises', e.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-sm">
+                  {lockBox(true)}
+                  <span className="min-w-0 flex-1">{e.name}</span>
+                  {tag('Gesperrt', 'text-rot')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <input className="feld" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Übung suchen, um sie zu sperren" aria-label="Übung suchen" />
+        {found.length > 0 && (
+          <ul className="karte divide-y divide-rand">
+            {found.map((e) => (
+              <li key={e.id}>
+                <button type="button" aria-pressed={false} onClick={() => void toggleFlexLock(db, 'exercises', e.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-sm">
+                  {lockBox(false)}
+                  <span className="min-w-0 flex-1">{e.name}</span>
+                  {tag('Sperren', 'text-gedimmt')}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {q.length >= 2 && found.length === 0 && <p className="text-sm text-gedimmt">Keine Übung gefunden.</p>}
+      </section>
   )
 
   return (
@@ -34,78 +124,9 @@ export default function FlexLocksPage() {
         </p>
       </div>
 
-      <section className="space-y-2">
-        <h2 className="ueberschrift">Bewegungsmuster</h2>
-        <ul className="karte divide-y divide-rand">
-          {FLEX_PATTERNS.map((p) => {
-            const on = locks.patterns.includes(p.id)
-            return (
-              <li key={p.id}>
-                <button type="button" aria-pressed={on} onClick={() => void toggleFlexLock(db, 'patterns', p.id)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left">
-                  {box(on)}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{p.label}</span>
-                    <span className="block text-xs text-gedimmt">
-                      {p.hint} · {all.filter((e) => p.test(e)).length} Übungen
-                    </span>
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="ueberschrift">Zubehör, das du hast</h2>
-        <ul className="karte divide-y divide-rand">
-          {FLEX_GEAR.map((g) => {
-            const have = !(locks.noGear ?? []).includes(g.id)
-            return (
-              <li key={g.id}>
-                <button type="button" aria-pressed={have} onClick={() => void toggleFlexLock(db, 'noGear', g.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left">
-                  {box(have)}
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{g.label}</span>
-                    <span className="block text-xs text-gedimmt">{all.filter((e) => usesGear(e, g.id)).length} Übungen nutzen das</span>
-                  </span>
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        <p className="text-xs text-gedimmt">Nimm den Haken weg, wenn dir etwas fehlt: Übungen, die es brauchen, werden ersetzt oder entfallen.</p>
-      </section>
-
-      <section className="space-y-2">
-        <h2 className="ueberschrift">Einzelne Übungen</h2>
-        {locked.length > 0 && (
-          <ul className="karte divide-y divide-rand">
-            {locked.map((e) => (
-              <li key={e.id}>
-                <button type="button" aria-pressed onClick={() => void toggleFlexLock(db, 'exercises', e.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-sm">
-                  {box(true)}
-                  {e.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <input className="feld" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Übung suchen, um sie zu sperren" aria-label="Übung suchen" />
-        {found.length > 0 && (
-          <ul className="karte divide-y divide-rand">
-            {found.map((e) => (
-              <li key={e.id}>
-                <button type="button" aria-pressed={false} onClick={() => void toggleFlexLock(db, 'exercises', e.id)} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-sm">
-                  {box(false)}
-                  {e.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {q.length >= 2 && found.length === 0 && <p className="text-sm text-gedimmt">Keine Übung gefunden.</p>}
-      </section>
+      {patterns}
+      {simple ? single : gear}
+      {simple ? gear : single}
     </div>
   )
 }

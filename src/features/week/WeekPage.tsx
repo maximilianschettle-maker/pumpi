@@ -26,6 +26,8 @@ import { LOCATION_LABEL, SKIP_REASONS, SKIP_REASON_LABEL, WEEKDAY_SHORT, formatS
 import VolumeBars from '../../ui/VolumeBars.tsx'
 import type { PreviewState } from '../session/PreviewPage.tsx'
 import { useWeekPlan, type WeekSlot } from './useWeekPlan.ts'
+import { FocusCard, SportStripe } from '../../ui/simple.tsx'
+import { sessionSport, slotSport } from '../home/DayStrip.tsx'
 
 const MINUTE_CHOICES = [15, 20, 25, 30, 40, 45, 50, 60, 75, 90]
 const dateText = (d: Date) => d.toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })
@@ -578,6 +580,157 @@ function SlotCard({
   )
 }
 
+const WEEKDAY_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+
+/**
+ * Einfache Ansicht: die Woche als sieben Tage, je Tag eine Kachel mit allen Terminen und zusätzlich Gemachtem als Zeilen.
+ * Jede Zeile trägt den Farbstreifen ihrer Sportart; Tippen auf die Zeile öffnet den Termin wie bisher die Kachel.
+ */
+function SimpleWeek({
+  weekStart,
+  rows,
+  extras,
+  today,
+  onOpen,
+  onPreview,
+  onSession,
+  onAdd,
+}: {
+  weekStart: Date
+  rows: WeekSlot[]
+  extras: Session[]
+  today: string
+  onOpen: (r: WeekSlot) => void
+  onPreview: (r: WeekSlot) => void
+  onSession: (s: Session) => void
+  onAdd: (weekday: number) => void
+}) {
+  const exercises = useExerciseMap()
+  return (
+    <ul className="space-y-2">
+      {WEEKDAY_LONG.map((dayName, i) => {
+        const date = addDays(weekStart, i)
+        const key = dayKey(date)
+        const items = [
+          ...rows.filter((r) => dayKey(r.start) === key).map((r) => ({ at: (r.status === 'done' && r.session ? new Date(r.session.startedAt) : r.start).getTime(), row: r, extra: undefined as Session | undefined })),
+          ...extras.filter((x) => dayKey(new Date(x.startedAt)) === key).map((x) => ({ at: new Date(x.startedAt).getTime(), row: undefined as WeekSlot | undefined, extra: x })),
+        ].sort((a, b) => a.at - b.at)
+        const isToday = key === today
+        return (
+          <li key={key} className={`karte ${isToday ? 'border-akzent' : ''}`}>
+            <div className="flex items-center justify-between gap-2 pl-4 pr-1">
+              <div className="py-2 text-base font-semibold">
+                {dayName} <span className="font-normal text-gedimmt">{dateText(date)}</span>
+                {isToday && <span className="ml-2 text-sm font-semibold text-akzent">Heute</span>}
+              </div>
+              <button type="button" aria-label={`Termin am ${dayName} hinzufügen`} onClick={() => onAdd(i + 1)} className="flex h-11 w-11 shrink-0 items-center justify-center text-gedimmt active:opacity-70">
+                <Plus size={20} aria-hidden />
+              </button>
+            </div>
+            {items.length === 0 && <p className="px-4 pb-3 text-sm text-gedimmt">Kein Termin</p>}
+            {items.length > 0 && (
+              <ul className="divide-y divide-white/10 border-t border-white/10">
+                {items.map(({ row: r, extra }) => {
+                  if (extra) {
+                    const minutes = sessionLength(extra)
+                    return (
+                      <li key={extra.id}>
+                        <button type="button" onClick={() => onSession(extra)} className="flex min-h-14 w-full items-stretch gap-3 px-4 py-3 text-left active:opacity-70" aria-label={`${sessionTitle(extra)} ansehen`}>
+                          <SportStripe sport={sessionSport(extra)} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-words font-semibold">{sessionTitle(extra)}</span>
+                            <span className="mt-0.5 block text-xs text-gedimmt">
+                              {timeOf(new Date(extra.startedAt))} · {minutes !== undefined ? `${minutes} Min. · ` : ''}ohne Termin
+                            </span>
+                            <span className={`mt-1 flex items-center gap-1 text-xs font-semibold ${extra.status === 'aborted' ? 'text-gedimmt' : 'text-gruen'}`}>
+                              {extra.status === 'aborted' ? 'Abgebrochen' : <><Check size={14} aria-hidden /> Erledigt</>}
+                            </span>
+                          </span>
+                          <ChevronRight size={18} className="shrink-0 self-center text-gedimmt" aria-hidden />
+                        </button>
+                      </li>
+                    )
+                  }
+                  if (!r) return null
+                  const { slot, status, assignment } = r
+                  const option = assignment?.option
+                  const module = slot.sport ? MODULE_BY_ID.get(slot.sport) : undefined
+                  const open = status === 'open'
+                  const name =
+                    status === 'done'
+                      ? (r.session?.templateName ?? module?.name ?? 'Freies Workout')
+                      : r.flex
+                        ? r.flex.name
+                        : option
+                          ? (slot.customName ?? option.template.name)
+                          : (module?.name ?? (open ? (assignment?.note ?? 'Frei') : 'Training'))
+                  const pinned = open && (r.flex ? r.flexPinned : assignment?.pinned)
+                  return (
+                    <li key={slot.id} className={open || status === 'done' ? '' : 'opacity-70'}>
+                      <div className="flex items-stretch gap-3 px-4 py-3">
+                        <SportStripe sport={slotSport(r)} />
+                        <div className="min-w-0 flex-1">
+                          <button type="button" onClick={() => onOpen(r)} className="block min-h-11 w-full text-left active:opacity-70" aria-label={`Termin ${dayName} ${timeOf(r.start)} bearbeiten`}>
+                            <span className="flex items-start gap-1.5 font-semibold">
+                              {pinned && <Pin size={14} className="mt-1 shrink-0 text-akzent" aria-label="Selbst gewählt" />}
+                              <span className="min-w-0 break-words">
+                                {name}
+                                {open && option && assignment?.adjusted && <span className="font-normal text-akzent"> (angepasst)</span>}
+                              </span>
+                            </span>
+                            <span className="mt-0.5 block text-xs text-gedimmt">
+                              {timeOf(r.start)} · {module ? '' : `${LOCATION_LABEL[slot.location]} · `}
+                              {slot.maxMinutes} Min.
+                              {open && option ? ` · ca. ${option.minutes} Min., ${option.template.exercises.length} Übungen` : ''}
+                              {open && option && slot.customName ? ` · ${option.template.name}` : ''}
+                            </span>
+                            {open && r.flex && (
+                              <span className="mt-0.5 block text-xs text-gedimmt">
+                                {module?.name} · {r.flexPinned ? 'selbst gewählt' : 'Vorschlag der App'}, ca. {exercises ? flexMinutes(r.flex, exercises) : slot.maxMinutes} Min. · die aktiv arbeitenden Muskeln zählen ins Wochenvolumen
+                              </span>
+                            )}
+                            {status === 'done' && (
+                              <span className="mt-1 flex items-center gap-1 text-xs font-semibold text-gruen">
+                                <Check size={14} aria-hidden /> Erledigt
+                              </span>
+                            )}
+                            {status === 'skipped' && <span className="mt-1 block text-xs text-gedimmt">Abgesagt{r.skip ? ` (${SKIP_REASON_LABEL[r.skip.reason]})` : ''}</span>}
+                            {status === 'missed' && <span className="mt-1 block text-xs text-gedimmt">Nicht trainiert</span>}
+                          </button>
+                          {status === 'done' && r.session && (
+                            <button type="button" className="taste mt-2 min-h-11 w-full" onClick={() => onSession(r.session!)}>
+                              {r.session.activity || r.session.stretch ? 'Einheit ansehen' : 'Training ansehen'}
+                            </button>
+                          )}
+                          {open && r.flex && (
+                            <div className="mt-2 grid grid-cols-2 gap-2">
+                              <Link to={`/dehnen/workout/${r.flex.id}`} className={`${isToday ? 'taste-akzent' : 'taste'} min-h-11`}>
+                                {isToday ? 'Ansehen und starten' : 'Ansehen'}
+                              </Link>
+                              <button type="button" className="taste min-h-11" onClick={() => onOpen(r)}>
+                                Anderes Workout
+                              </button>
+                            </div>
+                          )}
+                          {open && option && (
+                            <button type="button" className={`${isToday ? 'taste-akzent' : 'taste'} mt-2 min-h-11 w-full`} onClick={() => onPreview(r)}>
+                              {isToday ? 'Ansehen und starten' : 'Workout ansehen'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export default function WeekPage() {
   const now = useNow()
   const navigate = useNavigate()
@@ -665,6 +818,20 @@ export default function WeekPage() {
         </div>
       </div>
 
+      {simple && rows.length + extras.length > 0 && (() => {
+        const planned = rows.filter((r) => r.status !== 'skipped').length
+        const done = rows.filter((r) => r.status === 'done').length
+        const extraDone = extras.filter((x) => x.status !== 'aborted').length
+        return (
+          <FocusCard label={which === 'this' ? 'Diese Woche' : 'Nächste Woche'} title={<span className="tabular-nums">{done} von {planned} Einheiten</span>} className="!p-4">
+            <div className="balken-spur mt-3 h-1.5 overflow-hidden rounded-full">
+              <div className="balken-voll h-full rounded-full" style={{ width: `${planned > 0 ? Math.min(100, (done / planned) * 100) : 0}%` }} />
+            </div>
+            {extraDone > 0 && <p className="mt-2 text-sm">Dazu {extraDone === 1 ? '1 Einheit' : `${extraDone} Einheiten`} ohne Termin.</p>}
+          </FocusCard>
+        )
+      })()}
+
       {deloadWeek && (
         <p className="karte border-akzent p-4 text-sm">
           Deload-Woche bis {new Date(settings!.deloadUntil!).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}:{' '}
@@ -716,8 +883,20 @@ export default function WeekPage() {
 
       <section className="space-y-2">
         <h2 className="ueberschrift">Termine</h2>
-        {entries.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Keine Termine in dieser Woche.</p>}
-        <ul className="space-y-2">
+        {entries.length === 0 && !simple && <p className="karte p-4 text-sm text-gedimmt">Keine Termine in dieser Woche.</p>}
+        {simple && (
+          <SimpleWeek
+            weekStart={weekStart}
+            rows={rows}
+            extras={extras}
+            today={today}
+            onOpen={(r) => setOpenId(r.slot.id)}
+            onPreview={(r) => navigate('/start', { state: previewOf(r) })}
+            onSession={(x) => navigate(`/training/${x.id}`, { state: { back: '/woche' } })}
+            onAdd={(weekday) => setAdding({ sport: '', weekday, time: '10:00', location: 'gym', minutes: 40 })}
+          />
+        )}
+        <ul className={simple ? 'hidden' : 'space-y-2'}>
           {entries.map(({ row: r, extra, day }) =>
             day ? (
               <DayCard key={`tag-${day[0].id}`} sessions={day} today={dayKey(new Date(day[0].startedAt)) === today} onSession={(s) => navigate(`/training/${s.id}`, { state: { back: '/woche' } })} />
@@ -769,8 +948,8 @@ export default function WeekPage() {
               <RefreshCw size={16} aria-hidden /> Workouts neu vorschlagen
             </button>
           ))}
-        <button type="button" className="taste w-full" onClick={() => setAdding({ sport: '', weekday: 6, time: '10:00', location: 'gym', minutes: 40 })}>
-          <Plus size={18} aria-hidden /> Termin hinzufügen
+        <button type="button" className={simple && !rows.some((r) => r.status === 'open' && dayKey(r.start) === today) ? 'taste-akzent w-full' : 'taste w-full'} onClick={() => setAdding({ sport: '', weekday: 6, time: '10:00', location: 'gym', minutes: 40 })}>
+          <Plus size={18} aria-hidden /> {simple ? 'Training planen' : 'Termin hinzufügen'}
         </button>
       </section>
 
@@ -802,7 +981,7 @@ export default function WeekPage() {
 
       <section className="space-y-2">
         <h2 className="ueberschrift">Standardwoche</h2>
-        <Link to="/standardplan" className="taste-rahmen w-full">
+        <Link to="/standardplan" className={simple ? 'taste w-full' : 'taste-rahmen w-full'}>
           Standardplan bearbeiten
         </Link>
         <button

@@ -9,6 +9,7 @@ import { bestSet, exerciseHistory, formatKg } from '../../engine/progression.ts'
 import { MUSCLE_LABELS, MUSCLE_SHORT } from '../../seed/exercises.ts'
 import { MUSCLE_IDS, type Equipment, type Exercise, type Location, type MuscleId, type SetLog } from '../../types.ts'
 import { EQUIPMENT_LABEL, LOCATION_LABEL } from '../../ui/labels.ts'
+import { useSimple } from '../../ui/simple.tsx'
 
 type LocationFilter = 'alle' | Location
 
@@ -190,17 +191,19 @@ function ExerciseForm({ initial, id, onDone }: { initial: ExerciseInput; id?: st
 }
 
 function ExerciseRow({ ex, open, onToggle, onEdit }: { ex: Exercise; open: boolean; onToggle: () => void; onEdit: () => void }) {
+  // einfache Ansicht: lange Namen brechen um, statt abgeschnitten zu werden
+  const cut = useSimple() ? 'break-words' : 'truncate'
   return (
     <li className="karte">
       <div className="flex items-center">
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-3 pl-4 pr-1 text-left">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 font-medium">
-            <span className="truncate">{ex.name}</span>
+            <span className={`min-w-0 ${cut}`}>{ex.name}</span>
             {ex.source === 'user' && <span className="shrink-0 rounded bg-hoch px-1.5 py-0.5 text-[10px] text-gedimmt">eigene</span>}
             {ex.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
           </div>
-          <div className="mt-0.5 truncate text-xs text-gedimmt">
+          <div className={`mt-0.5 ${cut} text-xs text-gedimmt`}>
             {ex.primaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')} · {ex.locations.map((l) => LOCATION_LABEL[l]).join(' + ')} ·{' '}
             {EQUIPMENT_LABEL[ex.equipment]}
           </div>
@@ -246,6 +249,8 @@ export default function ExercisesPage() {
   const [openId, setOpenId] = useState<string | null>(null)
   // 'neu' oder die ID der Übung, die geändert wird
   const [formFor, setFormFor] = useState<string | null>(null)
+  const simple = useSimple()
+  const filtered = text.trim() !== '' || location !== 'alle' || muscle !== '' || equipment !== ''
 
   const list = useMemo(() => {
     const needle = text.trim().toLowerCase()
@@ -307,6 +312,12 @@ export default function ExercisesPage() {
         </div>
       </div>
 
+      {simple && (
+        <p className="text-sm tabular-nums text-gedimmt">
+          {list.length} von {all.length} Übungen
+        </p>
+      )}
+
       {formFor === null ? (
         <button type="button" className="taste w-full" onClick={() => setFormFor('neu')}>
           <Plus size={18} aria-hidden /> Eigene Übung anlegen
@@ -320,12 +331,32 @@ export default function ExercisesPage() {
         />
       )}
 
+      {!simple && (
       <p className="text-xs text-gedimmt">
         {list.length} von {all.length} Übungen
       </p>
+      )}
 
       {list.length === 0 ? (
+        simple && filtered ? (
+          <div className="karte space-y-3 p-4 text-sm text-gedimmt">
+            <p>Keine Übung passt zu diesen Filtern.</p>
+            <button
+              type="button"
+              className="taste w-full"
+              onClick={() => {
+                setText('')
+                setLocation('alle')
+                setMuscle('')
+                setEquipment('')
+              }}
+            >
+              Filter zurücksetzen
+            </button>
+          </div>
+        ) : (
         <p className="karte p-4 text-sm text-gedimmt">Keine Übung passt zu diesen Filtern.</p>
+        )
       ) : (
         <ul className="space-y-2">
           {list.map((ex) => (

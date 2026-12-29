@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SEED_EXERCISES } from '../seed/exercises.ts'
 import { MODULES } from '../sports/index.ts'
 import { GEAR, HOME_NEEDS, HOME_WITH_BARBELL, HOME_WITH_DUMBBELLS, HOME_WITH_EZ_BAR, applyGear, withGear, withoutVest } from './gear.ts'
+import { sameMove } from './similar.ts'
 
 const all = [...SEED_EXERCISES, ...MODULES.flatMap((m) => m.exercises)]
 const byId = new Map(all.map((e) => [e.id, e]))
@@ -15,6 +16,22 @@ describe('Equipment zu Hause', () => {
       expect([need].flat().every((g) => gear.has(g)), id).toBe(true)
     }
     for (const id of HOME_WITH_DUMBBELLS) expect(byId.get(id)?.equipment, id).toBe('dumbbell')
+  })
+
+  it('ganze Dips gibt es zu Hause nur mit Stützbarren oder Ringen', () => {
+    const home = (gear: string[], id: string) => withGear(all, gear).find((e) => e.id === id)?.locations.includes('home') ?? false
+    expect(home(['weste', 'kurzhanteln', 'griffe', 'stange'], 'cali-dips-barren')).toBe(false)
+    expect(home(['weste'], 'cali-dips-negativ')).toBe(false)
+    expect(home(['ringe'], 'cali-dips-barren')).toBe(true)
+    expect(home(['parallettes'], 'cali-dips-barren')).toBe(true)
+    // die Fassung zwischen zwei Stühlen bleibt
+    expect(ids(withGear(all, []))).toContain('dips-zwischen-stuehlen-weste')
+  })
+
+  it('erkennt Fassungen derselben Bewegung', () => {
+    expect(sameMove(byId.get('cali-dips-barren')!, byId.get('dips-zwischen-stuehlen-weste')!)).toBe(true)
+    expect(sameMove(byId.get('klimmzuege-obergriff')!, byId.get('chin-ups-untergriff')!)).toBe(true)
+    expect(sameMove(byId.get('cali-dips-barren')!, byId.get('diamond-liegestuetze')!)).toBe(false)
   })
 
   it('lässt ohne Angabe alles unverändert', () => {

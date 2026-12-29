@@ -6,8 +6,10 @@ import { db } from '../../db/schema.ts'
 import { deleteStretchRoutine, saveStretchRoutine } from '../../db/stretch.ts'
 import { REGION_LABEL, STRETCH_REGIONS, expandRoutine, routineSeconds, type StretchRoutine } from '../../engine/stretch.ts'
 import { STRETCH_POSITIONS, STRETCH_POSITION_BY_ID } from '../../sports/stretching.ts'
+import { useSimple } from '../../ui/simple.tsx'
 
 function Editor({ existing }: { existing?: StretchRoutine }) {
+  const simple = useSimple()
   const navigate = useNavigate()
   const [name, setName] = useState(existing?.name ?? '')
   // Reihenfolge der Auswahl ist die Reihenfolge in der Runde
@@ -56,7 +58,7 @@ function Editor({ existing }: { existing?: StretchRoutine }) {
                     onClick={() => setChosen(on ? chosen.filter((id) => id !== p.id) : [...chosen, p.id])}
                   >
                     <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${on ? 'bg-akzent text-white' : 'bg-hoch text-gedimmt'}`}
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${on ? `bg-akzent ${simple ? 'text-grund' : 'text-white'}` : 'bg-hoch text-gedimmt'}`}
                     >
                       {on ? index + 1 : ''}
                     </span>

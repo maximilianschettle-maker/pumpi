@@ -34,6 +34,7 @@ import Stepper from '../../ui/Stepper.tsx'
 import { LOCATION_LABEL, PREFERENCE_LABEL, slotLabel } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 import PlanSliders from './PlanSliders.tsx'
+import { SportStripe } from '../../ui/simple.tsx'
 
 function repText(te: TemplateExercise, ex: Exercise): string {
   if (te.amrap) return `${te.sets}×max`
@@ -125,7 +126,15 @@ export default function TemplatePage() {
         <Link to="/plan" className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 text-sm text-gedimmt">
           <ArrowLeft size={18} aria-hidden /> Plan
         </Link>
-        <h1 className="text-2xl font-bold">{template.name}</h1>
+        {settings?.simpleView === true ? (
+          // einfache Ansicht: Farbstreifen der Sportart am Titel, lange Namen brechen um
+          <div className="flex gap-3">
+            <SportStripe sport={template.sport ?? 'kraft'} />
+            <h1 className="min-w-0 break-words text-2xl font-bold">{template.name}</h1>
+          </div>
+        ) : (
+          <h1 className="text-2xl font-bold">{template.name}</h1>
+        )}
         <div className="mt-2 flex flex-wrap gap-1.5">
           <span className="chip">{LOCATION_LABEL[template.location]}</span>
           <span className="chip">ca. {estimateMinutes(template, exercises, settings?.durationFactor ?? 1)} Min.</span>

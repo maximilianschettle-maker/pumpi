@@ -15,6 +15,8 @@ export default {
         gedimmt: '#B4B9C1',
         akzent: '#F6CB85', // Strohgelb: gewählte Zustände, Hervorhebungen
         blau: '#4AA3FF', // was das aktuelle Workout zu den Wochenzielen beiträgt (Volumen-Balken)
+        orange: '#F0894E', // Kennfarbe Kraftsport und Tanzen (einfache Ansicht)
+        violett: '#8C6FE0', // Kennfarbe Pole Dance und Akrobatik (einfache Ansicht)
         gruen: '#4ADE80',
         gelb: '#FFA64D',
         rot: '#FF7B72',

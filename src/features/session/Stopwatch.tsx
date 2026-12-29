@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { beepDue } from '../../ui/beep.ts'
+import { useSimple } from '../../ui/simple.tsx'
 
 interface Props {
   /** was gerade läuft, z. B. der Name der Übung */
@@ -30,6 +31,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 export default function Stopwatch({ label, startAt, target, mode, stacked, onDone, onCancel }: Props) {
   const [now, setNow] = useState(() => Date.now())
   const fired = useRef(false)
+  const simple = useSimple()
 
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 200)
@@ -62,6 +64,63 @@ export default function Stopwatch({ label, startAt, target, mode, stacked, onDon
     const [side, ...rest] = /^(Links|Rechts) · /.test(label) ? label.split(' · ') : ['', label]
     const name = rest.join(' · ')
     const dim = reached ? 'text-grund/80' : 'text-gedimmt'
+    if (simple) {
+      // Einfache Ansicht: großer Countdown in einem ruhigen Ring, der warm abläuft. Nur Anzeige, Ablauf und Töne wie oben.
+      const size = 148
+      const stroke = 6
+      const r = (size - stroke) / 2
+      const round = 2 * Math.PI * r
+      // genauer als die Sekundenanzeige, damit der Ring gleichmäßig läuft
+      const part = waiting || target <= 0 ? 0 : Math.min(1, Math.max(0, (now - startAt) / 1000 / target))
+      const shown = mode === 'hold' ? part : 1 - part
+      return createPortal(
+        <div
+          role="timer"
+          aria-label={`Stoppuhr ${label}`}
+          className={`mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-2 rounded-3xl border ${reached ? 'border-gruen bg-gruen text-grund' : 'border-rand bg-flaeche'}`}
+        >
+          <div className="space-y-3 px-4 py-4">
+            <div className="text-center">
+              {side && <div className={`text-sm font-semibold ${reached ? '' : 'text-akzent'}`}>{side === 'Links' ? 'Linke Seite' : 'Rechte Seite'}</div>}
+              <div className="text-base font-semibold leading-snug">{waiting ? `Mach dich bereit: ${name}` : name}</div>
+            </div>
+            <div className="relative mx-auto" style={{ width: size, height: size }}>
+              <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
+                <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} stroke={reached ? 'rgba(10,10,11,0.2)' : 'rgba(255,255,255,0.10)'} />
+                <circle
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={r}
+                  fill="none"
+                  strokeWidth={stroke}
+                  strokeLinecap="round"
+                  stroke={reached ? '#0A0A0B' : '#F0894E'}
+                  strokeDasharray={round}
+                  strokeDashoffset={round * (1 - (reached ? 1 : shown))}
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
+                <span className="text-5xl font-semibold tabular-nums">{waiting ? lead : clock(mode === 'hold' ? elapsed : Math.max(0, target - elapsed))}</span>
+                <span className={`mt-1.5 whitespace-nowrap text-xs ${dim}`}>
+                  {waiting ? 'gleich geht es los' : reached ? 'Ziel erreicht' : `${mode === 'hold' ? 'Ziel' : 'von'} ${target < 60 ? `${target} Sek.` : clock(target)}`}
+                </span>
+              </div>
+            </div>
+            <div className={`grid gap-2 ${waiting ? '' : 'grid-cols-2'}`}>
+              <button type="button" onClick={onCancel} className={reached ? 'taste bg-grund/20 text-grund' : 'taste'}>
+                Abbrechen
+              </button>
+              {!waiting && (
+                <button type="button" onClick={() => onDone(elapsed)} className={reached ? 'taste bg-grund/20 text-grund' : 'taste-akzent'}>
+                  {mode === 'hold' ? 'Stopp' : 'Fertig'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>,
+        slot,
+      )
+    }
     return createPortal(
       <div role="timer" aria-label={`Stoppuhr ${label}`} className={`mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-2 rounded-3xl ${reached ? 'border-2 border-gruen bg-gruen text-grund' : 'rahmen'}`}>
         <div className="space-y-2 px-4 py-3">

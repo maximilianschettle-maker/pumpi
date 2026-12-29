@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { RotateCcw } from 'lucide-react'
+import { ChevronDown, Lock, LockOpen, RotateCcw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { db } from '../../db/schema.ts'
 import { applyShape, undoShape, type ShapeUndo } from '../../db/shape.ts'
@@ -7,6 +7,7 @@ import { shapePlan, targetFor, type ShapeItem } from '../../engine/shape.ts'
 import { ampel } from '../../engine/volume.ts'
 import type { Exercise, Settings, TemplateExercise, VolumeTarget, WorkoutTemplate } from '../../types.ts'
 import { formatSets } from '../../ui/labels.ts'
+import { useSimple } from '../../ui/simple.tsx'
 
 interface Props {
   /** IDs der Workouts, die die Regler formen: der Standardplan oder ein einzelnes Workout */
@@ -38,6 +39,8 @@ const TEXT = { gruen: 'text-gruen', gelb: 'text-gelb', rot: 'text-rot' } as cons
  */
 export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', draft, targets, exercises, settings, onClose }: Props) {
   const single = scope === 'workout' || !!draft
+  // einfache Ansicht: ruhigere Liste mit größerer Schrift und beschriftetem Schloss; die Funktionen sind dieselben
+  const simple = useSimple()
   // Entwurf: der Stand vor dem letzten „Aktualisieren", zum Zurücknehmen
   const [draftUndo, setDraftUndo] = useState<TemplateExercise[] | null>(null)
   // die gespeicherten Workouts, nicht die fürs Equipment angepasste Ansicht: geändert wird, was in der Datenbank steht
@@ -96,27 +99,51 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-gedimmt">
-        {single
+      {simple ? (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm text-gedimmt [&::-webkit-details-marker]:hidden">
+            Erst antippen, dann verschieben. So funktionieren die Regler
+            <ChevronDown size={16} className="shrink-0" aria-hidden />
+          </summary>
+          <p className="text-sm text-gedimmt">
+            {single
           ? 'Tippe eine Muskelgruppe an, um ihren Regler freizugeben. Schieb ihn dann auf die Sätze, die dieses Workout für die Gruppe bringen soll, und tippe auf „Aktualisieren". Die App passt das Workout daran an: erst mehr oder weniger Sätze bei Übungen, die schon drin sind, dann neue Übungen.'
           : 'Tippe eine Muskelgruppe an, um ihren Regler freizugeben. Schieb ihn dann auf die Sätze, die du für die Gruppe pro Woche willst, und tippe auf „Aktualisieren". Die App passt die Workouts deines Standardplans daran an: erst mehr oder weniger Sätze bei Übungen, die schon drin sind, dann neue Übungen, wo sie zum Workout passen.'}
-      </p>
-      <ul className="space-y-3">
+          </p>
+        </details>
+      ) : (
+      <p className="text-sm text-gedimmt">
+          {single
+            ? 'Tippe eine Muskelgruppe an, um ihren Regler freizugeben. Schieb ihn dann auf die Sätze, die dieses Workout für die Gruppe bringen soll, und tippe auf „Aktualisieren". Die App passt das Workout daran an: erst mehr oder weniger Sätze bei Übungen, die schon drin sind, dann neue Übungen.'
+            : 'Tippe eine Muskelgruppe an, um ihren Regler freizugeben. Schieb ihn dann auf die Sätze, die du für die Gruppe pro Woche willst, und tippe auf „Aktualisieren". Die App passt die Workouts deines Standardplans daran an: erst mehr oder weniger Sätze bei Übungen, die schon drin sind, dann neue Übungen, wo sie zum Workout passen.'}
+        </p>
+      )}
+      <ul className={simple ? 'divide-y divide-white/10' : 'space-y-3'}>
         {targets.map((t) => {
           const now = result.before[t.id] ?? 0
           const value = desired[t.id] ?? half(now)
           const after = result.after[t.id] ?? 0
           const changed = Math.abs(after - now) > 0.01
           return (
-            <li key={t.id} className={`rounded-xl ${active === t.id ? 'bg-hoch px-2 py-1.5' : ''}`}>
+            <li key={t.id} className={simple ? `py-2 ${active === t.id ? '-mx-2 rounded-xl bg-hoch px-2' : ''}` : `rounded-xl ${active === t.id ? 'bg-hoch px-2 py-1.5' : ''}`}>
               <button
                 type="button"
                 aria-pressed={active === t.id}
                 aria-label={`${t.label}: Regler ${active === t.id ? 'sperren' : 'zum Verstellen freigeben'}`}
                 onClick={() => setActive(active === t.id ? null : t.id)}
-                className="flex min-h-9 w-full items-baseline justify-between gap-3 text-left text-sm"
+                className={simple ? 'flex min-h-11 w-full items-center justify-between gap-3 text-left text-base' : 'flex min-h-9 w-full items-baseline justify-between gap-3 text-left text-sm'}
               >
-                <span className={active === t.id ? 'font-semibold text-akzent' : ''}>{t.label}</span>
+                {simple ? (
+                  <span className="min-w-0">
+                    <span className={`block break-words font-semibold ${active === t.id ? 'text-akzent' : ''}`}>{t.label}</span>
+                    <span className="flex items-center gap-1 text-xs text-gedimmt">
+                      {active === t.id ? <LockOpen size={12} aria-hidden /> : <Lock size={12} aria-hidden />}
+                      {active === t.id ? 'Frei: jetzt verschieben. Antippen sperrt wieder.' : 'Gesperrt: antippen zum Verstellen'}
+                    </span>
+                  </span>
+                ) : (
+                  <span className={active === t.id ? 'font-semibold text-akzent' : ''}>{t.label}</span>
+                )}
                 <span className="tabular-nums text-gedimmt">
                   <span className={`font-semibold ${changed ? 'text-gedimmt line-through' : TEXT[ampel(now, t)]}`}>{formatSets(now)}</span>
                   {changed && <span className="font-semibold text-akzent"> → {formatSets(after)}</span>} Sätze
@@ -124,7 +151,7 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
               </button>
               <div className="flex items-center gap-2">
                 {active === t.id && (
-                  <button type="button" aria-label={`${t.label}: einen halben Satz weniger`} disabled={value <= 0} onClick={() => move(t, Math.max(0, value - 0.5))} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-grund text-lg font-bold disabled:opacity-30">
+                  <button type="button" aria-label={`${t.label}: einen halben Satz weniger`} disabled={value <= 0} onClick={() => move(t, Math.max(0, value - 0.5))} className={`flex shrink-0 items-center justify-center rounded-xl bg-grund text-lg font-bold disabled:opacity-30 ${simple ? 'h-11 w-11' : 'h-10 w-10'}`}>
                     −
                   </button>
                 )}
@@ -141,14 +168,14 @@ export default function PlanSliders({ standardIds, slotMinutes, scope = 'plan', 
                   className={`mt-1 h-9 w-full accent-akzent ${active === t.id ? '' : 'pointer-events-none opacity-40'}`}
                 />
                 {active === t.id && (
-                  <button type="button" aria-label={`${t.label}: einen halben Satz mehr`} disabled={value >= top} onClick={() => move(t, Math.min(top, value + 0.5))} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-grund text-lg font-bold disabled:opacity-30">
+                  <button type="button" aria-label={`${t.label}: einen halben Satz mehr`} disabled={value >= top} onClick={() => move(t, Math.min(top, value + 0.5))} className={`flex shrink-0 items-center justify-center rounded-xl bg-grund text-lg font-bold disabled:opacity-30 ${simple ? 'h-11 w-11' : 'h-10 w-10'}`}>
                     +
                   </button>
                 )}
               </div>
               <div className="-mt-1 flex justify-between text-[11px] tabular-nums text-gedimmt">
                 <span>{single ? 'in diesem Workout' : `Ziel bisher ${t.targetMin === t.targetMax ? t.targetMin : `${t.targetMin}–${t.targetMax}`}`}</span>
-                {desired[t.id] !== undefined ? <span className="font-semibold text-akzent">Wunsch {formatSets(desired[t.id])}</span> : active === t.id ? <span>jetzt verschieben</span> : null}
+                {desired[t.id] !== undefined ? <span className="font-semibold text-akzent">Wunsch {formatSets(desired[t.id])}</span> : active === t.id && !simple ? <span>jetzt verschieben</span> : null}
               </div>
             </li>
           )

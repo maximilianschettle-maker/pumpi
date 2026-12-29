@@ -149,6 +149,11 @@ export default function App() {
     [state],
   )
   const notifyOff = useLiveQuery(async () => (state === 'bereit' ? (await db.settings.get('main'))?.workoutNotify === false : false), [state])
+  // Einfache Ansicht „Warm & Focused": nur ein anderes Aussehen (index.css), die ausführliche Ansicht bleibt unberührt.
+  const simpleView = useLiveQuery(async () => (state === 'bereit' ? (await db.settings.get('main'))?.simpleView === true : false), [state])
+  useEffect(() => {
+    document.documentElement.classList.toggle('ansicht-einfach', simpleView === true)
+  }, [simpleView])
   const showRunning = !!running && !inSession && pathname !== '/'
   const runningId = running?.id
   const runningName = running?.templateName ?? 'Freies Workout'

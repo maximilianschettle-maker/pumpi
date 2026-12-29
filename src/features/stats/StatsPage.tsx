@@ -17,6 +17,10 @@ import LineChart from '../../ui/LineChart.tsx'
 import MuscleMap from '../../ui/MuscleMap.tsx'
 import SportLoad from '../../ui/SportLoad.tsx'
 import { sportTotals } from '../../engine/sportLoad.ts'
+import { MODULE_BY_ID } from '../../sports/index.ts'
+import type { SportId } from '../../types.ts'
+import { FocusCard, sportColor, useSimple } from '../../ui/simple.tsx'
+import VolumeBars from '../../ui/VolumeBars.tsx'
 import { DAYPART_LABEL, LOCATION_LABEL, SKIP_REASON_LABEL, WEEKDAY_SHORT, formatSets } from '../../ui/labels.ts'
 
 const CELL: Record<Ampel, string> = { gruen: 'bg-gruen/20 text-gruen', gelb: 'bg-gelb/20 text-gelb', rot: 'bg-rot/15 text-rot' }
@@ -46,6 +50,7 @@ export default function StatsPage() {
   const [tab, setTab] = useState<'training' | 'koerper'>('training')
   const ai = useAiStatus()
   const review = useAiCall<ReviewAnswer>()
+  const simple = useSimple()
 
   // Übungen mit Historie, die am häufigsten trainierten zuerst
   const trained = useMemo(() => {
@@ -87,6 +92,21 @@ export default function StatsPage() {
   const adh = adherence(data.slots.filter((s) => !s.sport), data.sessions.filter((s) => !s.activity), now)
   const skips = skipAnalysis(data.slots, done, data.skips, now)
   const templateName = (id: string) => templates.find((t) => t.id === id)?.name ?? 'Gelöschte Vorlage'
+  // Einfache Ansicht: Zusammenfassung der laufenden Kalenderwoche aus denselben Daten wie die Tabelle „Volumen pro Woche"
+  const thisWeek = weeks[weeks.length - 1]
+  const weekDone = thisWeek ? done.filter((s) => s.status === 'completed' && new Date(s.startedAt) >= thisWeek.weekStart) : []
+  const sessionMinutes = (s: (typeof done)[number]) =>
+    s.activity?.minutes ?? (s.endedAt ? Math.max(0, Math.round((new Date(s.endedAt).getTime() - new Date(s.startedAt).getTime()) / 60_000)) : 0)
+  const weekMinutes = weekDone.reduce((sum, s) => sum + sessionMinutes(s), 0)
+  const weekIds = new Set(weekDone.map((s) => s.id))
+  const weekSets = logs.filter((l) => weekIds.has(l.sessionId)).length
+  const sportMinutes = new Map<SportId, number>()
+  for (const s of weekDone) {
+    const sportId: SportId = s.sport ?? templates.find((t) => t.id === s.templateId)?.sport ?? 'kraft'
+    sportMinutes.set(sportId, (sportMinutes.get(sportId) ?? 0) + sessionMinutes(s))
+  }
+  const sportRows = [...sportMinutes.entries()].filter(([, m]) => m > 0).sort((a, b) => b[1] - a[1])
+  const sportMax = Math.max(1, ...sportRows.map(([, m]) => m))
   const adhMax = Math.max(1, ...adh.weeks.map((x) => Math.max(x.planned, x.done)))
 
   return (
@@ -110,6 +130,52 @@ export default function StatsPage() {
 
       {tab === 'training' && (
         <>
+
+      {simple && thisWeek && (
+        <>
+          <FocusCard label={`Diese Woche, seit ${dateShort(thisWeek.weekStart)}`} title={weekDone.length === 0 ? 'Noch kein Training' : `${weekDone.length} ${weekDone.length === 1 ? 'Einheit' : 'Einheiten'}`}>
+            {weekDone.length > 0 && (
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div>
+                  <div className="text-2xl font-semibold tabular-nums">{weekMinutes} Min.</div>
+                  <div className="text-sm">Trainingszeit</div>
+                </div>
+                <div>
+                  <div className="text-2xl font-semibold tabular-nums">{weekSets}</div>
+                  <div className="text-sm">{weekSets === 1 ? 'Satz' : 'Sätze'} geloggt</div>
+                </div>
+              </div>
+            )}
+          </FocusCard>
+
+          <section className="space-y-3">
+            <h2 className="ueberschrift">Sätze je Muskelgruppe, diese Woche</h2>
+            <div className="karte space-y-3 p-4">
+              <VolumeBars targets={targets} groups={thisWeek.volume.groups} direct={thisWeek.volume.direct} />
+              <p className="text-xs text-gedimmt">Grün: Ziel erreicht. Orange: über dem Minimum. Rot: darunter. Der dicke Strich ist das Ziel.</p>
+            </div>
+          </section>
+
+          {sportRows.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="ueberschrift">Zeit je Sportart, diese Woche</h2>
+              <ul className="karte space-y-3 p-4">
+                {sportRows.map(([sportId, minutes]) => (
+                  <li key={sportId}>
+                    <div className="flex items-baseline justify-between gap-3 text-sm">
+                      <span>{MODULE_BY_ID.get(sportId)?.name ?? sportId}</span>
+                      <span className="tabular-nums text-gedimmt">{minutes} Min.</span>
+                    </div>
+                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-hoch">
+                      <div className="h-full rounded-full" style={{ width: `${(minutes / sportMax) * 100}%`, backgroundColor: sportColor(sportId) }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
 
       {ai.configured && (
         <section className="space-y-3">

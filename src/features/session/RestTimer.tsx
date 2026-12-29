@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { beepDue } from '../../ui/beep.ts'
 import { notifyRestOver } from '../../ui/notify.ts'
+import { useSimple } from '../../ui/simple.tsx'
 
 interface Props {
   endsAt: number
@@ -18,6 +19,7 @@ interface Props {
 export default function RestTimer({ endsAt, onAdd, onClose, notify }: Props) {
   const [now, setNow] = useState(() => Date.now())
   const fired = useRef(false)
+  const simple = useSimple()
 
   useEffect(() => {
     const i = setInterval(() => setNow(Date.now()), 250)
@@ -45,12 +47,12 @@ export default function RestTimer({ endsAt, onAdd, onClose, notify }: Props) {
     <div
       role="timer"
       aria-label="Pause"
-      className={`mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-2 rounded-3xl ${over ? 'border-2 border-gruen bg-gruen text-grund' : 'rahmen'}`}
+      className={`mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom))] mt-2 rounded-3xl ${over ? 'border-2 border-gruen bg-gruen text-grund' : simple ? 'border border-rand bg-flaeche' : 'rahmen'}`}
     >
       <div className="flex items-center gap-3 px-4 py-3">
         <div className="flex-1">
-          <div className={`text-xs ${over ? 'text-grund/80' : 'text-gedimmt'}`}>{over ? 'Pause vorbei' : 'Pause'}</div>
-          <div className="text-3xl font-bold tabular-nums leading-none">{over ? 'Weiter' : `${mm}:${ss}`}</div>
+          <div className={`${simple ? 'text-sm' : 'text-xs'} ${over ? 'text-grund/80' : 'text-gedimmt'}`}>{over ? 'Pause vorbei' : 'Pause'}</div>
+          <div className={`${simple ? 'text-5xl font-semibold' : 'text-3xl font-bold'} tabular-nums leading-none`}>{over ? 'Weiter' : `${mm}:${ss}`}</div>
         </div>
         {!over && (
           <>

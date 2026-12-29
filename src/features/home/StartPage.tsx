@@ -27,6 +27,9 @@ import DayStrip from './DayStrip.tsx'
 import MuscleMap from '../../ui/MuscleMap.tsx'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 import TermInfo from '../../ui/Term.tsx'
+import { FocusCard, SportStripe } from '../../ui/simple.tsx'
+import type { ReactNode } from 'react'
+import type { SportId } from '../../types.ts'
 import type { PreviewState } from '../session/PreviewPage.tsx'
 import { useWeekPlan, type WeekSlot } from '../week/useWeekPlan.ts'
 
@@ -52,8 +55,83 @@ function storedChoice(today: string): Choice | undefined {
 }
 
 /** Die Empfehlung: groß, mit der einen wichtigsten Taste. „Starten" beginnt sofort, „ansehen" öffnet die Vorschau. */
-function HeroCard({ option, name, adjusted, simple, onStart, onOpen }: { option: Option; name?: string; adjusted?: boolean; simple?: boolean; onStart: () => void; onOpen: () => void }) {
+function HeroCard({ option, name, adjusted, simple, calm, onStart, onOpen }: { option: Option; name?: string; adjusted?: boolean; simple?: boolean; calm?: boolean; onStart: () => void; onOpen: () => void }) {
   const { template } = option
+  if (simple) {
+    // Einfache Ansicht: das Workout als warme Fokuskarte; steht heute etwas anderes vorn, als ruhige Karte.
+    const meta = `${LOCATION_LABEL[template.location]} · ca. ${option.minutes} Min. · ${template.exercises.length} Übungen`
+    const muscles = option.gains.slice(0, 4).map((g) => g.target.label).join(', ')
+    const title = (
+      <>
+        <span className="break-words">{name ?? template.name}</span>
+        {option.trimmed.length > 0 && <span className="text-base font-normal opacity-80"> (gekürzt)</span>}
+        {adjusted && <span className="text-base font-normal opacity-80"> (angepasst)</span>}
+      </>
+    )
+    const sub = (
+      <>
+        <p className="mt-1 text-sm">{name && name !== template.name ? `${template.name} · ` : ''}{meta}</p>
+        {muscles && <p className="mt-0.5 text-sm opacity-80">{muscles}</p>}
+      </>
+    )
+    const why = (
+      <details className="karte px-4">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          Warum dieses Workout?
+          <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
+        </summary>
+        <div className="space-y-2 pb-4">
+          <p className="text-sm">{option.reason}</p>
+          {template.tuned && template.tuned.length > 0 && <p className="text-xs text-gedimmt">Für deine Wochenziele ergänzt: {template.tuned.join(', ')}.</p>}
+          {option.trimmed.length > 0 && <p className="text-xs text-gedimmt">Für die Zeit gekürzt, es entfällt: {option.trimmed.join(', ')}.</p>}
+          {option.gains.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {option.gains.slice(0, 4).map((g) => (
+                <span key={g.target.id} className="chip">
+                  {g.target.label} +{formatSets(option.added[g.target.id])}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </details>
+    )
+    if (calm) {
+      return (
+        <>
+          <div className="karte p-4">
+            <h3 className="text-lg font-semibold leading-snug">{title}</h3>
+            <div className="text-gedimmt">{sub}</div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" onClick={onStart} className="taste-akzent flex-1">
+                <Play size={18} className="fill-grund" aria-hidden /> Workout starten
+              </button>
+              <button type="button" onClick={onOpen} aria-label={`${name ?? template.name} ansehen`} className="taste flex-1">
+                Ansehen &amp; anpassen
+              </button>
+            </div>
+          </div>
+          {why}
+        </>
+      )
+    }
+    return (
+      <>
+        <FocusCard label="Heute" title={title}>
+          {sub}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={onStart} className="taste-dunkel min-h-14 flex-1 text-base">
+              <Play size={18} className="fill-white" aria-hidden /> Workout starten
+            </button>
+            <button type="button" onClick={onOpen} aria-label={`${name ?? template.name} ansehen`} className="taste-fokus-neben min-h-14 flex-1">
+              Ansehen &amp; anpassen
+            </button>
+          </div>
+        </FocusCard>
+        {why}
+      </>
+    )
+  }
   return (
     <div className="karte space-y-2.5 p-5">
       <div className="text-xs font-bold uppercase tracking-wider text-akzent">
@@ -151,11 +229,25 @@ function storedLive(today: string): LiveUnit | undefined {
  * Was heute laut Plan außer Krafttraining ansteht: eine Einheit wie Tanzen oder Pole Dance, oder Stretching.
  * „Starten" lässt die Zeit mitlaufen, „Beenden" trägt die Einheit mit der gemessenen Dauer ein.
  */
-function SportToday({ row, module, suggest, live, now, onStart, onStop }: { row: WeekSlot; module: SportModule; suggest?: { id: string; name: string }; live?: LiveUnit; now: Date; onStart: () => void; onStop: () => void }) {
+function SportToday({ row, module, suggest, live, now, simple, focus, onStart, onStop }: { row: WeekSlot; module: SportModule; suggest?: { id: string; name: string }; live?: LiveUnit; now: Date; simple?: boolean; focus?: boolean; onStart: () => void; onStop: () => void }) {
   // 'stop' = nach dem Beenden, 'late' = ohne Timer nachtragen
   const [form, setForm] = useState<'stop' | 'late' | null>(null)
   const elapsed = live ? Math.max(1, Math.round((now.getTime() - new Date(live.startedAt).getTime()) / 60_000)) : 0
-  const head = (
+  // Einfache Ansicht: als Fokus des Tages warm, sonst ruhig und kleiner. Die ausführliche Ansicht nutzt die bisherigen Klassen.
+  const warm = simple && focus
+  const card = warm ? 'fokus space-y-2.5' : simple ? 'karte space-y-2.5 p-4' : 'karte space-y-2.5 p-5'
+  const main = warm ? 'taste-dunkel !mt-4 min-h-14 w-full text-base' : simple ? 'taste-akzent !mt-3 w-full' : 'taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold'
+  const side = warm ? 'taste-fokus-neben w-full' : 'taste w-full'
+  const text = warm ? 'text-sm' : 'text-sm text-schrift/90'
+  const playFill = warm ? 'fill-white' : 'fill-grund'
+  const head = simple ? (
+    <>
+      <div className={`text-sm font-semibold ${warm ? 'opacity-80' : 'text-gedimmt'}`}>
+        {live ? 'Läuft' : focus ? 'Heute' : 'Später'} · {timeOf(row.start)} · {row.slot.maxMinutes} Min.
+      </div>
+      <div className={`break-words font-semibold leading-tight ${warm ? 'text-2xl' : 'text-lg'}`}>{module.name}</div>
+    </>
+  ) : (
     <>
       <div className="text-xs font-bold uppercase tracking-wider text-akzent">
         {live ? 'Läuft' : 'Heute'} · {timeOf(row.start)} · {row.slot.maxMinutes} Min.
@@ -165,25 +257,25 @@ function SportToday({ row, module, suggest, live, now, onStart, onStop }: { row:
   )
   if (!module.activity) {
     return (
-      <div className="karte space-y-2.5 p-5">
+      <div className={card}>
         {head}
         {suggest ? (
           <>
-            <p className="text-sm text-schrift/90">
+            <p className={text}>
               Heute im Plan: <span className="font-semibold">{suggest.name}</span>. Die aktiv arbeitenden Muskeln zählen in dein Wochenvolumen. Ein anderes Workout wählst du unter Woche am Termin.
             </p>
-            <Link to={`/dehnen/workout/${suggest.id}`} className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
-              <Play size={22} className="fill-grund" aria-hidden /> Ansehen
+            <Link to={`/dehnen/workout/${suggest.id}`} className={main}>
+              <Play size={22} className={playFill} aria-hidden /> Ansehen
             </Link>
-            <Link to={`/dehnen/generator`} className="taste w-full">
+            <Link to={`/dehnen/generator`} className={side}>
               Für {row.slot.maxMinutes} Min. selbst zusammenstellen
             </Link>
           </>
         ) : (
           <>
-            <p className="text-sm text-schrift/90">Steht heute in deinem Plan. Wähle eine Routine oder ein Workout, oder stell dir eines für deine Zeit zusammen.</p>
-            <Link to="/dehnen" className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
-              <Play size={22} className="fill-grund" aria-hidden /> Starten
+            <p className={text}>Steht heute in deinem Plan. Wähle eine Routine oder ein Workout, oder stell dir eines für deine Zeit zusammen.</p>
+            <Link to="/dehnen" className={main}>
+              <Play size={22} className={playFill} aria-hidden /> Starten
             </Link>
           </>
         )}
@@ -210,22 +302,47 @@ function SportToday({ row, module, suggest, live, now, onStart, onStop }: { row:
     )
   }
   return (
-    <div className={`karte space-y-2.5 p-5 ${live ? 'border-akzent' : ''}`}>
+    <div className={`${card} ${live && !warm ? 'border-akzent' : ''}`}>
       {head}
-      <p className="text-sm text-schrift/90">{live ? `Seit ${elapsed} Min. Wenn du fertig bist, trägst du nur noch die Intensität ein.` : 'Steht heute in deinem Plan.'}</p>
+      <p className={text}>{live ? `Seit ${elapsed} Min. Wenn du fertig bist, trägst du nur noch die Intensität ein.` : 'Steht heute in deinem Plan.'}</p>
       {live ? (
-        <button type="button" onClick={() => setForm('stop')} className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
+        <button type="button" onClick={() => setForm('stop')} className={main}>
           Beenden und eintragen
         </button>
       ) : (
-        <button type="button" onClick={onStart} className="taste-akzent !mt-4 min-h-[4.5rem] w-full font-display text-xl font-bold">
-          <Play size={22} className="fill-grund" aria-hidden /> Starten
+        <button type="button" onClick={onStart} className={main}>
+          <Play size={22} className={playFill} aria-hidden /> Starten
         </button>
       )}
-      <button type="button" onClick={live ? onStop : () => setForm('late')} className="taste w-full">
+      <button type="button" onClick={live ? onStop : () => setForm('late')} className={side}>
         {live ? 'Abbrechen' : 'Schon gemacht? Ohne Timer eintragen'}
       </button>
     </div>
+  )
+}
+
+/** Kachel einer Sportart im zweispaltigen Raster der einfachen Ansicht: Farbstreifen, Name, Stand; optional eine Taste (Plus). */
+function SportTile({ sport, name, to, action, highlight, children }: { sport: SportId; name: string; to?: string; action?: ReactNode; highlight?: boolean; children: ReactNode }) {
+  const body = (
+    <>
+      <SportStripe sport={sport} />
+      <div className="min-w-0 flex-1">
+        <div className="break-words text-base font-semibold leading-snug">{name}</div>
+        <div className="mt-1">{children}</div>
+        {action && <div className="mt-2">{action}</div>}
+      </div>
+    </>
+  )
+  const frame = `karte flex min-h-24 gap-3 p-3 ${highlight ? '!border-gruen' : ''}`
+  if (to && !action) {
+    return (
+      <Link to={to} className={`${frame} active:opacity-70`}>
+        {body}
+      </Link>
+    )
+  }
+  return (
+    <div className={frame}>{body}</div>
   )
 }
 
@@ -428,9 +545,11 @@ export default function StartPage() {
   const sportSection = sportToday.length > 0 && (
       <section className="space-y-3">
         <h2 className="ueberschrift">{trainFirst ? 'Später heute' : 'Heute im Plan'}</h2>
-        {sportToday.map(({ row, module }) => (
+        {sportToday.map(({ row, module }, index) => (
           <SportToday
             key={row.slot.id}
+            simple={simple}
+            focus={!trainFirst && !running && (index === 0 || live?.slotId === row.slot.id)}
             row={row}
             module={module}
             suggest={module.id === 'stretching' ? (row.flex && (row.flexPinned || (exercises && blockedNow && tiredMuscles(row.flex.exercises, exercises, blockedNow).length === 0)) ? row.flex : (flexToday ?? row.flex)) : undefined}
@@ -447,8 +566,8 @@ export default function StartPage() {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-xs font-semibold uppercase tracking-wider text-gedimmt">{now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          <h1 className="mt-1 truncate text-4xl font-bold leading-none">{settings.name ? `Hallo ${settings.name}` : 'Pumpi'}</h1>
+          <div className={simple ? 'text-sm text-gedimmt' : 'text-xs font-semibold uppercase tracking-wider text-gedimmt'}>{now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <h1 className={simple ? 'mt-1 break-words' : 'mt-1 truncate text-4xl font-bold leading-none'}>{settings.name ? `Hallo ${settings.name}` : 'Pumpi'}</h1>
         </div>
         {!simple && (
           <span className="chip shrink-0">
@@ -486,7 +605,7 @@ export default function StartPage() {
           <div className="flex gap-3">
             <Lightbulb size={20} className="mt-0.5 shrink-0 text-gelb" aria-hidden />
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-gedimmt">Tipp der Woche</div>
+              <div className={simple ? 'text-sm font-semibold' : 'text-xs font-semibold uppercase tracking-wider text-gedimmt'}>Tipp der Woche</div>
               <p className="mt-1 text-sm">{tip.text}</p>
             </div>
           </div>
@@ -527,7 +646,18 @@ export default function StartPage() {
         </div>
       )}
 
-      {running && (
+      {running && simple && (
+        <FocusCard label="Training läuft" title={<span className="break-words">{running.templateName ?? 'Freies Workout'}</span>}>
+          <p className="mt-1 text-sm">
+            seit {sessionMinutes(running, now)} Min. · {setsLabel(setCounts.get(running.id) ?? 0)}
+          </p>
+          <Link to={`/training/${running.id}`} className="taste-dunkel mt-4 min-h-14 w-full text-base">
+            <Play size={18} className="fill-white" aria-hidden /> Weiter trainieren
+          </Link>
+        </FocusCard>
+      )}
+
+      {running && !simple && (
         <Link to={`/training/${running.id}`} className="karte flex items-center gap-3 border-akzent bg-akzent/10 p-4 active:opacity-70">
           <div className="min-w-0 flex-1">
             <div className="text-xs font-semibold uppercase tracking-wider text-akzent">Training läuft</div>
@@ -597,7 +727,7 @@ export default function StartPage() {
                   ein freies Workout.
                 </p>
               ) : (
-                <HeroCard simple={simple} option={options[0]} name={options[0] === planned ? plannedName : undefined} adjusted={options[0] === planned && !!todaysSlot?.assignment?.adjusted} onStart={() => void startNow(options[0])} onOpen={() => open(options[0])} />
+                <HeroCard simple={simple} calm={!trainFirst && sportToday.length > 0} option={options[0]} name={options[0] === planned ? plannedName : undefined} adjusted={options[0] === planned && !!todaysSlot?.assignment?.adjusted} onStart={() => void startNow(options[0])} onOpen={() => open(options[0])} />
               )}
             </>
           )}
@@ -675,6 +805,109 @@ export default function StartPage() {
 
       {(hasSkills || stretchGoal !== undefined || activities.length > 0 || profile?.some((p) => p.sport === 'akrobatik')) && <h2 className="ueberschrift -mb-3">Deine Sportarten</h2>}
 
+      {simple && (
+        <div className="grid grid-cols-2 gap-3">
+          {hasSkills && (
+            <SportTile sport="calisthenics" to="/skills" name={skillSports} highlight={!!skillReady}>
+              <div className="text-sm">{skillReady ? `${skillReady.name}: bereit für die nächste Stufe` : skills.length > 0 ? `${skills.length} Skills in Arbeit` : 'Skills'}</div>
+              <div className="mt-0.5 text-xs text-gedimmt">{skills.length > 0 ? skills.map((k) => k.name).join(', ') : 'Such dir einen Skill aus der Bibliothek aus.'}</div>
+            </SportTile>
+          )}
+          {stretchGoal !== undefined && (
+            <SportTile sport="stretching" to="/dehnen" name="Flexibility &amp; Mobility">
+              <div className="text-sm tabular-nums">
+                {stretchMinutes} / {stretchGoal} Min.
+              </div>
+              <div className="mt-0.5 text-xs text-gedimmt">in 7 Tagen</div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-hoch">
+                <div className={`h-full rounded-full ${stretchMinutes >= stretchGoal ? 'bg-gruen' : 'bg-akzent'}`} style={{ width: `${Math.min(100, (stretchMinutes / Math.max(1, stretchGoal)) * 100)}%` }} />
+              </div>
+            </SportTile>
+          )}
+          {profile?.some((p) => p.sport === 'akrobatik') && (
+            <SportTile sport="akrobatik" to="/beweglichkeit?gruppe=akrobatik" name="Akrobatik">
+              <div className="text-sm">Ziele &amp; Messwerte</div>
+              <div className="mt-0.5 text-xs text-gedimmt">Radschlag, Brücke, Bogengang, Needle, Scorpion</div>
+            </SportTile>
+          )}
+          {activities.map((m) => {
+            const goal = profile?.find((p) => p.sport === m.id)?.sessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK
+            const done = activityCount(history.sessions, m.id, addDays(now, -7), now)
+            return (
+              <SportTile
+                key={m.id}
+                sport={m.id}
+                name={m.name}
+                action={
+                  <button type="button" aria-label={`${m.name} eintragen`} onClick={() => setUnit(m)} className="flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-hoch text-sm font-semibold text-schrift active:opacity-70">
+                    <Plus size={18} aria-hidden /> Eintragen
+                  </button>
+                }
+              >
+                <div className="text-sm tabular-nums">
+                  {done} / {goal} Einheiten
+                </div>
+                <div className="mt-0.5 text-xs text-gedimmt">in 7 Tagen</div>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-hoch">
+                  <div className={`h-full rounded-full ${done >= goal ? 'bg-gruen' : 'bg-akzent'}`} style={{ width: `${Math.min(100, (done / goal) * 100)}%` }} />
+                </div>
+              </SportTile>
+            )
+          })}
+          {activities.length > 0 && profile?.some((p) => p.sport === 'pole') && (
+            <SportTile sport="pole" to="/pole" name="Pole Dance">
+              <div className="text-sm">{(settings.poleFigures ?? []).length > 0 ? `Figuren: ${(settings.poleFigures ?? []).length} in Arbeit` : 'Figuren'}</div>
+              <div className="mt-0.5 text-xs text-gedimmt">Zeichnung, Hinweise, dein Stand je Seite</div>
+            </SportTile>
+          )}
+          {activities
+            .filter((m) => (sharedWorkouts ?? []).some((t) => t.sports?.includes(m.id)))
+            .map((m) => {
+              const list = (sharedWorkouts ?? []).filter((t) => t.sports?.includes(m.id))
+              return (
+                <SportTile key={`w-${m.id}`} sport={m.id} to={`/workouts/${m.id}`} name={m.name}>
+                  <div className="text-sm">{list.length} Workouts</div>
+                  <div className="mt-0.5 text-xs text-gedimmt">{[...new Set(list.map((t) => t.category ?? 'Workouts'))].join(', ')}</div>
+                </SportTile>
+              )
+            })}
+        </div>
+      )}
+      {simple && activities.length > 0 && (
+        <section className="space-y-3">
+          {sport.count > 0 && (
+            <p className="text-xs text-gedimmt tabular-nums">
+              Letzte 7 Tage: {sport.minutes} Min.
+              {sport.kcalActive > 0 ? `, ca. ${sport.kcalActive} kcal aktiv (${sport.kcalTotal} gesamt)` : ''}
+              {sport.withoutWeight > 0 ? '. Für die Kalorien fehlt das Körpergewicht (Profil).' : '.'}{' '}
+              <Link to="/stats" className="underline">
+                Belastung je Muskel
+              </Link>
+            </p>
+          )}
+          {unit ? (
+            <div className="karte space-y-3 border-akzent p-4">
+              <div className="font-semibold">{unit.name}</div>
+              <ActivityForm
+                module={unit}
+                minutes={unit.activity!.defaultMinutes}
+                day={today}
+                maxDay={today}
+                onCancel={() => setUnit(null)}
+                onSubmit={async (v) => {
+                  // heute: gerade zu Ende gegangen; an früheren Tagen: abends
+                  const start = v.day === today ? new Date(now.getTime() - v.minutes * 60_000) : new Date(`${v.day}T19:00:00`)
+                  await logActivity(db, unit.id, { start, minutes: v.minutes, intensity: v.intensity, effort: v.effort, strained: v.strained })
+                  setUnit(null)
+                }}
+              />
+            </div>
+          ) : null}
+        </section>
+      )}
+
+      {!simple && (
+        <>
       {hasSkills && (
         <section className="space-y-3">
           <Link to="/skills" className={`karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70 ${skillReady ? 'border-gruen' : ''}`}>
@@ -805,6 +1038,9 @@ export default function StartPage() {
             </div>
           ) : null}
         </section>
+      )}
+
+        </>
       )}
 
       {simple && (

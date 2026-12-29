@@ -2,6 +2,7 @@ import { exerciseActive, profileOf } from '../sports/profile.ts'
 import type { Exercise, Location, MuscleId, Settings, TemplateExercise, VolumeTarget, WorkoutTemplate } from '../types.ts'
 import { estimateMinutes } from './duration.ts'
 import { withGear } from './gear.ts'
+import { sameMove } from './similar.ts'
 import { LEG_MUSCLES } from './recovery.ts'
 import { isLegTarget } from './score.ts'
 import { groupWeight } from './volume.ts'
@@ -125,11 +126,14 @@ export function tuneWeek(input: TuneInput): Map<string, WorkoutTemplate> {
       const list = lists.get(item.id)!
       const regions = new Set(list.flatMap((te) => exercises.get(te.exerciseId)?.primaryMuscles ?? []).map(regionOf))
       const present = new Set(list.map((te) => te.exerciseId))
+      const inList = list.flatMap((te) => exercises.get(te.exerciseId) ?? [])
       for (const ex of pool) {
         if (present.has(ex.id) || !ex.locations.includes(item.location) || groupWeight(ex, target.muscles) < 1) continue
         // Rumpf passt überall dazu, alles andere nur in ein Workout desselben Körperbereichs
         if (ex.primaryMuscles.some((m) => regionOf(m) !== 'rumpf' && !regions.has(regionOf(m)))) continue
         if (ex.primaryMuscles.some((m) => item.blocked.includes(m))) continue
+        // keine zweite Fassung derselben Bewegung (zwei Dips-Arten hintereinander)
+        if (inList.some((other) => sameMove(ex, other))) continue
         const effects = sideEffects(ex, sets, groups)
         if (effects.over) continue
         const apply = (l: TemplateExercise[]) => [...l, { exerciseId: ex.id, sets, repMin: ex.repMin, repMax: ex.repMax }]

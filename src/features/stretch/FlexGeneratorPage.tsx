@@ -13,6 +13,7 @@ import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
 import type { WorkoutTemplate } from '../../types.ts'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
 import { useBlockedMuscles } from './useBlocked.ts'
+import { ChoiceCards, FocusCard } from '../../ui/simple.tsx'
 
 const MINUTES = [15, 20, 30, 45, 60]
 
@@ -54,6 +55,7 @@ export default function FlexGeneratorPage() {
     exercises: result.exercises,
   }
   const empty = result.exercises.length === 0
+  const simple = settings.simpleView === true
 
   return (
     <div className="space-y-6">
@@ -65,8 +67,9 @@ export default function FlexGeneratorPage() {
       </div>
 
       <section className="space-y-2">
-        <h2 className="ueberschrift">Zeit</h2>
-        <div className="flex rounded-xl bg-hoch p-1" role="group" aria-label="Dauer in Minuten">
+        <h2 className="ueberschrift">{simple ? 'Wie viel Zeit hast du?' : 'Zeit'}</h2>
+        {simple && <ChoiceCards label="Dauer in Minuten" value={minutes} onChange={setMinutes} options={MINUTES.map((m) => ({ value: m, label: '', big: String(m), unit: 'Min.' }))} />}
+        <div className={simple ? 'hidden' : 'flex rounded-xl bg-hoch p-1'} role="group" aria-label="Dauer in Minuten">
           {MINUTES.map((m) => (
             <button key={m} type="button" aria-pressed={minutes === m} onClick={() => setMinutes(m)} className={`min-h-10 flex-1 rounded-lg text-sm font-semibold tabular-nums ${minutes === m ? 'bg-akzent text-grund' : 'text-gedimmt'}`}>
               {m}
@@ -76,7 +79,7 @@ export default function FlexGeneratorPage() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="ueberschrift">Schwerpunkte</h2>
+        <h2 className="ueberschrift">{simple ? 'Was möchtest du verbessern?' : 'Schwerpunkte'}</h2>
         {mine.length === 0 ? (
           <p className="karte p-4 text-sm text-gedimmt">
             Du hast noch keine Ziele gewählt; das Workout wird allgemein gemischt.{' '}
@@ -94,7 +97,7 @@ export default function FlexGeneratorPage() {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setPicked(on ? goals.filter((x) => x !== g).map((x) => x.id) : [...goals.map((x) => x.id), g.id])}
-                  className={`min-h-10 rounded-full border px-3 text-sm font-semibold ${on ? 'border-akzent bg-akzent/15 text-akzent' : 'border-rand bg-hoch text-gedimmt'}`}
+                  className={`${simple ? 'min-h-11 px-4' : 'min-h-10 px-3'} rounded-full border text-sm font-semibold ${on ? 'border-akzent bg-akzent/15 text-akzent' : 'border-rand bg-hoch text-gedimmt'}`}
                 >
                   {g.name}
                 </button>
@@ -116,7 +119,7 @@ export default function FlexGeneratorPage() {
         <p className="karte border-gelb/40 bg-gelb/10 p-4 text-sm">Dafür bleibt nichts übrig. Nimm einen Schwerpunkt dazu oder gib eine Sperre wieder frei.</p>
       ) : (
         <>
-          <div className="flex flex-wrap gap-1.5">
+          <div className={simple ? 'hidden' : 'flex flex-wrap gap-1.5'}>
             <span className="chip">ca. {flexMinutes(template, exercises)} Min.</span>
             <span className="chip">{result.exercises.length} Übungen</span>
           </div>
@@ -148,6 +151,42 @@ export default function FlexGeneratorPage() {
         Schwindel brichst du die Übung ab.
       </p>
 
+      {simple ? (
+        <FocusCard label="Deine Auswahl" title={empty ? 'Noch kein Workout' : `ca. ${flexMinutes(template, exercises)} Min. · ${result.exercises.length} Übungen`} className="space-y-3">
+          <p className="text-sm">
+            {minutes} Min. gewünscht · {goals.length > 0 ? goals.map((g) => g.name).join(', ') : 'allgemein gemischt'}
+          </p>
+          {running ? (
+            <Link to={`/training/${running.id}`} className="taste-dunkel w-full">
+              Es läuft schon ein Training: dorthin wechseln
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="taste-dunkel w-full"
+              disabled={empty}
+              onClick={async () => {
+                const session = await startSession(db, template, exercises)
+                navigate(`/training/${session.id}`)
+              }}
+            >
+              <Play size={18} aria-hidden /> Workout starten
+            </button>
+          )}
+          <button
+            type="button"
+            className="taste-fokus-neben w-full"
+            disabled={empty}
+            onClick={async () => {
+              const copy = await saveFlexCopy(db, template, name, result.exercises)
+              navigate(`/dehnen/workout/${copy.id}`)
+            }}
+          >
+            Als eigenes Workout speichern
+          </button>
+        </FocusCard>
+      ) : (
+        <>
       <button
         type="button"
         className="taste w-full"
@@ -175,6 +214,8 @@ export default function FlexGeneratorPage() {
         >
           <Play size={18} aria-hidden /> Workout starten
         </button>
+      )}
+        </>
       )}
     </div>
   )

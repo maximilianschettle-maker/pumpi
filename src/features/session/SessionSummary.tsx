@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, Minus, Pencil, Sparkles, Trash2, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
+import { ArrowLeft, Check, Minus, Pencil, Sparkles, Trash2, TrendingDown, TrendingUp, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useExerciseMap, useProfile, useSettings, useTargets } from '../../db/hooks.ts'
@@ -19,6 +19,7 @@ import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Session, SetLog } from '../../types.ts'
 import { LOCATION_LABEL, setsLabel } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
+import { useSimple } from '../../ui/simple.tsx'
 
 const TREND: Record<Trend, { icon: typeof TrendingUp; color: string; label: string }> = {
   up: { icon: TrendingUp, color: 'text-gruen', label: 'Gesteigert' },
@@ -46,6 +47,7 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
   const stretching = useProfile()?.some((p) => p.sport === 'stretching')
   const targets = useTargets()
   const settings = useSettings()
+  const simple = useSimple()
   const bodyWeight = useLiveQuery(async () => (await db.bodyWeights.orderBy('date').last()) ?? null, [])
   const strength = !session.activity && !session.stretch
   // Flexibility-Workout: zählt als Stretching, zeigt aber wie ein Training seine Übungen und Sätze
@@ -92,6 +94,28 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
         </Link>
         <h1 className="text-2xl font-bold">{session.templateName ?? 'Freies Workout'}</h1>
         <p className="mt-1 text-sm text-gedimmt">{date}</p>
+        {simple && (!session.activity || flex) && (
+          <div className="karte mt-3 p-4">
+            <div className={`flex items-center gap-1.5 text-sm font-semibold ${session.status === 'aborted' ? 'text-gelb' : 'text-gruen'}`}>
+              {session.status !== 'aborted' && <Check size={16} strokeWidth={3} aria-hidden />}
+              {session.status === 'aborted' ? 'Abgebrochen' : 'Geschafft'}
+            </div>
+            <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div>
+                <div className="text-3xl font-semibold tabular-nums leading-none">{sessionMinutes(session)}</div>
+                <div className="mt-1 text-xs text-gedimmt">Minuten</div>
+              </div>
+              <div>
+                <div className="text-3xl font-semibold tabular-nums leading-none">{logs.length}</div>
+                <div className="mt-1 text-xs text-gedimmt">{logs.length === 1 ? 'Satz' : 'Sätze'}</div>
+              </div>
+              <div>
+                <div className="text-3xl font-semibold tabular-nums leading-none">{review ? review.exercises.filter((e) => e.record).length : '–'}</div>
+                <div className="mt-1 text-xs text-gedimmt">Bestleistungen</div>
+              </div>
+            </div>
+          </div>
+        )}
         <div className="mt-2 flex flex-wrap gap-1.5">
           {!session.activity && <span className="chip">{LOCATION_LABEL[session.location]}</span>}
           {(!session.stretch || flex) && <span className="chip">{sessionMinutes(session)} Min.</span>}
@@ -237,6 +261,12 @@ export default function SessionSummary({ session, onEdit }: { session: Session; 
           <h2 className="ueberschrift">Notiz</h2>
           <p className="karte whitespace-pre-wrap p-4 text-sm">{session.notes}</p>
         </section>
+      )}
+
+      {simple && (
+        <Link to={back ?? '/'} className="taste-akzent w-full text-base">
+          Fertig
+        </Link>
       )}
 
       {strength && onEdit && (

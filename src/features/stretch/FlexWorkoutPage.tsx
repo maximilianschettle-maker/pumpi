@@ -14,6 +14,7 @@ import { useBlockedMuscles } from './useBlocked.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { MuscleId } from '../../types.ts'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
+import { ChoiceCards } from '../../ui/simple.tsx'
 
 const LENGTHS: { id: FlexLength; label: string }[] = [
   { id: 'kurz', label: 'Kurz' },
@@ -39,6 +40,8 @@ export default function FlexWorkoutPage() {
   // Name für „als eigenes Workout speichern"; null = Eingabe zu
   const [saveName, setSaveName] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // einfache Ansicht: Phasen sind zugeklappte Karten; hier stehen die geöffneten
+  const [openPhases, setOpenPhases] = useState<ReadonlySet<number>>(new Set())
   // alle Übungen mit den Sätzen der gewählten Länge (auch die weggelassenen, damit man sie zurückholen kann)
   // gesperrte Übungen sind schon ersetzt oder entfernt, bevor Länge und Weglassen greifen
   const unlocked = useMemo(() => (template && exercises ? applyLocks(template.exercises, exercises, settings?.flexLocks) : { list: [], changes: [] }), [template, exercises, settings])
@@ -159,7 +162,20 @@ export default function FlexWorkoutPage() {
 
       <section className="space-y-2">
         <h2 className="ueberschrift">Heute anpassen</h2>
-        <div className="flex rounded-xl bg-hoch p-1" role="group" aria-label="Länge des Workouts">
+        {simple && (
+          <ChoiceCards
+            label="Länge des Workouts"
+            value={length}
+            onChange={setLength}
+            options={LENGTHS.map((l) => ({
+              value: l.id,
+              label: l.label,
+              big: String(flexMinutes({ exercises: adjustFlex(unlocked.list, l.id, omitted) }, exercises)),
+              unit: 'Min.',
+            }))}
+          />
+        )}
+        <div className={simple ? 'hidden' : 'flex rounded-xl bg-hoch p-1'} role="group" aria-label="Länge des Workouts">
           {LENGTHS.map((l) => (
             <button
               key={l.id}
@@ -180,7 +196,84 @@ export default function FlexWorkoutPage() {
         </p>
       </section>
 
-      {groups.map((g, i) => (
+      {simple && groups.length > 1 && (
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="ueberschrift">Ablauf</h2>
+          <button
+            type="button"
+            className="min-h-11 px-1 text-sm text-akzent"
+            onClick={() => setOpenPhases(openPhases.size === groups.length ? new Set() : new Set(groups.map((_, i) => i)))}
+          >
+            {openPhases.size === groups.length ? 'Alle schließen' : 'Alle öffnen'}
+          </button>
+        </div>
+      )}
+      {simple &&
+        groups.map((g, i) => {
+          const open = openPhases.has(i) || groups.length === 1
+          const todo = g.items.filter((te) => !omitted.has(te.exerciseId))
+          return (
+            <section key={i} className={`karte overflow-hidden ${i > 0 || groups.length > 1 ? '!mt-2' : ''}`}>
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() =>
+                  setOpenPhases((old) => {
+                    const next = new Set(old)
+                    if (next.has(i)) next.delete(i)
+                    else next.add(i)
+                    return next
+                  })
+                }
+                className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left active:opacity-70"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{g.phase ? PHASE_LABEL[g.phase] : 'Übungen'}</span>
+                  <span className="mt-0.5 block text-sm tabular-nums text-gedimmt">
+                    {todo.length === 1 ? '1 Übung' : `${todo.length} Übungen`} · ca. {Math.round(flexSeconds(todo, exercises) / 60)} Min.
+                  </span>
+                </span>
+                <ChevronDown size={18} className={`shrink-0 text-gedimmt ${open ? 'rotate-180' : ''}`} aria-hidden />
+              </button>
+              {open && (
+                <ul className="divide-y divide-white/10 border-t border-white/10">
+            {g.items.map((te) => {
+              const ex = exercises.get(te.exerciseId)
+              if (!ex) return null
+              const out = omitted.has(te.exerciseId)
+              return (
+                <li key={te.exerciseId} className="flex items-center gap-1 py-2 pl-4 pr-1">
+                  <div className={`min-w-0 flex-1 ${out ? 'opacity-50' : ''}`}>
+                    <div className={`font-medium leading-snug ${out ? 'line-through' : ''}`}>{ex.name}</div>
+                    <div className="mt-0.5 text-xs tabular-nums text-gedimmt">{out ? 'heute weggelassen' : flexDose(te, ex)}</div>
+                  </div>
+                  <InfoButton exercise={ex} />
+                  <button
+                    type="button"
+                    aria-label={out ? `${ex.name} doch machen` : `${ex.name} heute weglassen`}
+                    aria-pressed={out}
+                    onClick={() =>
+                      setOmitted((old) => {
+                        const next = new Set(old)
+                        if (out) next.delete(te.exerciseId)
+                        else next.add(te.exerciseId)
+                        return next
+                      })
+                    }
+                    className="flex h-11 w-11 shrink-0 items-center justify-center text-gedimmt active:opacity-70"
+                  >
+                    {out ? <Plus size={18} aria-hidden /> : <Minus size={18} aria-hidden />}
+                  </button>
+                </li>
+              )
+            })}
+                </ul>
+              )}
+            </section>
+          )
+        })}
+      {!simple &&
+        groups.map((g, i) => (
         <section key={i} className="space-y-2">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="ueberschrift">{g.phase ? PHASE_LABEL[g.phase] : 'Übungen'}</h2>

@@ -8,6 +8,7 @@ import { useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { formatKg } from '../../engine/progression.ts'
 import { GearSection, SportsSection } from './sections.tsx'
+import { useSimple } from '../../ui/simple.tsx'
 
 function Row({ to, title, text }: { to: string; title: string; text: string }) {
   return (
@@ -28,6 +29,7 @@ export default function ProfilePage() {
   const weight = useLiveQuery(async () => (await db.bodyWeights.orderBy('date').last()) ?? null, [])
   const [name, setName] = useState<string | null>(null)
   const [kg, setKg] = useState('')
+  const simple = useSimple()
   if (!profile || !settings || weight === undefined) return null
   const parsedKg = Number.parseFloat(kg.replace(',', '.'))
 
@@ -56,6 +58,37 @@ export default function ProfilePage() {
             />
           </label>
           <BodyFormPicker settings={settings} />
+          {simple ? (
+            <div>
+              <span className="mb-2 block text-sm font-semibold">Darstellung</span>
+              <div className="space-y-2" role="group" aria-label="Ansicht">
+                {(
+                  [
+                    [true, 'Einfache Ansicht', 'Dieselben Funktionen und Informationen, aber weniger Text auf einmal. Erklärungen öffnest du bei Bedarf über das Info-Symbol oder einen Aufklapper.'],
+                    [false, 'Ausführliche Ansicht', 'Die bisherige Ansicht: Sätze je Muskelgruppe, Begründungen und Hinweise des Planers stehen direkt da.'],
+                  ] as const
+                ).map(([value, label, text]) => {
+                  const on = (settings.simpleView === true) === value
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => void db.settings.update('main', { simpleView: value })}
+                      className={`flex min-h-14 w-full items-start gap-3 rounded-2xl border p-3 text-left active:opacity-70 ${on ? 'border-akzent bg-akzent/10' : 'border-rand'}`}
+                    >
+                      <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${on ? 'border-akzent' : 'border-gedimmt'}`}>{on && <span className="h-2.5 w-2.5 rounded-full bg-akzent" />}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold">{label}</span>
+                        <span className="mt-0.5 block text-xs text-gedimmt">{text}</span>
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="mt-1.5 text-xs text-gedimmt">Beim Umschalten ändert sich nur das Aussehen. Deine Daten bleiben, wie sie sind.</p>
+            </div>
+          ) : (
           <div>
             <span className="mb-1 block text-xs text-gedimmt">Ansicht</span>
             <div className="flex rounded-2xl bg-hoch p-1" role="group" aria-label="Ansicht">
@@ -79,9 +112,10 @@ export default function ProfilePage() {
             <p className="mt-1.5 text-xs text-gedimmt">
               {settings.simpleView === true
                 ? 'Start, Woche und Plan zeigen nur, was ansteht. Zahlen zum Volumen und Begründungen stehen in der Vorschau und unter Stats.'
-                : 'Start, Woche und Plan zeigen auch Sätze je Muskelgruppe, Begründungen und Hinweise des Planers.'}
+                : 'Start, Woche und Plan zeigen auch Sätze je Muskelgruppe, Begründungen und Hinweise des Planers. Die einfache Ansicht bietet dasselbe in ruhigerem Aussehen und mit weniger Text auf einmal.'}
             </p>
           </div>
+          )}
           <div>
             <span className="mb-1 block text-xs text-gedimmt">Supersätze (zwei Übungen im Wechsel, spart Zeit)</span>
             <div className="flex rounded-2xl bg-hoch p-1" role="group" aria-label="Supersätze">

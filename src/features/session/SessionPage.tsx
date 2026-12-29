@@ -138,6 +138,10 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
   // Warm-up auf- oder zugeklappt; ohne eigene Wahl klappt es zu, sobald alles abgehakt ist
   const [warmOpen, setWarmOpen] = useState<boolean | null>(null)
   const [clock, setClock] = useState<Clock | null>(null)
+  // Einfache Ansicht: welche Übung (bzw. welcher Supersatz) der Nutzer selbst aufgeklappt hat. Reiner Anzeige-Zustand.
+  // einfache Ansicht: die sichtbare Beschwerden-Taste fragt erst nach, damit ein Fehltipp nichts sperrt
+  const [askLock, setAskLock] = useState<string | null>(null)
+  const [picked, setPicked] = useState<{ index: number; wasDone: boolean } | null>(null)
 
   useWakeLock(!editing)
   useEffect(() => cancelBeep, [])
@@ -270,6 +274,22 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
     return `${formatKg(first)} kg × 8${second ? `, dann ${formatKg(second)} kg × 4` : ''}`
   }
 
+  // Einfache Ansicht: eine Übung im Fokus, die übrigen als kompakte Zeilen. Beim nachträglichen Bearbeiten bleibt alles offen.
+  const focusOn = settings?.simpleView === true && !editing
+  const exerciseDone = (p: PlannedExercise) => skipped.has(p.exerciseId) || todayFor(p.exerciseId).length >= p.sets
+  const blockDone = (b: PlannedExercise[]) => b.every(exerciseDone)
+  const firstOpen = blocks.findIndex((b) => !blockDone(b))
+  // die eigene Wahl gilt, solange die Übung offen ist oder schon fertig war, als man sie antippte; wird sie fertig, geht es zur nächsten offenen
+  const pickedValid = picked !== null && picked.index < blocks.length && (picked.wasDone || !blockDone(blocks[picked.index]))
+  const focusIndex = pickedValid ? picked.index : firstOpen
+  // der zuletzt geloggte Satz bleibt sichtbar, bis RIR bzw. Intensität eingetragen ist oder der nächste Satz kommt
+  const lastUnrated = lastLog && (exercises.get(lastLog.exerciseId)?.flex ? lastLog.feel === undefined : lastLog.rir === undefined)
+  const ratingIndex = lastUnrated ? blocks.findIndex((b) => b.some((p) => p.exerciseId === lastLog.exerciseId)) : -1
+  const active = session.plannedExercises.filter((p) => !skipped.has(p.exerciseId))
+  const doneCount = active.filter((p) => todayFor(p.exerciseId).length >= p.sets).length
+  const focusIds = new Set((blocks[focusIndex] ?? []).map((p) => p.exerciseId))
+  const focusPhase = blocks[focusIndex]?.[0].phase
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
@@ -283,7 +303,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
           </Link>
         )}
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-xl font-bold">{session.templateName ?? 'Freies Workout'}</h1>
+          <h1 className={`${focusOn ? 'break-words' : 'truncate'} text-xl font-bold`}>{session.templateName ?? 'Freies Workout'}</h1>
           <div className="text-xs text-gedimmt">
             {session.isDeload && <span className="font-semibold text-akzent">Deload · </span>}
             {editing ? (
@@ -409,9 +429,55 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
         </button>
       )}
 
+      {focusOn && active.length > 0 && (
+        <div className="space-y-1.5" aria-label="Fortschritt im Workout">
+          <div className="flex gap-1" aria-hidden>
+            {active.map((p) => (
+              <span
+                key={p.exerciseId}
+                className={`h-1.5 flex-1 rounded-full ${todayFor(p.exerciseId).length >= p.sets ? 'bg-gruen' : focusIds.has(p.exerciseId) ? 'bg-akzent' : 'bg-hoch'}`}
+              />
+            ))}
+          </div>
+          <p className="text-sm text-gedimmt">
+            <span className="font-semibold tabular-nums text-schrift">
+              {doneCount} von {active.length}
+            </span>{' '}
+            Übungen fertig
+            {flexSession && focusPhase && <> · Phase: {PHASE_LABEL[focusPhase]}</>}
+          </p>
+        </div>
+      )}
+
       {blocks.map((block, i) => (
         <Fragment key={i}>
         {block[0].phase && block[0].phase !== blocks[i - 1]?.[0].phase && <h2 className="ueberschrift pt-1">{PHASE_LABEL[block[0].phase]}</h2>}
+        {focusOn && i !== focusIndex && i !== ratingIndex ? (
+          <button
+            type="button"
+            onClick={() => setPicked({ index: i, wasDone: blockDone(block) })}
+            aria-expanded={false}
+            className={`karte block w-full text-left active:opacity-70 ${block.length > 1 ? 'border-l-4 border-l-akzent' : ''}`}
+          >
+            {block.length > 1 && <span className="block px-3 pt-2 text-xs font-semibold text-akzent">Supersatz {block[0].supersetGroup}</span>}
+            {block.map((p) => {
+              const ex = exercises.get(p.exerciseId)
+              if (!ex) return null
+              const count = todayFor(p.exerciseId).length
+              const isSkipped = skipped.has(p.exerciseId)
+              const complete = !isSkipped && count >= p.sets
+              return (
+                <span key={p.exerciseId} className="flex min-h-12 items-center gap-2 px-3 py-2">
+                  <span className={`min-w-0 flex-1 font-medium leading-snug ${isSkipped ? 'line-through opacity-50' : ''}`}>{ex.name}</span>
+                  <span className={`shrink-0 whitespace-nowrap text-sm tabular-nums ${complete ? 'font-semibold text-gruen' : 'text-gedimmt'}`}>
+                    {isSkipped ? 'Übersprungen' : `${count} von ${p.sets} Sätzen`}
+                  </span>
+                  {complete ? <Check size={18} strokeWidth={3} className="shrink-0 text-gruen" aria-hidden /> : <ChevronDown size={18} className="shrink-0 text-gedimmt" aria-hidden />}
+                </span>
+              )
+            })}
+          </button>
+        ) : (
         <div className={`karte ${block.length > 1 ? 'border-l-4 border-l-akzent' : ''}`}>
           {block.length > 1 && (
             <div className="flex items-center px-3 pt-2 text-[11px] font-semibold uppercase tracking-wider text-akzent">
@@ -433,7 +499,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                 <section key={p.exerciseId} className="p-2.5" aria-label={ex.name}>
                   <div className="flex items-start gap-2">
                     <div className={`min-w-0 flex-1 ${isSkipped ? 'opacity-50' : ''}`}>
-                      <h2 className="font-semibold leading-snug">
+                      <h2 className={`font-semibold leading-snug ${focusOn ? 'text-xl' : ''}`}>
                         <span className={isSkipped ? 'line-through' : ''}>{ex.name}</span>
                         {ex.isStaple && <Star size={13} className="mb-0.5 ml-1.5 inline fill-akzent text-akzent" aria-label="Stammübung" />}
                       </h2>
@@ -627,6 +693,32 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                       <button type="button" onClick={() => void addSet(db, session.id, p.exerciseId)} className="ml-5 inline-flex min-h-9 items-center gap-1 text-xs text-gedimmt">
                         <Plus size={14} aria-hidden /> Satz
                       </button>
+                      {focusOn && ex.flex && askLock !== p.exerciseId && (
+                        <button type="button" className="taste w-full text-gelb" onClick={() => setAskLock(p.exerciseId)}>
+                          Beschwerden: abbrechen und Übung sperren
+                        </button>
+                      )}
+                      {focusOn && ex.flex && askLock === p.exerciseId && (
+                        <div className="space-y-2 rounded-2xl border border-gelb/50 p-3">
+                          <p className="text-sm">Die Übung wird übersprungen und für künftige Workouts gesperrt. Unter „Sperren und Zubehör“ gibst du sie wieder frei.</p>
+                          <div className="flex gap-2">
+                            <button type="button" className="taste flex-1" onClick={() => setAskLock(null)}>
+                              Doch nicht
+                            </button>
+                            <button
+                              type="button"
+                              className="taste-gefahr flex-1"
+                              onClick={() => {
+                                setAskLock(null)
+                                void skipExercise(db, session.id, p.exerciseId, true)
+                                void toggleFlexLock(db, 'exercises', p.exerciseId, true)
+                              }}
+                            >
+                              Abbrechen und sperren
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
                 </section>
@@ -634,6 +726,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
             })}
           </div>
         </div>
+        )}
         </Fragment>
       ))}
 

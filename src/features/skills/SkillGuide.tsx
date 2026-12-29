@@ -1,4 +1,4 @@
-import { ChevronDown, ShieldAlert } from 'lucide-react'
+import { Check, ChevronDown, ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
 import { EXERCISE_INFO } from '../../exerciseInfo/info.ts'
 import { FIGURES } from '../../exerciseInfo/poses.ts'
@@ -6,6 +6,7 @@ import type { Skill } from '../../sports/skills.ts'
 import type { Exercise } from '../../types.ts'
 import ExerciseFigure from '../../ui/ExerciseFigure.tsx'
 import { ExerciseInfoSheet } from '../../ui/ExerciseInfo.tsx'
+import { useSimple } from '../../ui/simple.tsx'
 
 /** Skizze der Stufe: das letzte Bild der Übung zeigt die Haltung, um die es geht. */
 export function StageFigure({ exerciseId }: { exerciseId: string }) {
@@ -21,6 +22,7 @@ export function StageFigure({ exerciseId }: { exerciseId: string }) {
  */
 export function SkillLadder({ skill, exercises, current, picked, onPick }: { skill: Skill; exercises: Map<string, Exercise>; current?: number; picked?: number; onPick?: (index: number) => void }) {
   const [info, setInfo] = useState<Exercise>()
+  const simple = useSimple()
   return (
     <>
       <ol className="divide-y divide-rand">
@@ -30,10 +32,10 @@ export function SkillLadder({ skill, exercises, current, picked, onPick }: { ski
           const on = picked !== undefined ? i === picked : i === current
           const done = current !== undefined && i < current
           return (
-            <li key={s.exerciseId} className="flex items-stretch">
+            <li key={s.exerciseId} className={`flex items-stretch ${simple && on ? 'rounded-2xl outline outline-2 -outline-offset-2 outline-akzent' : ''}`}>
               <button
                 type="button"
-                className={`flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left active:opacity-70 ${done ? 'opacity-60' : ''}`}
+                className={`flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left active:opacity-70 ${done && !simple ? 'opacity-60' : ''}`}
                 aria-label={onPick ? `Mit Stufe ${i + 1} einsteigen: ${ex?.name ?? s.exerciseId}` : `Anleitung: ${ex?.name ?? s.exerciseId}`}
                 aria-pressed={onPick ? on : undefined}
                 onClick={() => (onPick ? onPick(i) : ex && setInfo(ex))}
@@ -41,7 +43,13 @@ export function SkillLadder({ skill, exercises, current, picked, onPick }: { ski
                 <StageFigure exerciseId={s.exerciseId} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
+                    {simple && done ? (
+                      <span className="flex h-5 min-w-5 shrink-0 items-center justify-center self-center rounded-full bg-gruen text-grund" aria-label={`Stufe ${i + 1}, geschafft`}>
+                        <Check size={13} strokeWidth={3} aria-hidden />
+                      </span>
+                    ) : (
                     <span className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full border px-1 text-[11px] ${on ? 'border-akzent bg-akzent text-grund' : 'border-rand text-gedimmt'}`}>{i + 1}</span>
+                    )}
                     <span className={`min-w-0 text-sm ${on ? 'font-semibold' : 'font-medium'}`}>{ex?.name ?? s.exerciseId}</span>
                   </div>
                   {s.todo && <p className="mt-1 text-xs text-gedimmt">{s.todo}</p>}

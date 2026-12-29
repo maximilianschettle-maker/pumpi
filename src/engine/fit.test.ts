@@ -10,7 +10,7 @@ const exercises = [...SEED_EXERCISES, ...MODULES.flatMap((m) => m.exercises)]
 const byId = new Map(exercises.map((e) => [e.id, e]))
 const templates = [...SEED_TEMPLATES, ...MODULES.flatMap((m) => m.templates)]
 const profile = [{ sport: 'kraft' as const }, { sport: 'calisthenics' as const }]
-const ALL = ['stange', 'griffe', 'baender', 'kurzhanteln', 'abwheel', 'weste']
+const ALL = ['stange', 'griffe', 'parallettes', 'ringe', 'baender', 'kurzhanteln', 'abwheel', 'weste']
 
 describe('Workouts ans Equipment anpassen', () => {
   it('lässt ohne Angabe und mit vollem Equipment alles unverändert', () => {

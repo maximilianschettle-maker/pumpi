@@ -19,7 +19,8 @@ import {
 } from '../../engine/calendar.ts'
 import { dayKey, timeOf, weekStartOf } from '../../engine/time.ts'
 import { MODULES } from '../../sports/index.ts'
-import type { SetLog } from '../../types.ts'
+import type { SetLog, SportId } from '../../types.ts'
+import { SportStripe, sportColor, useSimple } from '../../ui/simple.tsx'
 import { useWeekPlan } from '../week/useWeekPlan.ts'
 import { LOCATION_LABEL, SKIP_REASON_LABEL, WEEKDAY_SHORT, formatSets, setsLabel } from '../../ui/labels.ts'
 
@@ -45,6 +46,19 @@ const LEGEND: [EntryKind, string][] = [
   ['missed', 'Verpasst'],
 ]
 
+/** Sportart eines Eintrags für die Kennfarbe der einfachen Ansicht; ohne Angabe Krafttraining. */
+function entrySport(e: CalendarEntry): SportId {
+  return e.sport ?? e.session?.sport ?? e.slot?.sport ?? (e.slot?.kind === 'calisthenics' ? 'calisthenics' : 'kraft')
+}
+
+/** Punkt der einfachen Ansicht: gemacht = gefüllt in der Farbe der Sportart, geplant = Ring, verpasst = roter Ring, abgesagt = grauer Ring. */
+function simpleDot(e: CalendarEntry): React.CSSProperties {
+  if (e.session) return { backgroundColor: sportColor(entrySport(e)) }
+  if (e.kind === 'missed') return { boxShadow: 'inset 0 0 0 1px #FF7B72' }
+  if (e.kind === 'skipped') return { boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.3)' }
+  return { boxShadow: `inset 0 0 0 1px ${sportColor(entrySport(e))}` }
+}
+
 function durationText(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
@@ -65,6 +79,7 @@ function EntryCard({ entry, logs, back, currentWeek }: { entry: CalendarEntry; l
   const targets = useTargets()
   const time = timeOf(new Date(entry.at))
   const session = entry.session
+  const simple = useSimple()
 
   if (!session) {
     const label = entry.kind === 'planned' ? 'Geplant' : entry.kind === 'missed' ? 'Nicht trainiert' : `Abgesagt${entry.reason ? ` (${SKIP_REASON_LABEL[entry.reason]})` : ''}`
@@ -82,9 +97,10 @@ function EntryCard({ entry, logs, back, currentWeek }: { entry: CalendarEntry; l
     // Termine dieser und der nächsten Woche lassen sich in der Wochenansicht bearbeiten
     const editable = !!entry.slot && entry.slot.weekStart >= currentWeek
     return editable ? (
-      <Link to="/woche" className="karte flex items-center gap-3 px-4 py-3 active:opacity-70">
+      <Link to="/woche" className={`karte flex gap-3 px-4 py-3 active:opacity-70 ${simple ? 'items-stretch' : 'items-center'}`}>
+        {simple && <SportStripe sport={entrySport(entry)} />}
         <div className="min-w-0 flex-1">{body}</div>
-        <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+        <ChevronRight size={18} className="shrink-0 self-center text-gedimmt" aria-hidden />
       </Link>
     ) : (
       <div className="karte px-4 py-3 opacity-80">{body}</div>
@@ -95,10 +111,10 @@ function EntryCard({ entry, logs, back, currentWeek }: { entry: CalendarEntry; l
   const digest = strength && logs && exercises && targets ? sessionDigest(logs, exercises, targets) : undefined
   return (
     <Link to={`/training/${session.id}`} state={{ back }} className="karte block px-4 py-3 active:opacity-70">
-      <div className="flex items-center gap-3">
-        <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[entry.kind]}`} aria-hidden />
+      <div className={`flex gap-3 ${simple ? 'items-stretch' : 'items-center'}`}>
+        {simple ? <SportStripe sport={entrySport(entry)} /> : <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[entry.kind]}`} aria-hidden />}
         <div className="min-w-0 flex-1">
-          <div className="font-semibold">{entry.title}</div>
+          <div className={simple ? 'break-words font-semibold' : 'font-semibold'}>{entry.title}</div>
           <div className="text-xs text-gedimmt">
             {time}
             {entry.location ? ` · ${LOCATION_LABEL[entry.location]}` : ''}
@@ -107,7 +123,7 @@ function EntryCard({ entry, logs, back, currentWeek }: { entry: CalendarEntry; l
             {digest ? ` · ${setsLabel(digest.sets)}` : ''}
           </div>
         </div>
-        <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+        <ChevronRight size={18} className="shrink-0 self-center text-gedimmt" aria-hidden />
       </div>
       {(session.status === 'aborted' || session.backfilled || session.isDeload) && (
         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -137,6 +153,7 @@ export default function CalendarPage() {
   const [params, setParams] = useSearchParams()
   const todayKey = dayKey(now)
   const selected = params.get('tag') ?? undefined
+  const simple = useSimple()
   const month = parseMonth(params.get('monat')) ?? parseMonth(selected) ?? parseMonth(todayKey)!
   const isCurrentMonth = monthKey(month) === monthKey(now)
   // ohne Auswahl zeigt der laufende Monat den heutigen Tag
@@ -211,6 +228,27 @@ export default function CalendarPage() {
             const list = days.get(cell.key) ?? []
             const trained = list.some(isTraining)
             const isOpen = cell.key === openDay
+            if (simple) {
+              // Einfache Ansicht: keine gefüllten Tage, heute warm, Sportarten als kleine Punkte
+              const isToday = cell.key === todayKey
+              return (
+                <button
+                  key={cell.key}
+                  type="button"
+                  aria-pressed={isOpen}
+                  aria-label={`${cell.date.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}${list.length > 0 ? `: ${list.map((e) => e.title).join(', ')}` : ''}`}
+                  onClick={() => setParams({ tag: cell.key }, { replace: true })}
+                  className={`flex h-12 flex-col items-center justify-center gap-1 rounded-xl text-sm ${cell.inMonth ? '' : 'opacity-35'} ${isOpen ? 'bg-hoch' : ''}`}
+                >
+                  <span className={`flex h-6 w-6 items-center justify-center rounded-full tabular-nums ${isToday ? 'bg-akzent font-semibold text-grund' : trained ? 'font-semibold text-schrift' : 'text-gedimmt'}`}>{cell.date.getDate()}</span>
+                  <span className="flex h-1.5 gap-0.5">
+                    {list.slice(0, 4).map((e, i) => (
+                      <span key={i} className="h-1.5 w-1.5 rounded-full" style={simpleDot(e)} />
+                    ))}
+                  </span>
+                </button>
+              )
+            }
             return (
               <button
                 key={cell.key}
@@ -232,7 +270,22 @@ export default function CalendarPage() {
             )
           })}
         </div>
-        <div className="mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-gedimmt">
+        {simple && (
+          <div className="mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1 text-xs text-gedimmt">
+            {MODULES.filter((m) => grid.flat().some((cell) => (days.get(cell.key) ?? []).some((e) => entrySport(e) === m.id))).map((m) => (
+              <span key={m.id} className="inline-flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: sportColor(m.id) }} aria-hidden /> {m.name}
+              </span>
+            ))}
+            <span className="inline-flex items-center gap-1">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ boxShadow: 'inset 0 0 0 1px #B4B9C1' }} aria-hidden /> Geplant
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ boxShadow: 'inset 0 0 0 1px #FF7B72' }} aria-hidden /> Verpasst
+            </span>
+          </div>
+        )}
+        <div className={simple ? 'hidden' : 'mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-gedimmt'}>
           {LEGEND.map(([kind, label]) => (
             <span key={kind} className="inline-flex items-center gap-1">
               <span className={`h-1.5 w-1.5 rounded-full ${DOT[kind]}`} aria-hidden /> {label}

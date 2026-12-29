@@ -47,6 +47,9 @@ export const HOME_NEEDS: Record<string, GearId | GearId[]> = {
   'cali-einarm-klimmzug-negativ': 'stange',
   'cali-einarm-klimmzug': 'stange',
   // an Ringen hängt man auch: Back Lever und Skin the Cat gehen dort ebenso, die Ring-Übungen aber nur dort
+  // ganze Dips brauchen Holme, an denen man frei hängt; zwischen zwei Stühlen gibt es eine eigene Übung
+  'cali-dips-barren': ['parallettes', 'ringe'],
+  'cali-dips-negativ': ['parallettes', 'ringe'],
   'cali-ring-stuetz': 'ringe',
   'cali-ring-stuetz-rto': 'ringe',
   'cali-cross-pullouts': 'ringe',

@@ -16,6 +16,7 @@ import { templateOfKind } from '../../sports/profile.ts'
 import type { Exercise, Settings, SportId, TrainingKind, VolumeTarget, WorkoutTemplate } from '../../types.ts'
 import { LOCATION_LABEL, WEEKDAY_SHORT, formatSets } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
+import { SportStripe, useSimple } from '../../ui/simple.tsx'
 
 const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
 const MINUTE_CHOICES = [15, 20, 25, 30, 40, 45, 50, 60, 75, 90, 120]
@@ -61,12 +62,15 @@ function TimeCard({
   onDelete: () => void
 }) {
   const module = entry.sport ? MODULE_BY_ID.get(entry.sport) : undefined
+  // einfache Ansicht: Farbstreifen der Sportart, Namen brechen um statt abgeschnitten zu werden
+  const simple = useSimple()
   return (
     <li className={`karte ${open ? 'border-akzent' : ''}`}>
       <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left active:opacity-70">
         <DayBadge entry={entry} />
+        {simple && <SportStripe sport={entry.sport || entry.kind || undefined} />}
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{module ? module.name : `${split && entry.kind ? KIND_LABEL[entry.kind] : trainingName} ${LOCATION_LABEL[entry.location]}`}</span>
+          <span className={`block font-semibold ${simple ? 'break-words' : 'truncate'}`}>{module ? module.name : `${split && entry.kind ? KIND_LABEL[entry.kind] : trainingName} ${LOCATION_LABEL[entry.location]}`}</span>
           <span className="block text-xs text-gedimmt">
             {module ? '' : 'bis '}
             {entry.minutes} Min.
@@ -194,6 +198,7 @@ function WorkoutCard({
 }) {
   const template = templates.find((t) => t.id === entry.templateId)
   const need = template ? minutesOf(template) : 0
+  const simple = useSimple()
   const kind = split && entry.kind ? entry.kind : undefined
   const here = templates.filter((t) => t.location === entry.location && templateOfKind(t, kind))
   const other = entry.location === 'gym' ? 'home' : 'gym'
@@ -202,9 +207,10 @@ function WorkoutCard({
     <li className="karte space-y-3 p-4">
       <div className="flex items-center gap-3">
         <DayBadge entry={entry} />
+        {simple && <SportStripe sport={template?.sport ?? kind} />}
         <div className="min-w-0 flex-1">
           {proposed && template && <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">Vorschlag</div>}
-          <div className="truncate font-semibold">{template ? template.name : kind ? `Die App wählt jede Woche neu (${KIND_LABEL[kind]})` : 'Die App wählt jede Woche neu'}</div>
+          <div className={`font-semibold ${simple ? 'break-words' : 'truncate'}`}>{template ? template.name : kind ? `Die App wählt jede Woche neu (${KIND_LABEL[kind]})` : 'Die App wählt jede Woche neu'}</div>
           <div className="text-xs text-gedimmt">
             {LOCATION_LABEL[entry.location]}
             {template ? ` · ca. ${need} Min. · ${template.exercises.length} Übungen` : ` · bis ${entry.minutes} Min.`}

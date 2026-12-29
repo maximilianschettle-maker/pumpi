@@ -21,6 +21,7 @@ import Stepper from '../../ui/Stepper.tsx'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
 import PlanSliders from '../plan/PlanSliders.tsx'
+import { ChoiceCards, sportColor, useSimple } from '../../ui/simple.tsx'
 import ReplaceSheet from './ReplaceSheet.tsx'
 
 /** Was die Vorschau braucht. Wird beim Navigieren als Router-State mitgegeben. */
@@ -57,6 +58,7 @@ function Preview({ initial }: { initial: PreviewState }) {
   const selectable = useActiveExercises()
   const targets = useTargets()
   const settings = useSettings()
+  const simple = useSimple()
   const now = useNow()
   const history = useHistory(now)
   const running = useLiveQuery(() => db.sessions.where('status').equals('running').first(), [])
@@ -119,13 +121,21 @@ function Preview({ initial }: { initial: PreviewState }) {
           <ArrowLeft size={18} aria-hidden /> Zurück
         </button>
         <label className="block">
-          <span className="ueberschrift">Workout</span>
-          <input className="feld mt-1.5 text-lg font-bold" value={name} maxLength={40} onChange={(e) => setName(e.target.value)}
+          {!simple && <span className="ueberschrift">Workout</span>}
+          <input className={simple ? 'feld text-2xl font-semibold' : 'feld mt-1.5 text-lg font-bold'} value={name} maxLength={40} onChange={(e) => setName(e.target.value)}
             onBlur={() => slotId && void renameSlot(db, slotId, name.trim() === template.name ? '' : name)}
             aria-label="Name des Workouts"
           />
         </label>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        {simple && (
+          <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-gedimmt">
+            <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: sportColor(template.sport ?? 'kraft') }} />
+            {LOCATION_LABEL[template.location]} · ca. {estimateMinutes({ exercises: list }, exercises, settings?.durationFactor ?? 1) + warmupMinutes(warmup)} Min. ·{' '}
+            {list.length === 1 ? '1 Übung' : `${list.length} Übungen`}
+            {changed && <span className="font-semibold text-akzent">· angepasst</span>}
+          </p>
+        )}
+        <div className={simple ? 'hidden' : 'mt-2 flex flex-wrap gap-1.5'}>
           <span className="chip">{LOCATION_LABEL[template.location]}</span>
           <span className="chip">ca. {estimateMinutes({ exercises: list }, exercises, settings?.durationFactor ?? 1) + warmupMinutes(warmup)} Min.</span>
           <span className="chip">{list.length === 1 ? '1 Übung' : `${list.length} Übungen`}</span>
@@ -147,11 +157,52 @@ function Preview({ initial }: { initial: PreviewState }) {
         </Link>
       ) : (
         <button type="button" className="taste-akzent w-full text-base" disabled={list.length === 0} onClick={() => void start()}>
-          <Play size={18} className="fill-grund" aria-hidden /> Workout starten
+          <Play size={18} className="fill-grund" aria-hidden /> {simple ? 'Training starten' : 'Workout starten'}
         </button>
       )}
 
-      <section className="space-y-2">
+      {simple && (
+        <section className="space-y-2">
+          <h2 className="ueberschrift">Warm-up</h2>
+          <div className="karte space-y-3 p-3">
+            <ChoiceCards
+              label="Dauer des Warm-ups"
+              value={warmOn ? warmFor : 0}
+              onChange={(m) => (m === 0 ? changeWarm({ on: false }) : changeWarm({ on: true, minutes: m }))}
+              options={[{ value: 0, label: 'Ohne', big: '0', unit: 'Min.' }, ...WARMUP_MINUTES.map((m, k) => ({ value: m as number, label: ['Kurz', 'Mittel', 'Lang'][k] ?? '', big: String(m), unit: 'Min.' }))]}
+            />
+            {warmOn && warmup.length > 0 && (
+              <>
+                <details>
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-akzent">Warm-up ansehen · ca. {warmupMinutes(warmup)} Min.</summary>
+                  <ul className="divide-y divide-rand">
+                    {warmup.map((item) => (
+                      <li key={item.id} className="flex items-start gap-3 py-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="font-medium">{item.name}</div>
+                          <div className="mt-0.5 text-xs text-gedimmt">{item.hint}</div>
+                        </div>
+                        <span className="shrink-0 whitespace-nowrap pt-0.5 text-sm font-semibold tabular-nums">{item.dose}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="pb-1 text-xs text-gedimmt">Passend zu den Übungen dieses Workouts. Im Training hakst du die Schritte ab, sie zählen nicht als Sätze.</p>
+                </details>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" className="taste" onClick={() => changeWarm({ variant: warmVariant + 1 })}>
+                    <RefreshCw size={16} aria-hidden /> Anderer Vorschlag
+                  </button>
+                  <button type="button" className="taste text-gedimmt" onClick={() => changeWarm({ on: false })}>
+                    Entfernen
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className={simple ? 'hidden' : 'space-y-2'}>
         {warmOn && warmup.length > 0 ? (
           <>
             <div className="flex items-center justify-between">

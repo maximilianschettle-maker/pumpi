@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ShieldAlert } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useExerciseMap, useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
@@ -7,6 +7,7 @@ import { removeSkill, setSkillStage } from '../../db/skills.ts'
 import { lastPerformance } from '../../engine/progression.ts'
 import { SETS_FOR_NEXT_STAGE, currentStage, mySkills, stageReady } from '../../sports/skills.ts'
 import { SkillGuideView, SkillLadder } from './SkillGuide.tsx'
+import { FocusCard, useSimple } from '../../ui/simple.tsx'
 
 /** Ein Skill, den man übt, ausführlich: die ganze Leiter, die Anleitung, auf- und absteigen. */
 export default function SkillPage() {
@@ -15,6 +16,7 @@ export default function SkillPage() {
   const profile = useProfile()
   const settings = useSettings()
   const exercises = useExerciseMap()
+  const simple = useSimple()
   const data = useLiveQuery(async () => ({ templates: await db.templates.toArray(), logs: await db.setLogs.toArray() }), [])
   if (!profile || !settings || !exercises || !data) return null
 
@@ -38,6 +40,69 @@ export default function SkillPage() {
   const last = lastPerformance(data.logs, stage.exerciseId)
   const ready = stageReady(skill, index, data.logs)
   const planned = data.templates.some((t) => t.exercises.some((te) => te.exerciseId === stage.exerciseId))
+  const goalText = stage.goal ? `${SETS_FOR_NEXT_STAGE} Sätze mit ${stage.goal} ${unit}${unit.endsWith('.') ? '' : '.'}` : undefined
+  const remove = (
+    <button
+      type="button"
+      className="min-h-11 w-full text-sm text-gedimmt underline"
+      onClick={() => {
+        void removeSkill(db, skill)
+        navigate('/skills', { replace: true })
+      }}
+    >
+      Nicht mehr üben
+    </button>
+  )
+  if (simple)
+    return (
+      <div className="space-y-4">
+        <div>
+          {back}
+          <h1 className="text-2xl font-bold">{skill.name}</h1>
+          <p className="mt-2 text-sm text-gedimmt">{skill.about}</p>
+        </div>
+
+        <FocusCard label={`Stufe ${index + 1} von ${skill.stages.length}`} title={exercises.get(stage.exerciseId)?.name ?? stage.exerciseId}>
+          <div className="mt-3 flex gap-1" aria-hidden>
+            {skill.stages.map((s, i) => (
+              <span key={s.exerciseId} className={`h-1.5 flex-1 rounded-full ${i <= index ? 'balken-voll' : 'balken-spur'} ${i < index ? 'opacity-60' : ''}`} />
+            ))}
+          </div>
+          <p className="mt-3 text-sm">{goalText ? `Ziel für den Aufstieg: ${goalText}` : 'Das ist die letzte Stufe: der Skill selbst.'}</p>
+          <p className="mt-1 text-sm tabular-nums">{last.length ? `Zuletzt: ${last.map((l) => l.reps).join(' · ')} ${unit}` : 'Noch nicht geloggt.'}</p>
+          {ready && <p className="mt-2 text-sm font-semibold">Ziel geschafft. Du kannst aufsteigen.</p>}
+          {index < skill.stages.length - 1 && (
+            <button type="button" className={`${ready ? 'taste-dunkel' : 'taste-fokus-neben'} mt-4 w-full`} onClick={() => void setSkillStage(db, skill, index + 1)}>
+              Aufsteigen
+            </button>
+          )}
+        </FocusCard>
+        {!planned && <p className="karte p-4 text-sm text-gedimmt">Diese Übung steht gerade in keinem Workout. Füge sie unter „Plan" einem Workout hinzu.</p>}
+
+        {skill.guide?.caution && (
+          <p className="flex gap-2 rounded-2xl border border-gelb/40 bg-gelb/10 p-3 text-sm">
+            <ShieldAlert size={18} className="mt-0.5 shrink-0 text-gelb" aria-hidden />
+            <span>{skill.guide.caution}</span>
+          </p>
+        )}
+
+        <section className="space-y-2">
+          <h2 className="ueberschrift">Die Leiter</h2>
+          <p className="text-xs text-gedimmt">Tipp auf eine Stufe: dann siehst du Zeichnung und Anleitung.</p>
+          <div className="karte overflow-hidden">
+            <SkillLadder skill={skill} exercises={exercises} current={index} />
+            <SkillGuideView skill={skill} />
+          </div>
+        </section>
+
+        <div className="space-y-1">
+          <button type="button" className="taste w-full text-gedimmt" disabled={index === 0} onClick={() => void setSkillStage(db, skill, index - 1)}>
+            Eine Stufe zurück
+          </button>
+          {remove}
+        </div>
+      </div>
+    )
   return (
     <div className="space-y-4">
       <div>

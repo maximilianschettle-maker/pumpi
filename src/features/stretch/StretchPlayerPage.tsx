@@ -11,6 +11,7 @@ import type { MuscleId } from '../../types.ts'
 import { beepDue, cancelBeep, scheduleBeep } from '../../ui/beep.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import { useWakeLock } from '../../ui/useWakeLock.ts'
+import { useSimple } from '../../ui/simple.tsx'
 
 const AFTER = 'nach-'
 const MAX_MINUTES = 90
@@ -70,6 +71,7 @@ interface Run {
 }
 
 function Player({ routine }: { routine: Loaded }) {
+  const simple = useSimple()
   const navigate = useNavigate()
   const standard = Math.ceil(routineSeconds(routine.steps) / 60)
   const [minutes, setMinutes] = useState(() => storedMinutes(routine.key) ?? standard)
@@ -235,7 +237,7 @@ function Player({ routine }: { routine: Loaded }) {
         </span>
       </div>
       <div className="karte flex-1 space-y-4 p-5 text-center">
-        <div className="text-xs uppercase tracking-wide text-gedimmt">{run.paused ? 'Pause' : run.phase === 'switch' ? 'Gleich' : 'Halten'}</div>
+        <div className={simple ? 'text-sm font-semibold text-gedimmt' : 'text-xs uppercase tracking-wide text-gedimmt'}>{run.paused ? 'Pause' : run.phase === 'switch' ? 'Gleich' : 'Halten'}</div>
         <h1 className="text-2xl font-bold">{step.name}</h1>
         {step.side && <div className="text-lg font-semibold text-akzent">{step.side}</div>}
         <div className={`text-7xl font-bold tabular-nums ${run.phase === 'switch' ? 'text-gedimmt' : ''}`}>{seconds}</div>
@@ -247,7 +249,14 @@ function Player({ routine }: { routine: Loaded }) {
         </div>
         <p className="text-sm text-gedimmt">{step.hint}</p>
       </div>
-      <div className="text-center text-sm text-gedimmt">{next ? `Danach: ${next.name}${next.side ? ` (${next.side})` : ''}` : 'Letzte Position'}</div>
+      {simple ? (
+        <div className="karte flex min-h-12 items-center justify-between gap-3 px-4 py-2 text-sm">
+          <span className="shrink-0 text-gedimmt">Danach</span>
+          <span className="min-w-0 text-right font-medium">{next ? `${next.name}${next.side ? ` (${next.side})` : ''}` : 'Letzte Position'}</span>
+        </div>
+      ) : (
+        <div className="text-center text-sm text-gedimmt">{next ? `Danach: ${next.name}${next.side ? ` (${next.side})` : ''}` : 'Letzte Position'}</div>
+      )}
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className="taste-akzent" onClick={togglePause}>
           {run.paused ? <Play size={18} aria-hidden /> : <Pause size={18} aria-hidden />} {run.paused ? 'Weiter' : 'Pause'}

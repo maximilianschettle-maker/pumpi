@@ -2,6 +2,7 @@ import type { Exercise, Location, MuscleId, TemplateExercise, WorkoutTemplate } 
 import { exerciseActive, profileOf } from '../sports/profile.ts'
 import { withGear } from './gear.ts'
 import { blockedMuscles } from './recovery.ts'
+import { sameMove } from './similar.ts'
 import { W, isLegTarget, type PlanState } from './score.ts'
 import { deficit, groupWeight } from './volume.ts'
 
@@ -151,7 +152,8 @@ export function generateWorkout(
     let bestRate = 0
     let bestValue = 0
     for (const ex of pool) {
-      if (picked.includes(ex)) continue
+      // keine Übung doppelt und keine zweite Fassung derselben Bewegung
+      if (picked.includes(ex) || picked.some((p) => sameMove(ex, p))) continue
       const cost = SETS * ex.minutesPerSet * factor
       if (minutes + cost > ctx.maxMinutes) continue
       const v = value(ex)

@@ -7,13 +7,14 @@ import { db } from '../../db/schema.ts'
 import { MODULE_BY_ID } from '../../sports/index.ts'
 import { toEntries } from './standardEntries.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
-import { templateVolume } from '../../engine/volume.ts'
+import { ampel, templateVolume } from '../../engine/volume.ts'
 import { MUSCLE_SHORT } from '../../seed/exercises.ts'
 import type { Exercise, Location, MuscleId, WorkoutTemplate } from '../../types.ts'
 import { LOCATION_LABEL, WEEKDAY_SHORT, formatSets, slotLabel } from '../../ui/labels.ts'
 import VolumeBars from '../../ui/VolumeBars.tsx'
 import PlanSliders from './PlanSliders.tsx'
 import TermInfo from '../../ui/Term.tsx'
+import { SportStripe } from '../../ui/simple.tsx'
 
 function TemplateRow({
   template,
@@ -95,6 +96,163 @@ export default function PlanPage() {
       <SlidersHorizontal size={16} aria-hidden /> Plan mit Reglern anpassen
     </button>
   )
+
+  // Einfache Ansicht „Warm & Focused": die Standardwoche zuerst, dann geplantes Volumen, dann die Workouts.
+  if (simple && entries.length > 0) {
+    const low = targets.filter((t) => t.minimum > 0 && ampel(week.groups[t.id] ?? 0, t) === 'rot')
+    const shown = library.filter((t) => t.location === place)
+    return (
+      <div className="space-y-6">
+        <h1 className="text-2xl font-bold">Plan</h1>
+
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Deine Standardwoche</h2>
+          <ul className="karte divide-y divide-white/10 px-4">
+            {[1, 2, 3, 4, 5, 6, 7].map((day) => {
+              const dayEntries = entries.filter((e) => e.weekday === day)
+              return (
+                <li key={day} className="flex gap-3 py-2">
+                  <span className={`w-8 shrink-0 pt-3 text-sm font-semibold ${dayEntries.length === 0 ? 'text-gedimmt' : ''}`}>{WEEKDAY_SHORT[day]}</span>
+                  {dayEntries.length === 0 ? (
+                    <span className="flex min-h-11 items-center text-sm text-gedimmt">Kein Training</span>
+                  ) : (
+                    <ul className="min-w-0 flex-1">
+                      {dayEntries.map((e) => {
+                        const module = e.sport ? MODULE_BY_ID.get(e.sport) : undefined
+                        const template = templates.find((t) => t.id === e.templateId)
+                        const sport = e.sport || template?.sport || (e.kind === 'calisthenics' ? 'calisthenics' : 'kraft')
+                        return (
+                          <li key={e.key}>
+                            <Link to={template ? `/vorlage/${template.id}` : '/standardplan'} className="flex min-h-11 items-center gap-3 py-1.5 active:opacity-70">
+                              <SportStripe sport={sport} />
+                              <span className="min-w-0 flex-1">
+                                <span className="block break-words font-semibold leading-snug">{module ? module.name : template ? template.name : 'Training, die App wählt'}</span>
+                                <span className="block text-xs text-gedimmt">
+                                  {e.time}
+                                  {module
+                                    ? ` · ${e.minutes} Min.`
+                                    : template
+                                      ? ` · ${LOCATION_LABEL[template.location]} · ca. ${estimateMinutes(template, exercises, factor)} Min. · ${template.exercises.length} Übungen`
+                                      : ` · ${LOCATION_LABEL[e.location]} · max. ${e.minutes} Min.`}
+                                </span>
+                              </span>
+                              <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                            </Link>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <Link to="/standardplan" className="taste-akzent w-full">
+            <Pencil size={16} aria-hidden /> Trainingsplan bearbeiten
+          </Link>
+        </section>
+
+        {low.length > 0 && !sliders && (
+          <details className="karte">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm [&::-webkit-details-marker]:hidden">
+              <span>
+                Hinweis: {low.length === 1 ? `${low[0].label} liegt` : `${low.length} Muskelgruppen liegen`} im Plan unter dem Minimum
+              </span>
+              <ChevronDown size={16} className="shrink-0 text-gedimmt" aria-hidden />
+            </summary>
+            <div className="space-y-1 px-4 pb-4 text-sm text-gedimmt">
+              {low.map((t) => (
+                <p key={t.id}>
+                  {t.label}: {formatSets(week.groups[t.id] ?? 0)} Sätze geplant, Minimum {formatSets(t.minimum)}.
+                </p>
+              ))}
+              <p>Mit den Reglern unten kannst du das anheben. Du musst es nicht.</p>
+            </div>
+          </details>
+        )}
+
+        <section className="space-y-3">
+          <h2 className="ueberschrift flex items-center justify-between gap-2">
+            Geplantes Wochenvolumen
+            <TermInfo term="volumen" className="-my-2 -mr-2" />
+          </h2>
+          <div className="karte space-y-4 p-4">
+            {sliders ? (
+              sliderPanel
+            ) : (
+              <>
+                <p className="text-sm text-gedimmt">So viele Sätze bringt dein Standardplan pro Woche. Was du wirklich trainiert hast, steht unter Stats.</p>
+                <VolumeBars targets={targets} groups={week.groups} direct={week.direct} />
+                <details>
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm text-gedimmt [&::-webkit-details-marker]:hidden">
+                    So liest du die Balken
+                    <ChevronDown size={16} className="shrink-0" aria-hidden />
+                  </summary>
+                  <p className="text-xs text-gedimmt">
+                    Harte Sätze pro Woche gegen das Ziel. Hauptmuskel zählt 1 Satz, Nebenmuskel 0,5. Dicker Strich = Ziel, dünner Strich = Minimum.
+                    {noTarget.length > 0 && ` Ohne eigenes Ziel: ${noTarget.map(([m, sets]) => `${MUSCLE_SHORT[m]} ${formatSets(sets)}`).join(' · ')}.`}
+                  </p>
+                </details>
+                {sliderButton}
+                <Link to="/ziele" className="taste w-full">
+                  Wochenziele anpassen
+                </Link>
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Meine Workouts</h2>
+          <div className="flex rounded-xl bg-hoch p-1" role="group" aria-label="Ort der Workouts">
+            {(['gym', 'home'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                onClick={() => setPlace(l)}
+                aria-pressed={place === l}
+                className={`min-h-11 flex-1 rounded-lg text-sm font-semibold ${place === l ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+              >
+                {LOCATION_LABEL[l]} ({library.filter((t) => t.location === l).length})
+              </button>
+            ))}
+          </div>
+          {shown.length > 0 ? (
+            <ul className="karte divide-y divide-white/10 px-4">
+              {shown.map((t) => (
+                <li key={t.id}>
+                  <Link to={`/vorlage/${t.id}`} className="flex min-h-14 items-center gap-3 py-2.5 active:opacity-70">
+                    <SportStripe sport={t.sport ?? 'kraft'} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5 font-semibold leading-snug">
+                        <span className="break-words">{t.name}</span>
+                        {t.preference === 'gern' && <Heart size={14} className="shrink-0 fill-akzent text-akzent" aria-label="Favorit" />}
+                      </span>
+                      <span className="block text-xs text-gedimmt">
+                        ca. {estimateMinutes(t, exercises, factor)} Min. · {t.exercises.length} Übungen
+                        {t.preferredSlot && ` · ${slotLabel(t.preferredSlot)}`}
+                      </span>
+                    </span>
+                    <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="karte p-4 text-sm text-gedimmt">Hier gibt es noch kein Workout. Du kannst eines erstellen.</p>
+          )}
+          <Link to="/workout-neu" className="taste w-full">
+            <Plus size={18} aria-hidden /> Workout erstellen
+          </Link>
+          {caliApart && (
+            <Link to="/skills" className="taste w-full">
+              Calisthenics-Workouts <ChevronRight size={16} aria-hidden />
+            </Link>
+          )}
+        </section>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">

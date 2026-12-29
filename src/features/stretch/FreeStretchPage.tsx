@@ -6,6 +6,7 @@ import { logStretch } from '../../db/stretch.ts'
 import { REGION_LABEL, STRETCH_REGIONS, freePositionId, type StretchRegion } from '../../engine/stretch.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import { useWakeLock } from '../../ui/useWakeLock.ts'
+import { useSimple } from '../../ui/simple.tsx'
 
 function clock(ms: number): string {
   const total = Math.floor(ms / 1000)
@@ -14,6 +15,7 @@ function clock(ms: number): string {
 
 /** Freies Dehnen ohne feste Positionen: Stoppuhr oder Minuten nachtragen, wahlweise mit Regionen. */
 export default function FreeStretchPage() {
+  const simple = useSimple()
   const navigate = useNavigate()
   const [regions, setRegions] = useState<StretchRegion[]>([])
   const [minutes, setMinutes] = useState(10)
@@ -80,7 +82,7 @@ export default function FreeStretchPage() {
                 key={r}
                 type="button"
                 aria-pressed={on}
-                className={`min-h-11 rounded-full px-4 text-sm ${on ? 'bg-akzent font-semibold text-white' : 'bg-hoch'}`}
+                className={`min-h-11 rounded-full px-4 text-sm ${on ? `bg-akzent font-semibold ${simple ? 'text-grund' : 'text-white'}` : 'bg-hoch'}`}
                 onClick={() => setRegions(on ? regions.filter((x) => x !== r) : [...regions, r])}
               >
                 {REGION_LABEL[r]}
@@ -92,7 +94,7 @@ export default function FreeStretchPage() {
       </section>
 
       <section className="karte space-y-4 p-5 text-center">
-        <div className="text-xs uppercase tracking-wide text-gedimmt">{running ? 'Läuft' : started ? 'Pause' : 'Stoppuhr'}</div>
+        <div className={simple ? 'text-sm font-semibold text-gedimmt' : 'text-xs uppercase tracking-wide text-gedimmt'}>{running ? 'Läuft' : started ? 'Pause' : 'Stoppuhr'}</div>
         <div className="text-7xl font-bold tabular-nums">{clock(measured)}</div>
         <button type="button" className="taste-akzent w-full" onClick={toggle}>
           {running ? <Pause size={18} aria-hidden /> : <Play size={18} aria-hidden />} {running ? 'Pause' : started ? 'Weiter' : 'Start'}

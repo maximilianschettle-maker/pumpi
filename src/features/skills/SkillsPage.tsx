@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeft, ChevronRight, Pencil, Plus, Target, X } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Info, Pencil, Plus, Target, X } from 'lucide-react'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { useExerciseMap, useProfile, useSettings, useTemplates } from '../../db/hooks.ts'
+import { useExerciseMap, useNow, useProfile, useSettings, useTemplates } from '../../db/hooks.ts'
 import { estimateMinutes } from '../../engine/duration.ts'
 import { db } from '../../db/schema.ts'
 import { addSkill } from '../../db/skills.ts'
@@ -14,6 +14,11 @@ import { FLEX_GOALS } from '../../sports/goals.ts'
 import { SkillGuideView, SkillLadder, StageFigure } from './SkillGuide.tsx'
 import { SETS_FOR_NEXT_STAGE, type Skill, activeSkills, currentStage, mySkills, skillLibrary, stageReady } from '../../sports/skills.ts'
 import type { Exercise, WorkoutTemplate } from '../../types.ts'
+import { lastPerformance } from '../../engine/progression.ts'
+import { FocusCard, SportStripe, useSimple } from '../../ui/simple.tsx'
+
+/** Ab so vielen Tagen ohne Satz gilt ein Skill in der einfachen Ansicht als „länger nicht geübt". */
+const FOCUS_AFTER_DAYS = 7
 
 /** Skills als Leitern: aktuelle Stufe, Ziel für den Aufstieg, auf- und absteigen. */
 export default function SkillsPage() {
@@ -26,6 +31,8 @@ export default function SkillsPage() {
   }, [])
   const [library, setLibrary] = useState(false)
   const active = useTemplates()
+  const simple = useSimple()
+  const now = useNow()
   if (!profile || !settings || !exercises || !data || !active) return null
   // alle Calisthenics-Workouts stehen hier, nicht zwischen den Kraft-Workouts
   const caliWorkouts = active.filter((t) => t.sport === 'calisthenics').sort((a, b) => a.name.localeCompare(b.name, 'de'))
@@ -37,6 +44,20 @@ export default function SkillsPage() {
   const sports = new Set(profile.map((p) => p.sport))
   const shared = inSeedOrder(data.templates.filter((t) => t.sport === 'stretching' && t.sports?.some((s) => sports.has(s))))
   const categories = [...new Set(shared.map((t) => t.category ?? 'Workouts'))]
+  // Einfache Ansicht: der Skill, dessen aktuelle Stufe am längsten nicht geloggt wurde. Nur mit mindestens zwei Skills,
+  // nur aus Skills, die schon einmal geloggt wurden, und nur, wenn das wirklich eine Weile her ist.
+  const focus = (() => {
+    if (!simple || skills.length < 2) return undefined
+    let pick: { skill: Skill; index: number; days: number } | undefined
+    for (const skill of skills) {
+      const index = currentStage(skill, settings.skillStages, data.templates)
+      const last = lastPerformance(data.logs, skill.stages[index].exerciseId)
+      if (last.length === 0) continue
+      const days = Math.floor((now.getTime() - new Date(last[0].loggedAt).getTime()) / 86_400_000)
+      if (!pick || days > pick.days) pick = { skill, index, days }
+    }
+    return pick && pick.days >= FOCUS_AFTER_DAYS ? pick : undefined
+  })()
   return (
     <div className="space-y-6">
       <div>
@@ -44,11 +65,48 @@ export default function SkillsPage() {
           <ArrowLeft size={18} aria-hidden /> Start
         </Link>
         <h1 className="text-2xl font-bold">Skills</h1>
+        {simple ? (
+          <details className="mt-1 text-sm text-gedimmt">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-akzent [&::-webkit-details-marker]:hidden">
+              <Info size={16} aria-hidden /> So funktionieren Skills
+            </summary>
+            <p>
+              Jeder Skill ist eine Leiter aus Übungen, von leicht nach schwer. Du übst immer nur die aktuelle Stufe; sie steht in deinen Workouts. Schaffst du
+              ihr Ziel in {SETS_FOR_NEXT_STAGE} Sätzen einer Einheit, schlägt die App den Aufstieg vor. Tipp auf einen Skill: dann siehst du die ganze Leiter mit Zeichnungen und Anleitung.
+            </p>
+          </details>
+        ) : (
         <p className="mt-1 text-sm text-gedimmt">
           Jeder Skill ist eine Leiter aus Übungen, von leicht nach schwer. Du übst immer nur die aktuelle Stufe; sie steht in deinen Workouts. Schaffst du
           ihr Ziel in {SETS_FOR_NEXT_STAGE} Sätzen einer Einheit, schlägt die App den Aufstieg vor. Tipp auf einen Skill: dann siehst du die ganze Leiter mit Zeichnungen und Anleitung.
         </p>
+        )}
       </div>
+
+      {focus && (() => {
+        const stage = focus.skill.stages[focus.index]
+        const ex = exercises.get(stage.exerciseId)
+        const unit = ex?.unit === 'seconds' ? 'Sek.' : 'Wdh'
+        return (
+          <FocusCard label="Länger nicht geübt" title={focus.skill.name}>
+            <p className="mt-1 text-sm font-medium">
+              Stufe {focus.index + 1} von {focus.skill.stages.length} · {ex?.name ?? stage.exerciseId}
+            </p>
+            <div className="mt-3 flex gap-1" aria-hidden>
+              {focus.skill.stages.map((s, i) => (
+                <span key={s.exerciseId} className={`h-1.5 flex-1 rounded-full ${i <= focus.index ? 'balken-voll' : 'balken-spur'} ${i < focus.index ? 'opacity-60' : ''}`} />
+              ))}
+            </div>
+            <p className="mt-3 text-sm">
+              Zuletzt vor {focus.days} Tagen geübt, länger her als bei deinen anderen Skills.
+              {stage.goal ? ` Ziel: ${SETS_FOR_NEXT_STAGE} Sätze mit ${stage.goal} ${unit}${unit.endsWith('.') ? '' : '.'}` : ''}
+            </p>
+            <Link to={`/skills/${focus.skill.id}`} className="taste-dunkel mt-4 w-full">
+              Skill ansehen
+            </Link>
+          </FocusCard>
+        )
+      })()}
 
       {!hasLibrary && <p className="karte p-4 text-sm text-gedimmt">Keine deiner Sportarten bringt Skills mit.</p>}
       {hasLibrary && skills.length === 0 && <p className="karte p-4 text-sm text-gedimmt">Du übst gerade keinen Skill. Such dir unten einen aus der Bibliothek aus.</p>}
@@ -71,14 +129,14 @@ export default function SkillsPage() {
               <div className="min-w-0 flex-1">
                 <div className="text-lg font-bold leading-tight">{skill.name}</div>
                 <div className="mt-1 text-sm">
-                  <span className="font-medium text-akzent">
+                  <span className={`font-medium ${simple ? 'text-blau' : 'text-akzent'}`}>
                     Stufe {index + 1} von {skill.stages.length}
                   </span>
                   <span className="text-gedimmt"> · {ex?.name ?? stage.exerciseId}</span>
                 </div>
                 <div className="mt-2 flex gap-1" aria-hidden>
                   {skill.stages.map((s, i) => (
-                    <span key={s.exerciseId} className={`h-1.5 flex-1 rounded-full ${i < index ? 'bg-akzent/50' : i === index ? 'bg-akzent' : 'bg-rand'}`} />
+                    <span key={s.exerciseId} className={`h-1.5 flex-1 rounded-full ${simple ? (i < index ? 'bg-gruen' : i === index ? 'bg-blau' : 'bg-rand') : i < index ? 'bg-akzent/50' : i === index ? 'bg-akzent' : 'bg-rand'}`} />
                   ))}
                 </div>
                 <div className={`mt-2 text-xs ${ready ? 'text-gruen' : 'text-gedimmt'}`}>
@@ -100,7 +158,7 @@ export default function SkillsPage() {
 
       {hasLibrary && (
         <div className="space-y-2">
-          <button type="button" className="taste-akzent flex w-full items-center justify-center gap-2" disabled={groups.length === 0} onClick={() => setLibrary(true)}>
+          <button type="button" className={`${simple && focus ? 'taste' : 'taste-akzent'} flex w-full items-center justify-center gap-2`} disabled={groups.length === 0} onClick={() => setLibrary(true)}>
             <Plus size={18} aria-hidden /> Skill hinzufügen
           </button>
           <p className="text-center text-xs text-gedimmt">
@@ -115,7 +173,8 @@ export default function SkillsPage() {
           <p className="text-xs text-gedimmt">Antippen zeigt das Workout vor dem Start. Dort kannst du ein Warm-up dazunehmen und es für heute anpassen.</p>
           <ul className="space-y-2">
             {caliWorkouts.map((t) => (
-              <li key={t.id} className="karte flex items-center">
+              <li key={t.id} className={`karte flex items-center ${simple ? 'overflow-hidden' : ''}`}>
+                {simple && <SportStripe sport="calisthenics" className="my-3 ml-3" />}
                 {/* führt zur Vorschau vor dem Start: dort gibt es das Warm-up und die Anpassung für heute */}
                 <Link to="/start" state={{ template: t }} className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-3 active:opacity-70">
                   <div className="min-w-0 flex-1">
@@ -144,6 +203,7 @@ export default function SkillsPage() {
               .map((t) => (
                 <li key={t.id}>
                   <Link to={`/dehnen/workout/${t.id}`} className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
+                    {simple && <SportStripe sport="calisthenics" className="-ml-1" />}
                     <div className="min-w-0 flex-1">
                       <div className="font-medium">{t.name}</div>
                       <div className="mt-0.5 text-xs text-gedimmt">
@@ -162,7 +222,7 @@ export default function SkillsPage() {
         <section className="space-y-2">
           <h2 className="ueberschrift">Skills mit Messwerten</h2>
           <Link to="/beweglichkeit?gruppe=calisthenics" className="karte flex min-h-14 items-center gap-3 px-4 py-3 active:opacity-70">
-        <Target size={20} className="shrink-0 text-akzent" aria-hidden />
+        {simple ? <SportStripe sport="calisthenics" className="-ml-1" /> : <Target size={20} className="shrink-0 text-akzent" aria-hidden />}
         <div className="min-w-0 flex-1">
           <div className="font-medium">Ziele &amp; Messwerte</div>
           <div className="mt-0.5 text-xs text-gedimmt">{visibleGoals(FLEX_GOALS, profile).filter((g) => g.group === 'calisthenics').map((g) => g.name).join(', ') || 'Ziel wählen, messen, Fortschritt sehen.'}</div>

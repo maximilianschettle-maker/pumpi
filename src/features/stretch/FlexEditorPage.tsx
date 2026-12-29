@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useFlexExercises, useSettings } from '../../db/hooks.ts'
 import { saveFlexWorkout } from '../../db/flexGoals.ts'
 import { db } from '../../db/schema.ts'
-import { PHASE_LABEL, defaultPhase, flexDose, flexMinutes, sortByPhase } from '../../engine/flex.ts'
+import { PHASE_LABEL, defaultPhase, flexDose, flexMinutes, flexSeconds, sortByPhase } from '../../engine/flex.ts'
 import { lockReason } from '../../engine/flexPlan.ts'
 import { FLEX_PHASES, type FlexPhase, type TemplateExercise } from '../../types.ts'
 import InfoButton from '../../ui/ExerciseInfo.tsx'
@@ -32,6 +32,7 @@ export default function FlexEditorPage() {
 
   const byId = new Map(all.map((e) => [e.id, e]))
   const list = template.exercises
+  const simple = settings.simpleView === true
   const save = (exercises: TemplateExercise[]) => void saveFlexWorkout(db, template.id, { exercises: sortByPhase(exercises) })
   const patch = (exerciseId: string, change: Partial<TemplateExercise>) => save(list.map((te) => (te.exerciseId === exerciseId ? { ...te, ...change } : te)))
   // nach oben oder unten, aber nur innerhalb derselben Phase
@@ -90,6 +91,15 @@ export default function FlexEditorPage() {
             const locked = lockReason(ex, settings.flexLocks)
             return (
               <li key={te.exerciseId} className="karte space-y-2 p-3">
+                {simple && (i === 0 || list[i - 1].phase !== te.phase) && (
+                  <div className="-mx-3 -mt-3 mb-1 flex items-baseline justify-between gap-3 rounded-t-3xl bg-hoch px-4 py-2">
+                    <span className="font-semibold">{PHASE_LABEL[te.phase ?? 'aktiv']}</span>
+                    <span className="text-xs tabular-nums text-gedimmt">
+                      {list.filter((x) => x.phase === te.phase).length === 1 ? '1 Übung' : `${list.filter((x) => x.phase === te.phase).length} Übungen`} · ca.{' '}
+                      {Math.round(flexSeconds(list.filter((x) => x.phase === te.phase), byId) / 60)} Min.
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-start gap-1">
                   <div className="min-w-0 flex-1">
                     <div className="font-medium leading-snug">{ex.name}</div>
@@ -105,7 +115,7 @@ export default function FlexEditorPage() {
                       [ArrowDown, 'nach unten', 1, i === list.length - 1 || list[i + 1].phase !== te.phase],
                     ] as const
                   ).map(([Icon, label, dir, disabled]) => (
-                    <button key={label} type="button" aria-label={`${ex.name} ${label}`} disabled={disabled} onClick={() => move(i, dir)} className="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg text-gedimmt disabled:opacity-30">
+                    <button key={label} type="button" aria-label={`${ex.name} ${label}`} disabled={disabled} onClick={() => move(i, dir)} className={`flex shrink-0 items-center justify-center rounded-lg text-gedimmt disabled:opacity-30 ${simple ? 'h-11 w-10' : 'h-10 w-9'}`}>
                       <Icon size={17} aria-hidden />
                     </button>
                   ))}

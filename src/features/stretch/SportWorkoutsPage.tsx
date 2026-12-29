@@ -7,11 +7,13 @@ import { flexMinutes } from '../../engine/flex.ts'
 import { inSeedOrder } from '../../sports/flex.ts'
 import { MODULE_BY_ID } from '../../sports/index.ts'
 import type { SportId } from '../../types.ts'
+import { SportStripe, useSimple } from '../../ui/simple.tsx'
 
 /** Workouts aus Flexibility & Mobility, die auch unter einer anderen Sportart stehen (z. B. Ballet Conditioning unter Tanzen). */
 export default function SportWorkoutsPage() {
   const { sport } = useParams()
   const exercises = useExerciseMap()
+  const simple = useSimple()
   const workouts = useLiveQuery(async () => inSeedOrder((await db.templates.toArray()).filter((t) => t.sport === 'stretching' && t.sports?.includes(sport as SportId))), [sport])
   if (!exercises || !workouts) return null
   const module = MODULE_BY_ID.get(sport as SportId)
@@ -50,7 +52,28 @@ export default function SportWorkoutsPage() {
       {categories.map((category) => (
         <section key={category} className="space-y-2">
           <h2 className="ueberschrift">{category}</h2>
-          <ul className="space-y-2">
+          {simple && (
+            <ul className="karte divide-y divide-white/10">
+              {workouts
+                .filter((t) => (t.category ?? 'Workouts') === category)
+                .map((t) => (
+                  <li key={t.id}>
+                    <Link to={`/dehnen/workout/${t.id}`} className="flex min-h-14 items-stretch gap-3 px-4 py-3 active:opacity-70">
+                      <SportStripe sport={sport as SportId} />
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium">{t.name}</div>
+                        <div className="mt-0.5 text-xs text-gedimmt">
+                          ca. {flexMinutes(t, exercises)} Min. · {t.exercises.length} Übungen
+                          {t.poleSetting ? ` · ${t.poleSetting === 'on' ? 'mit Pole' : t.poleSetting === 'off' ? 'ohne Pole' : 'mit und ohne Pole'}` : ''}
+                        </div>
+                      </div>
+                      <ChevronRight size={18} className="shrink-0 self-center text-gedimmt" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          )}
+          <ul className={simple ? 'hidden' : 'space-y-2'}>
             {workouts
               .filter((t) => (t.category ?? 'Workouts') === category)
               .map((t) => (
