@@ -83,6 +83,11 @@ const EXERCISES: Exercise[] = (
     { id: 'cali-strl-halb-press', name: 'Halber Press in den Grätsch-L-Sit', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 2, repMax: 5, minutesPerSet: 2.5, isStaple: false, unit: 'reps' },
     { id: 'cali-strl-negativ', name: 'Negativer Grätsch-L-Sit Press (Handstand in den Grätsch-L-Sit)', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 1, repMax: 3, minutesPerSet: 3, isStaple: false, unit: 'reps' },
     { id: 'cali-strl-hs', name: 'Grätsch-L-Sit in den Handstand', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['schulter_seite', 'trizeps'], type: 'compound', repMin: 1, repMax: 3, minutesPerSet: 3, isStaple: false, unit: 'reps' },
+    // Kopfstand auf den Unterarmen: vier Stufen, alle Halteübungen
+    { id: 'cali-kopfstand-delfin', name: 'Delfin (halten)', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['ruecken_oben', 'trizeps'], type: 'compound', repMin: 15, repMax: 30, minutesPerSet: 1.5, isStaple: false, unit: 'seconds' },
+    { id: 'cali-kopfstand-vorstufe', name: 'Kopfstand-Vorstufe: Füße heranlaufen (halten)', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['ruecken_oben', 'trizeps'], type: 'compound', repMin: 10, repMax: 20, minutesPerSet: 1.5, isStaple: false, unit: 'seconds' },
+    { id: 'cali-kopfstand-tuck', name: 'Kopfstand, Knie angezogen (halten)', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['ruecken_oben', 'trizeps'], type: 'compound', repMin: 5, repMax: 20, minutesPerSet: 2, isStaple: false, unit: 'seconds' },
+    { id: 'cali-kopfstand', name: 'Kopfstand (halten)', primaryMuscles: ['schulter_vorne', 'core'], secondaryMuscles: ['ruecken_oben', 'trizeps'], type: 'compound', repMin: 5, repMax: 30, minutesPerSet: 2, isStaple: false, unit: 'seconds' },
   ] satisfies Seed[]
 ).map((e) => ({ locations: ['home', 'gym'], ...e, equipment: 'bodyweight', source: 'seed', sports: ['calisthenics'] }))
 
@@ -297,6 +302,58 @@ const SKILLS: Skill[] = [
       {
         exerciseId: 'cali-handstand-frei',
         todo: 'Ohne Wand: sanft hochschwingen und mit den Fingern ausgleichen. Fällst du Richtung Rücken, drück die Fingerspitzen in den Boden. Viele kurze Versuche von 3 bis 10 Sekunden, etwa 5 bis 10 pro Einheit.',
+      },
+    ],
+  },
+  {
+    id: 'kopfstand',
+    name: 'Kopfstand',
+    sport: 'calisthenics',
+    level: 'mittel',
+    about: 'Du stehst kopfüber auf den Unterarmen, der Scheitel berührt den Boden nur leicht. Erst mit angezogenen Knien, dann gestreckt.',
+    guide: {
+      needs: [
+        'Eine freie Wand als Sicherung: Leg die Matte etwa 30 cm davor und räum weg, worauf du fallen könntest.',
+        'Eine rutschfeste Matte unter Kopf und Unterarmen.',
+        'Den Unterarmstütz (Plank) und den Delfin solltest du sicher halten. Der Delfin ist die erste Stufe.',
+      ],
+      practice: [
+        'So baust du dich auf: hinknien, die Unterarme auf den Boden, die Ellbogen schulterbreit. Verschränk die Finger und setz den Scheitel leicht auf, der Hinterkopf liegt in den Händen.',
+        'Drück die Unterarme die ganze Zeit fest in den Boden und schieb die Schultern weg von den Ohren. Arme, Schultern und oberer Rücken tragen dich, nicht der Nacken.',
+        'Geh ohne Schwung hoch: Beine strecken, mit den Füßen Richtung Ellbogen laufen, bis die Hüfte über den Schultern steht, dann erst ein Knie und dann das andere zur Brust ziehen.',
+        'Halte am Anfang nur ein paar Atemzüge, etwa 5 Sekunden, und steigere dich langsam bis etwa 30 Sekunden. Mach 3 Sätze mit 1 bis 2 Minuten Pause. Weiter geht es, wenn du in einer Einheit in 2 Sätzen das Ziel der Stufe hältst.',
+        'Zum Absteigen die Knie zur Brust ziehen, einen Fuß nach dem anderen absetzen und kurz in der Kindhaltung ausruhen: Po auf den Fersen, Stirn am Boden. Steh nicht sofort auf.',
+      ],
+      mistakes: [
+        'Hochspringen oder mit Schwung hochgehen. Dabei landet das Gewicht im Nacken.',
+        'Das Gewicht sackt in Kopf und Nacken. Drück fester in die Unterarme oder steig ab.',
+        'Die Ellbogen rutschen nach außen. Sie bleiben schulterbreit.',
+        'Hüfte, Schultern und Ellbogen stehen nicht übereinander.',
+        'Delfin und Unterarmstütz überspringen und zu schnell zu viel wollen.',
+      ],
+      caution: 'Der Kopfstand belastet den Nacken stärker als ein Handstand. Lass ihn weg bei Beschwerden an Nacken, Schultern oder Rücken, bei hohem oder niedrigem Blutdruck, Herzproblemen, Osteoporose, grünem Star oder anderen Augenleiden, nach einer Gehirnerschütterung und bei Schwindel. In der Schwangerschaft nur nach Rücksprache mit einer Ärztin oder einem Arzt. Tut der Nacken weh, steig sofort ab und geh eine Stufe zurück. Lass dich am Anfang von jemandem sichern.',
+      time: 'Rechne mit Monaten, nicht Wochen. Eine Yogalehrerin beschreibt ihren eigenen Weg so: ein Jahr Kraft aufbauen, ein Jahr mit angezogenen Knien, ein Jahr an der Wand.',
+      sources: ['https://www.healthline.com/health/how-to-do-a-headstand-safely', 'https://www.onepeloton.com/blog/yoga-headstand', 'https://www.yogainternational.com/article/view/headstand'],
+    },
+    stages: [
+      {
+        exerciseId: 'cali-kopfstand-delfin',
+        goal: 30,
+        todo: 'Unterarme auf den Boden, Ellbogen schulterbreit, Finger verschränkt. Knie heben, Beine strecken, Po nach oben; der Kopf bleibt in der Luft. 3 Sätze, bis du 30 Sekunden hältst.',
+      },
+      {
+        exerciseId: 'cali-kopfstand-vorstufe',
+        goal: 20,
+        todo: 'Scheitel leicht aufsetzen, Hinterkopf in die Hände. Beine strecken und mit den Füßen Richtung Ellbogen laufen, bis die Hüfte über den Schultern steht. Dort halten, die Unterarme drücken in den Boden. 3 Sätze, bis du 20 Sekunden hältst.',
+      },
+      {
+        exerciseId: 'cali-kopfstand-tuck',
+        goal: 20,
+        todo: 'Mit der Wand als Sicherung: aus Stufe 2 erst ein Knie, dann das andere zur Brust ziehen, ohne Schwung. Als kleines Paket halten. 3 Sätze, anfangs ein paar Atemzüge, bis du 20 Sekunden hältst.',
+      },
+      {
+        exerciseId: 'cali-kopfstand',
+        todo: 'Aus dem Paket die Beine langsam nach oben strecken und schließen. Anfangs mit der Wand im Rücken, ohne dich anzulehnen. Halte ein paar Atemzüge und steigere dich bis etwa 30 Sekunden.',
       },
     ],
   },

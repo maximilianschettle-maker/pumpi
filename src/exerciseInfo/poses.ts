@@ -192,6 +192,17 @@ export const FIGURES = {
   tRaises: [prone(-90, [-90, -90], FWD, { label: 'Arme seitlich' }), prone(-95, [-116, -116], FWD, { head: -110 }), above([90, 90], 'von oben: Arme im T')],
   wRaises: [prone(-90, [-90, -90], FWD, { label: 'Ellbogen gebeugt' }), prone(-95, [-116, -116], FWD, { head: -110 }), above([65, 175], 'von oben: Arme im W')],
   snowAngel: [above([165, 165], 'von oben: Start'), above([90, 90], 'Arme im Bogen'), above([18, 18], 'bis zur Hüfte')],
+  // Kopfstand auf den Unterarmen, von der Seite: der Bauch zeigt nach links, die Ellbogen liegen vor dem Gesicht
+  delfin: [P(46.2, 62.3, 38.7, [78, 91, -1], [33, 91, 1], { head: 60, label: 'Unterarme am Boden, Po nach oben' })],
+  kopfstandVor: [P(53, 57.2, -7, [56, 91, -1], [41, 87, 1], { head: 0, foot: 0, label: 'Füße heranlaufen, Hüfte über die Schultern' })],
+  kopfstandTuck: [
+    P(53, 57.2, -7, [56, 91, -1], [41, 87, 1], { head: 0, foot: 0, label: 'Hüfte über die Schultern' }),
+    P(50, 57, 0, [56, 91, -1], [-40, 150], { foot: 180, label: 'Knie zur Brust' }),
+  ],
+  kopfstand: [
+    P(50, 57, 0, [56, 91, -1], [-40, 150], { foot: 180, label: 'aus dem Paket' }),
+    P(50, 57, 0, [56, 91, -1], [180, 180], { foot: -90, label: 'Beine strecken und schließen' }),
+  ],
   handstand: [
     P(34, 56, 56, [56, 92, -1], [31, 91, 1], { leg2: [-112, -112], head: 35, props: [['line', 68, 4, 68, 92]], label: 'hochschwingen' }),
     hs(58, { props: WALL_BACK, label: 'Fersen an der Wand' }),
