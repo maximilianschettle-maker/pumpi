@@ -33,34 +33,101 @@ export default function ProfilePage() {
   if (!profile || !settings || weight === undefined) return null
   const parsedKg = Number.parseFloat(kg.replace(',', '.'))
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{settings.name ? settings.name : 'Profil'}</h1>
-        <p className="mt-1 text-sm text-gedimmt">Wer du bist und was du trainierst. Nur gewählte Sportarten tauchen in der App auf; abgewählte behalten ihre Daten.</p>
+  const nameField = (
+    <label className="block">
+      <span className="mb-1 block text-xs text-gedimmt">Name (für die Begrüßung)</span>
+      <input
+        className="feld"
+        placeholder="Dein Vorname"
+        maxLength={30}
+        value={name ?? settings.name ?? ''}
+        onChange={(e) => setName(e.target.value)}
+        onBlur={() => {
+          if (name !== null) void db.settings.update('main', { name: name.trim() || undefined })
+          setName(null)
+        }}
+      />
+    </label>
+  )
+  const supersets = (
+    <div>
+      <span className="mb-1 block text-xs text-gedimmt">Supersätze (zwei Übungen im Wechsel, spart Zeit)</span>
+      <div className="flex rounded-2xl bg-hoch p-1" role="group" aria-label="Supersätze">
+        {(
+          [
+            ['ja', 'Ja'],
+            ['manchmal', 'Manchmal'],
+            ['nein', 'Nein'],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={(settings.supersets ?? 'ja') === id}
+            onClick={() => void db.settings.update('main', { supersets: id })}
+            className={`min-h-10 flex-1 rounded-xl text-sm font-semibold ${(settings.supersets ?? 'ja') === id ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
+      <p className="mt-1.5 text-xs text-gedimmt">
+        {
+          {
+            ja: 'Die mitgelieferten Workouts behalten ihre Supersätze.',
+            manchmal: 'Höchstens ein Supersatz je Workout, der Rest läuft nacheinander.',
+            nein: 'Alle Übungen laufen nacheinander.',
+          }[settings.supersets ?? 'ja']
+        }{' '}
+        Eigene Workouts bleiben, wie du sie gebaut hast.
+      </p>
+    </div>
+  )
+  const weightForm = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void saveBodyWeight(db, parsedKg).then(() => setKg(''))
+      }}
+    >
+      <span className="mb-1 block text-xs text-gedimmt">
+        Körpergewicht{weight ? `: zuletzt ${formatKg(weight.kg)} kg` : ' (für Kalorien bei Sport-Einheiten)'}
+      </span>
+      <div className="flex gap-2">
+        <input className="feld flex-1" inputMode="decimal" aria-label="Körpergewicht in kg" placeholder="Heute, in kg" value={kg} onChange={(e) => setKg(e.target.value)} />
+        <button type="submit" className="taste" disabled={!(parsedKg > 0)}>
+          Eintragen
+        </button>
+      </div>
+    </form>
+  )
 
-      <section className="space-y-3">
-        <h2 className="ueberschrift">Über dich</h2>
-        <div className="karte space-y-4 p-4">
-          <label className="block">
-            <span className="mb-1 block text-xs text-gedimmt">Name (für die Begrüßung)</span>
-            <input
-              className="feld"
-              placeholder="Dein Vorname"
-              maxLength={30}
-              value={name ?? settings.name ?? ''}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={() => {
-                if (name !== null) void db.settings.update('main', { name: name.trim() || undefined })
-                setName(null)
-              }}
-            />
-          </label>
-          <BodyFormPicker settings={settings} />
-          {simple ? (
+  if (simple) {
+    // Aufteilung nach Annis Entwurf (Abschnitt 11.1): Trainingseinstellungen als eigener Punkt
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold">{settings.name ? settings.name : 'Profil'}</h1>
+          <p className="mt-1 text-sm text-gedimmt">Wer du bist und was du trainierst. Nur gewählte Sportarten tauchen in der App auf; abgewählte behalten ihre Daten.</p>
+        </div>
+
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Über dich und Ziele</h2>
+          <div className="karte space-y-4 p-4">
+            {nameField}
+            <BodyFormPicker settings={settings} />
+          </div>
+          <div className="karte">
+            <Row to="/ziele" title="Ziele je Muskelgruppe" text="Muskelaufbau, Kraft, Kraftausdauer oder Erhalt. Kraftsport und Calisthenics teilen sich die Ziele." />
+          </div>
+        </section>
+
+        <SportsSection profile={profile} />
+
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Darstellung</h2>
+          <div className="karte p-4">
             <div>
-              <span className="mb-2 block text-sm font-semibold">Darstellung</span>
               <div className="space-y-2" role="group" aria-label="Ansicht">
                 {(
                   [
@@ -88,7 +155,50 @@ export default function ProfilePage() {
               </div>
               <p className="mt-1.5 text-xs text-gedimmt">Beim Umschalten ändert sich nur das Aussehen. Deine Daten bleiben, wie sie sind.</p>
             </div>
-          ) : (
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Trainingseinstellungen</h2>
+          <div className="karte space-y-4 p-4">
+            {supersets}
+            {weightForm}
+          </div>
+          <div className="karte divide-y divide-rand">
+            <Row to="/daten" title="Pause, Töne, Block und Deload" text="Pause zwischen den Sätzen, Signalton, Trainingsblock und Deload-Woche." />
+            {profile.some((p) => p.sport === 'stretching') && <Row to="/dehnen/sperren" title="Gesperrte Dehnübungen" text="Übungen, die dir nicht vorgeschlagen werden sollen." />}
+          </div>
+          <GearSection settings={settings} nested />
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="ueberschrift">Daten & Datenschutz</h2>
+          <p className="text-sm text-gedimmt">Alle Daten liegen nur auf diesem Gerät. Ein Backup sichert sie als Datei.</p>
+          <div className="karte divide-y divide-rand">
+            <Row
+              to="/daten"
+              title="Backup exportieren oder importieren"
+              text={`Letztes Backup: ${settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleDateString('de-DE') : 'noch keins'}. Dazu Speicher und Zurücksetzen.`}
+            />
+            <Row to="/einrichtung" title="Einrichtung noch einmal durchgehen" text="Name, Sportarten und Equipment Schritt für Schritt." />
+          </div>
+        </section>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">{settings.name ? settings.name : 'Profil'}</h1>
+        <p className="mt-1 text-sm text-gedimmt">Wer du bist und was du trainierst. Nur gewählte Sportarten tauchen in der App auf; abgewählte behalten ihre Daten.</p>
+      </div>
+
+      <section className="space-y-3">
+        <h2 className="ueberschrift">Über dich</h2>
+        <div className="karte space-y-4 p-4">
+          {nameField}
+          <BodyFormPicker settings={settings} />
           <div>
             <span className="mb-1 block text-xs text-gedimmt">Ansicht</span>
             <div className="flex rounded-2xl bg-hoch p-1" role="group" aria-label="Ansicht">
@@ -115,55 +225,8 @@ export default function ProfilePage() {
                 : 'Start, Woche und Plan zeigen auch Sätze je Muskelgruppe, Begründungen und Hinweise des Planers. Die einfache Ansicht bietet dasselbe in ruhigerem Aussehen und mit weniger Text auf einmal.'}
             </p>
           </div>
-          )}
-          <div>
-            <span className="mb-1 block text-xs text-gedimmt">Supersätze (zwei Übungen im Wechsel, spart Zeit)</span>
-            <div className="flex rounded-2xl bg-hoch p-1" role="group" aria-label="Supersätze">
-              {(
-                [
-                  ['ja', 'Ja'],
-                  ['manchmal', 'Manchmal'],
-                  ['nein', 'Nein'],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={(settings.supersets ?? 'ja') === id}
-                  onClick={() => void db.settings.update('main', { supersets: id })}
-                  className={`min-h-10 flex-1 rounded-xl text-sm font-semibold ${(settings.supersets ?? 'ja') === id ? 'bg-akzent text-grund' : 'text-gedimmt'}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-1.5 text-xs text-gedimmt">
-              {
-                {
-                  ja: 'Die mitgelieferten Workouts behalten ihre Supersätze.',
-                  manchmal: 'Höchstens ein Supersatz je Workout, der Rest läuft nacheinander.',
-                  nein: 'Alle Übungen laufen nacheinander.',
-                }[settings.supersets ?? 'ja']
-              }{' '}
-              Eigene Workouts bleiben, wie du sie gebaut hast.
-            </p>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              void saveBodyWeight(db, parsedKg).then(() => setKg(''))
-            }}
-          >
-            <span className="mb-1 block text-xs text-gedimmt">
-              Körpergewicht{weight ? `: zuletzt ${formatKg(weight.kg)} kg` : ' (für Kalorien bei Sport-Einheiten)'}
-            </span>
-            <div className="flex gap-2">
-              <input className="feld flex-1" inputMode="decimal" aria-label="Körpergewicht in kg" placeholder="Heute, in kg" value={kg} onChange={(e) => setKg(e.target.value)} />
-              <button type="submit" className="taste" disabled={!(parsedKg > 0)}>
-                Eintragen
-              </button>
-            </div>
-          </form>
+          {supersets}
+          {weightForm}
         </div>
       </section>
 

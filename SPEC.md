@@ -943,3 +943,12 @@ Vorlage: `data/Pumpi_UI_Uebergabe_Warm_and_Focused.md` (Antwort auf `UI-UEBERGAB
 - **Sportarten-Karten:** In der einfachen Ansicht stehen die Karten unter „Deine Sportarten" untereinander über die volle Breite statt in zwei Spalten; die feste Mindesthöhe entfällt.
 - **Stoppuhr auf der Skill-Seite:** Ist die aktuelle Stufe eine Halteübung (`unit: 'seconds'`), steht auf `/skills/<id>` in beiden Ansichten „Stoppuhr starten". Dieselbe Leiste wie im Training (`Stopwatch`, 3 Sekunden Vorlauf, Ton beim Loslaufen und am Ziel, zählt hoch). Ziel ist die Vorgabe für den Aufstieg, auf der letzten Stufe die beste Zeit vom letzten Mal (mindestens 10 Sek.).
 - **Trägt nichts ein:** Die Uhr ist zum Üben zwischendurch. Nach „Stopp" steht die gehaltene Zeit auf der Seite; für den Aufstieg zählen weiter nur die Sätze aus dem Workout (dort gibt es die Stoppuhr seit 11z).
+
+## 23. Profil in der einfachen Ansicht: Aufteilung nach Annis Entwurf (29.12.2026, gebaut, im Browser ungesehen)
+
+Vorlage: Abschnitt 11.1 in `data/Pumpi_UI_Uebergabe_Warm_and_Focused.md`. Gilt nur für die einfache Ansicht; die ausführliche bleibt, wie sie war.
+
+- **Reihenfolge:** Über dich und Ziele (Name, Körperform, Weg zu den Zielen je Muskelgruppe) · Sportarten · Darstellung · Trainingseinstellungen · Daten & Datenschutz.
+- **Trainingseinstellungen** als eigener Punkt: Supersätze, Körpergewicht, Weg zu Pause/Töne/Block/Deload (`/daten`), gesperrte Dehnübungen (nur mit Flexibility & Mobility), darunter Equipment zu Hause (`GearSection` mit `nested`).
+- **Daten & Datenschutz** ganz unten: Hinweis, dass alles auf dem Gerät liegt, Weg zum Backup mit Datum des letzten Backups, Einrichtung noch einmal durchgehen. Export und Import bleiben auf `/daten` mit ihren Warnungen.
+- **Sportarten-Karten:** Im Profil zeigt die Karte nur noch Name und Häkchen. Die Erklärung steht hinter „Was ist das?", Wochenziel und Links hinter einer Zeile mit dem aktuellen Ziel (z. B. „Ziel: 60 Min. pro Woche"). In der Einrichtung (`compact`) bleibt alles offen.

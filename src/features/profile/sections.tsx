@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { setProfile } from '../../db/profile.ts'
 import { db } from '../../db/schema.ts'
@@ -6,6 +6,7 @@ import { DEFAULT_SESSIONS_PER_WEEK } from '../../engine/activity.ts'
 import { GEAR } from '../../engine/gear.ts'
 import { MODULES, PLANNED_SPORTS } from '../../sports/index.ts'
 import { DEFAULT_STRETCH_MINUTES } from '../../sports/stretching.ts'
+import type { ReactNode } from 'react'
 import type { ProfileEntry, Settings, SportId } from '../../types.ts'
 import Stepper from '../../ui/Stepper.tsx'
 import { SportStripe, useSimple } from '../../ui/simple.tsx'
@@ -37,6 +38,71 @@ export function SportsSection({ profile, compact = false }: { profile: ProfileEn
         {MODULES.map((m) => {
           const entry = active.get(m.id)
           const only = !!entry && profile.length === 1
+          // einfache Ansicht im Profil: Erklärung und Einstellungen sind eingeklappt, die Karte zeigt nur Name und Ziel
+          const folded = simple && !compact
+          const goal =
+            m.kind === 'mobility'
+              ? `Ziel: ${entry?.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES} Min. pro Woche`
+              : m.kind === 'activity'
+                ? `Ziel: ${entry?.sessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK} Einheiten pro Woche`
+                : 'Einstellungen'
+          const fold = (title: string, body: ReactNode) => (
+            <details className="group border-t border-rand px-4">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm text-gedimmt [&::-webkit-details-marker]:hidden">
+                {title}
+                <ChevronDown size={16} className="shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <div className="space-y-2 pb-4">{body}</div>
+            </details>
+          )
+          const options = entry && (
+            <>
+              {m.kind === 'mobility' && (
+                <>
+                  <div className="text-xs text-gedimmt">Ziel: Minuten pro Woche</div>
+                  <div className="flex">
+                    <Stepper
+                      value={entry.minutesPerWeek ?? DEFAULT_STRETCH_MINUTES}
+                      step={5}
+                      label="Flexibility & Mobility: Ziel in Minuten pro Woche"
+                      onChange={(v) => save(profile.map((p) => (p.sport === m.id ? { ...p, minutesPerWeek: Math.max(5, Math.round(v)) } : p)))}
+                    />
+                  </div>
+                  <div className="pt-1 text-xs text-gedimmt">Optional dazu: Einheiten pro Woche (0 = kein Einheitenziel)</div>
+                  <div className="flex">
+                    <Stepper
+                      value={entry.sessionsPerWeek ?? 0}
+                      step={1}
+                      label={`${m.name}: Einheiten pro Woche`}
+                      onChange={(v) => save(profile.map((p) => (p.sport === m.id ? { ...p, sessionsPerWeek: Math.min(14, Math.max(0, Math.round(v))) } : p)))}
+                    />
+                  </div>
+                </>
+              )}
+              {m.kind === 'activity' && (
+                <>
+                  <div className="text-xs text-gedimmt">Ziel: Einheiten pro Woche</div>
+                  <div className="flex">
+                    <Stepper
+                      value={entry.sessionsPerWeek ?? DEFAULT_SESSIONS_PER_WEEK}
+                      step={1}
+                      label={`${m.name}: Einheiten pro Woche`}
+                      onChange={(v) => save(profile.map((p) => (p.sport === m.id ? { ...p, sessionsPerWeek: Math.min(14, Math.max(1, Math.round(v))) } : p)))}
+                    />
+                  </div>
+                  <Link to={`/sportprofil/${m.id}`} className="taste w-full">
+                    Kalorien- und Belastungswerte ansehen und anpassen
+                  </Link>
+                </>
+              )}
+              {m.templates.length > 0 && (
+                <Link to="/standardplan" className="taste w-full">
+                  Workouts im Standardplan einplanen
+                </Link>
+              )}
+            </>
+          )
+          const hasOptions = !!entry && (m.kind === 'mobility' || m.kind === 'activity' || m.templates.length > 0)
           return (
             <div key={m.id} className={`karte ${entry ? 'border-akzent' : ''}`}>
               <button
@@ -52,11 +118,22 @@ export function SportsSection({ profile, compact = false }: { profile: ProfileEn
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{m.name}</span>
-                  <span className="mt-0.5 block text-sm text-gedimmt">{m.summary}</span>
-                  {m.detail && <span className="mt-1 block text-xs text-gedimmt">{m.detail}</span>}
+                  {!folded && <span className="mt-0.5 block text-sm text-gedimmt">{m.summary}</span>}
+                  {!folded && m.detail && <span className="mt-1 block text-xs text-gedimmt">{m.detail}</span>}
                   {only && <span className="mt-1 block text-xs text-gedimmt">Mindestens eine Sportart bleibt gewählt.</span>}
                 </span>
               </button>
+              {folded &&
+                fold(
+                  'Was ist das?',
+                  <>
+                    <p className="text-sm text-gedimmt">{m.summary}</p>
+                    {m.detail && <p className="text-xs text-gedimmt">{m.detail}</p>}
+                  </>,
+                )}
+              {folded && hasOptions && fold(goal, options)}
+              {!folded && (
+                <>
               {entry && m.kind === 'mobility' && (
                 <div className="space-y-2 border-t border-rand p-4">
                   <div className="text-xs text-gedimmt">Ziel: Minuten pro Woche</div>
@@ -104,6 +181,8 @@ export function SportsSection({ profile, compact = false }: { profile: ProfileEn
                   </Link>
                 </div>
               )}
+                </>
+              )}
             </div>
           )
         })}
@@ -118,8 +197,8 @@ export function SportsSection({ profile, compact = false }: { profile: ProfileEn
   )
 }
 
-/** Equipment zu Hause ankreuzen. */
-export function GearSection({ settings }: { settings: Settings }) {
+/** Equipment zu Hause ankreuzen. `nested`: steht unter einer eigenen Überschrift (Profil, einfache Ansicht), der Titel ist dann kleiner. */
+export function GearSection({ settings, nested = false }: { settings: Settings; nested?: boolean }) {
   const simple = useSimple()
   const grouped = new Set(GEAR_GROUPS.flatMap((g) => g.ids))
   const groups = simple
@@ -128,7 +207,7 @@ export function GearSection({ settings }: { settings: Settings }) {
   const chosen = settings.homeGear?.length ?? 0
   return (
       <section className="space-y-3">
-        <h2 className="ueberschrift">Equipment zu Hause</h2>
+        {nested ? <h3 className="pt-2 text-base font-semibold">Equipment zu Hause</h3> : <h2 className="ueberschrift">Equipment zu Hause</h2>}
         <p className="text-sm text-gedimmt">
           Was hast du zu Hause? Danach richtet sich, welche Übungen dir für Home-Workouts und als Ersatz angeboten werden. Stuhl, Tisch, Tür
           und Handtuch setzt die App voraus. Im Gym steht immer alles zur Wahl.
@@ -140,7 +219,7 @@ export function GearSection({ settings }: { settings: Settings }) {
         )}
         {groups.map((group) => (
         <div key={group.title} className="space-y-2">
-        {group.title && <h3 className="text-sm font-semibold">{group.title}</h3>}
+        {group.title && (nested ? <h4 className="text-sm font-semibold text-gedimmt">{group.title}</h4> : <h3 className="text-sm font-semibold">{group.title}</h3>)}
         <div className="karte divide-y divide-rand">
           {group.items.map((g) => {
             const on = settings.homeGear?.includes(g.id) ?? false
