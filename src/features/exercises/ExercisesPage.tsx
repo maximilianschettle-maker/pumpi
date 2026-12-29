@@ -2,7 +2,7 @@ import InfoButton from '../../ui/ExerciseInfo.tsx'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, Plus, Search, Star } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { defaultMinutesPerSet, deleteExercise, saveExercise, type ExerciseInput } from '../../db/exercises.ts'
+import { defaultMinutesPerSet, deleteExercise, saveExercise, setFavorite, type ExerciseInput } from '../../db/exercises.ts'
 import { useActiveExercises, useSettings } from '../../db/hooks.ts'
 import { setExerciseMute } from '../../db/mute.ts'
 import { db } from '../../db/schema.ts'
@@ -151,7 +151,7 @@ function ExerciseForm({ initial, id, onDone }: { initial: ExerciseInput; id?: st
         </label>
       </div>
       <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
-        Stammübung (taucht bevorzugt auf)
+        Favorit (wird bevorzugt vorgeschlagen)
         <input type="checkbox" checked={v.isStaple} onChange={(e) => set({ isStaple: e.target.checked })} className="h-6 w-6 accent-akzent" />
       </label>
       <p className="text-xs text-gedimmt">
@@ -204,7 +204,6 @@ function ExerciseRow({ ex, open, onToggle, onEdit }: { ex: Exercise; open: boole
           <div className="flex items-center gap-1.5 font-medium">
             <span className={`min-w-0 ${cut}`}>{ex.name}</span>
             {ex.source === 'user' && <span className="shrink-0 rounded bg-hoch px-1.5 py-0.5 text-[10px] text-gedimmt">eigene</span>}
-            {ex.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
             {muted && <span className="shrink-0 rounded bg-hoch px-1.5 py-0.5 text-[10px] text-gelb">abgewählt</span>}
           </div>
           <div className={`mt-0.5 ${cut} text-xs text-gedimmt`}>
@@ -213,6 +212,15 @@ function ExerciseRow({ ex, open, onToggle, onEdit }: { ex: Exercise; open: boole
           </div>
         </div>
         <ChevronDown size={18} className={`shrink-0 text-gedimmt transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
+      </button>
+      <button
+        type="button"
+        aria-pressed={ex.isStaple}
+        aria-label={ex.isStaple ? `${ex.name}: Favorit entfernen` : `${ex.name}: als Favorit markieren`}
+        onClick={() => void setFavorite(db, ex.id, !ex.isStaple)}
+        className="flex h-11 w-10 shrink-0 items-center justify-center active:opacity-70"
+      >
+        <Star size={18} className={ex.isStaple ? 'fill-akzent text-akzent' : 'text-gedimmt'} aria-hidden />
       </button>
       <InfoButton exercise={ex} className="mr-1" />
       </div>

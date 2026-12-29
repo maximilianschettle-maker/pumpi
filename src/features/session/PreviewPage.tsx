@@ -284,7 +284,7 @@ function Preview({ initial }: { initial: PreviewState }) {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 font-medium">
                           {ex.name}
-                          {ex.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
+                          {ex.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Favorit" />}
                         </div>
                         <div className="mt-0.5 text-xs text-gedimmt">
                           <span className="text-schrift/80">{ex.primaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')}</span>

@@ -38,6 +38,14 @@ export async function saveExercise(db: PumpiDB, input: ExerciseInput, id?: strin
 }
 
 /**
+ * Markiert eine Übung als Favorit (Stammübung) oder nimmt die Markierung weg. Geht bei jeder Übung, auch aus dem
+ * Startbestand: Updates ziehen nur fehlende Übungen nach und lassen die Markierung stehen.
+ */
+export async function setFavorite(db: PumpiDB, id: string, on: boolean): Promise<void> {
+  await db.exercises.update(id, { isStaple: on })
+}
+
+/**
  * Löscht eine eigene Übung. Steckt sie noch in Vorlagen, bleibt sie: Rückgabe sind deren Namen.
  * Geloggte Sätze bleiben in der Historie erhalten.
  */

@@ -102,7 +102,7 @@ export default function ReplaceSheet({ original, all, location, excludeIds, onPi
               <button type="button" onClick={() => onPick(e)} className="min-w-0 flex-1 py-3 pl-4 pr-1 text-left active:opacity-70">
                 <div className="flex items-center gap-1.5 font-medium">
                   {e.name}
-                  {e.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Stammübung" />}
+                  {e.isStaple && <Star size={13} className="shrink-0 fill-akzent text-akzent" aria-label="Favorit" />}
                 </div>
                 <div className="mt-0.5 text-xs text-gedimmt">
                   {e.primaryMuscles.map((m) => MUSCLE_SHORT[m]).join(', ')} · {EQUIPMENT_LABEL[e.equipment]} · {e.repMin}–{e.repMax}

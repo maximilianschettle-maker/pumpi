@@ -992,3 +992,9 @@ Neuer Calisthenics-Skill in der Bibliothek, Stufe „Mittel", keine Start-Auswah
 ## 28. „Einstellungen und Daten" in zwei Teilen (29.12.2026, gebaut, im Browser ungesehen)
 
 Anlass: Im Profil der einfachen Ansicht führten „Pause, Töne, Block und Deload" und „Backup" auf dieselbe Seite; hinter „Backup" standen so auch die Trainingseinstellungen. `/daten?teil=training` zeigt jetzt nur den Abschnitt Training (Titel „Trainingseinstellungen"), `/daten?teil=daten` nur Backup, Speicher und Zurücksetzen (Titel „Daten & Datenschutz"). Der Backup-Hinweis auf der Startseite führt ebenfalls nur zum Daten-Teil. Ohne Angabe (Link aus der ausführlichen Ansicht) zeigt die Seite wie bisher alles.
+
+## 29. Favoriten selbst setzen (30.12.2026, gebaut, im Browser ungesehen)
+
+Der Stern stand bisher nur an den mitgelieferten Stammübungen. Jetzt lässt er sich bei jeder Übung setzen und wegnehmen: unter „Übungen" als Stern-Taste in jeder Zeile, im Training im Menü der Übung („Als Favorit markieren" / „Favorit entfernen"). Der Stern ist weiter `Exercise.isStaple` (`setFavorite` in `db/exercises.ts`), also nicht nur eine Markierung: Favoriten werden beim Zusammenstellen, Ersetzen und in Entwürfen bevorzugt und beim Kürzen zuletzt gestrichen. Flexibility-Übungen haben keinen Stern. Im Formular für eigene Übungen heißt das Feld jetzt „Favorit (wird bevorzugt vorgeschlagen)".
+
+Nebenwirkung: Stufen aus Anfänger-Leitern (Abschnitt 26) gelten mit Stern als normale Übung und dürfen vorgeschlagen werden.

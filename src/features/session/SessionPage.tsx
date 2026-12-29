@@ -23,6 +23,7 @@ import {
 } from '../../db/sessions.ts'
 import { toggleFlexLock } from '../../db/flexGoals.ts'
 import { setExerciseMute } from '../../db/mute.ts'
+import { setFavorite } from '../../db/exercises.ts'
 import { MUTE_ALWAYS, MUTE_WEEKS, muteState, muteUntil } from '../../engine/mute.ts'
 import { deloadWeight } from '../../engine/block.ts'
 import { FEEL_LABEL, FLEX_SWITCH_SECONDS, METHOD_LABEL, PHASE_LABEL, flexRest, isFlexSession } from '../../engine/flex.ts'
@@ -503,7 +504,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                     <div className={`min-w-0 flex-1 ${isSkipped ? 'opacity-50' : ''}`}>
                       <h2 className={`font-semibold leading-snug ${focusOn ? 'text-xl' : ''}`}>
                         <span className={isSkipped ? 'line-through' : ''}>{ex.name}</span>
-                        {ex.isStaple && <Star size={13} className="mb-0.5 ml-1.5 inline fill-akzent text-akzent" aria-label="Stammübung" />}
+                        {ex.isStaple && <Star size={13} className="mb-0.5 ml-1.5 inline fill-akzent text-akzent" aria-label="Favorit" />}
                       </h2>
                       {original && <p className="text-xs text-gedimmt">statt {original.name}</p>}
                       <p className="mt-0.5 text-xs text-gedimmt">
@@ -564,6 +565,11 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                         Ersetzen
                       </button>
                       {today.length > 0 && <p className="col-span-2 text-xs text-gedimmt">Ersetzen geht nur, solange noch kein Satz geloggt ist.</p>}
+                      {!ex.flex && (
+                        <button type="button" className="taste col-span-2" aria-pressed={ex.isStaple} onClick={() => void setFavorite(db, p.exerciseId, !ex.isStaple)}>
+                          <Star size={16} className={ex.isStaple ? 'fill-akzent text-akzent' : ''} aria-hidden /> {ex.isStaple ? 'Favorit entfernen' : 'Als Favorit markieren'}
+                        </button>
+                      )}
                       {!ex.flex &&
                         (muteState(p.exerciseId, settings?.exerciseMutes, new Date()) ? (
                           <button type="button" className="taste col-span-2" onClick={() => void setExerciseMute(db, p.exerciseId, undefined)}>
