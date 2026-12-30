@@ -174,3 +174,17 @@ export function defaultPhase(ex: Pick<Exercise, 'flex' | 'primaryMuscles'>): Fle
   if (m.includes('gelenk')) return 'mobilisation'
   return m.includes('aktiv') || m.includes('endrange') ? 'aktiv' : 'aktivierung'
 }
+
+/**
+ * Flexibility-Übungen, bei denen Zusatzgewicht sinnvoll ist: Beinheben (Fußgewichte) und Bewegungen, die man mit einer
+ * Hantel oder Scheibe belädt, etwa Good Mornings, Kreuzheben, Cossack Squat und Kniebeugen. Im Training steht dort ein
+ * Feld „Zusatz kg“, das bei 0 beginnt; wer nichts einträgt, trainiert wie bisher ohne Gewicht.
+ */
+const TAKES_WEIGHT = /beinheben|leg.raises|knee.raises|good.morning|kreuzheben|cossack|pancake-gewicht|flex-pole-kniebeugen|flex-pole-ausfallschritte/i
+
+export function flexTakesWeight(ex: Pick<Exercise, 'id' | 'name' | 'flex'>): boolean {
+  return !!ex.flex && TAKES_WEIGHT.test(`${ex.id} ${ex.name}`)
+}
+
+/** Schrittweite für das Zusatzgewicht bei Flexibility-Übungen: Fußgewichte und kleine Scheiben gibt es in halben Kilo. */
+export const FLEX_WEIGHT_STEP = 0.5

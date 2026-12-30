@@ -243,3 +243,14 @@ describe('Inhalte je Thema', () => {
   })
 })
 })
+
+describe('Zusatzgewicht', () => {
+  it('Beinheben, Good Mornings und Ähnliches bieten Zusatzgewicht an, andere nicht', async () => {
+    const { flexTakesWeight } = await import('../engine/flex.ts')
+    const named = FLEX_EXERCISES.filter((e) => /beinheben|leg raises|good morning/i.test(e.name))
+    expect(named.length).toBeGreaterThanOrEqual(12)
+    for (const e of named) expect(flexTakesWeight(e), e.id).toBe(true)
+    for (const id of ['flex-pancake-good-morning', 'flex-good-morning-stand', 'flex-pancake-gewicht', 'flex-standwaage-kreuzheben', 'flex-cossack-squat']) expect(flexTakesWeight(FLEX_EXERCISES.find((e) => e.id === id)!), id).toBe(true)
+    expect(flexTakesWeight(FLEX_EXERCISES.find((e) => e.id === 'flex-katze-kuh')!)).toBe(false)
+  })
+})
