@@ -6,12 +6,13 @@ import { Link } from 'react-router-dom'
 import { useExerciseMap, useNow, useProfile, useSettings } from '../../db/hooks.ts'
 import { db } from '../../db/schema.ts'
 import { REGION_LABEL, STRETCH_REGIONS, expandRoutine, minutesText, routineSeconds, stretchSummary } from '../../engine/stretch.ts'
-import { addDays } from '../../engine/time.ts'
+import { addDays, dayKey } from '../../engine/time.ts'
 import { flexMinutes } from '../../engine/flex.ts'
 import { flexKindOf, inSeedOrder } from '../../sports/flex.ts'
 import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
 import { flexLocksOf, suggestFlexWorkout } from '../../engine/flexPlan.ts'
 import { useBlockedMuscles } from './useBlocked.ts'
+import { useWeekPlan } from '../week/useWeekPlan.ts'
 import type { TermId } from '../../ui/Term.tsx'
 import TermInfo from '../../ui/Term.tsx'
 import { FocusCard } from '../../ui/simple.tsx'
@@ -37,6 +38,7 @@ export default function StretchPage() {
   const blocked = useBlockedMuscles()
   const allSessions = useLiveQuery(() => db.sessions.toArray(), [])
   const workouts = useLiveQuery(async () => (await db.templates.toArray()).filter((t) => t.sport === 'stretching'), [])
+  const weekPlan = useWeekPlan(now)
   if (!profile || !sessions) return null
   const custom = settings?.stretchRoutines ?? []
   const simple = settings?.simpleView === true
@@ -44,7 +46,17 @@ export default function StretchPage() {
   const myGoals = (settings?.flexGoals ?? []).flatMap((g) => FLEX_GOAL_BY_ID.get(g) ?? [])
   const focusIds = new Set(myGoals.flatMap((g) => g.workouts))
   const focus = inSeedOrder((workouts ?? []).filter((t) => focusIds.has(t.id)))
-  const today = exercises && blocked && allSessions ? suggestFlexWorkout(focus, allSessions, exercises, blocked) : undefined
+  // Steht heute ein offener Flexibility-Termin im Plan, zeigt die Karte dessen Workout: dasselbe wie Start und Woche.
+  // Ohne Termin bleibt es beim freien Vorschlag aus den Workouts der Ziele.
+  const planned = weekPlan?.slots.find((s) => s.slot.sport === 'stretching' && s.status === 'open' && dayKey(s.start) === dayKey(now) && s.flex)
+  const suggested = exercises && focus.length > 0 && blocked && allSessions ? { workout: suggestFlexWorkout(focus, allSessions, exercises, blocked) } : undefined
+  const today = planned?.flex ?? suggested?.workout
+  const todayLabel = planned ? 'Heute im Plan' : 'Vorschlag für heute'
+  const todayNote = planned
+    ? planned.flexPinned
+      ? 'Für den heutigen Termin selbst gewählt. Ändern kannst du das unter Woche am Termin.'
+      : 'Steht heute in deiner Woche. Ein anderes Workout wählst du unter Woche am Termin.'
+    : 'Passt zu deinen Zielen, war am längsten nicht dran und fordert keine Muskeln, die noch nicht erholt sind.'
   const locks = flexLocksOf(settings)
   const lockCount = locks.exercises.length + locks.patterns.length + (locks.noGear?.length ?? 0)
   const sessionGoal = profile.find((p) => p.sport === 'stretching')?.sessionsPerWeek ?? 0
@@ -111,18 +123,18 @@ export default function StretchPage() {
           </details>
         </section>
 
-        {exercises && focus.length > 0 && blocked && allSessions && today && (
-          <FocusCard label="Vorschlag für heute" title={today.name} className="space-y-3">
+        {exercises && today && (
+          <FocusCard label={todayLabel} title={today.name} className="space-y-3">
             <p className="text-sm">
               ca. {flexMinutes(today, exercises)} Min.{kindTitle(today) ? ` · ${kindTitle(today)}` : ''}
             </p>
-            <p className="text-sm text-gedimmt">Passt zu deinen Zielen, war am längsten nicht dran und fordert keine Muskeln, die noch nicht erholt sind.</p>
+            <p className="text-sm text-gedimmt">{todayNote}</p>
             <Link to={`/dehnen/workout/${today.id}`} className="taste-dunkel w-full">
               Workout ansehen
             </Link>
           </FocusCard>
         )}
-        {exercises && focus.length > 0 && blocked && allSessions && !today && (
+        {suggested && !today && (
           <p className="karte p-4 text-sm">Die Workouts für deine Ziele fordern heute Muskeln, die noch nicht erholt sind. Heute passt leichtes Stretching besser.</p>
         )}
 
@@ -363,13 +375,13 @@ export default function StretchPage() {
         <ChevronRight size={18} className="shrink-0 text-gedimmt" aria-hidden />
       </Link>
 
-      {exercises && focus.length > 0 && blocked && allSessions && (
+      {exercises && (today || suggested) && (
         <div className="karte space-y-2 border-akzent/60 p-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">Vorschlag für heute</div>
+          <div className="text-[11px] font-bold uppercase tracking-wider text-akzent">{todayLabel}</div>
           {today ? (
             <>
               <div className="font-semibold">{today.name}</div>
-              <p className="text-xs text-gedimmt">ca. {flexMinutes(today, exercises)} Min. · passt zu deinen Zielen, war am längsten nicht dran und fordert keine Muskeln, die noch nicht erholt sind.</p>
+              <p className="text-xs text-gedimmt">ca. {flexMinutes(today, exercises)} Min. · {todayNote}</p>
               <Link to={`/dehnen/workout/${today.id}`} className="taste-akzent w-full">
                 Ansehen
               </Link>
