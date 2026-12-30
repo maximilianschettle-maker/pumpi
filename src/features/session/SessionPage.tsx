@@ -142,8 +142,6 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
   const [warmOpen, setWarmOpen] = useState<boolean | null>(null)
   const [clock, setClock] = useState<Clock | null>(null)
   // Einfache Ansicht: welche Übung (bzw. welcher Supersatz) der Nutzer selbst aufgeklappt hat. Reiner Anzeige-Zustand.
-  // einfache Ansicht: die sichtbare Beschwerden-Taste fragt erst nach, damit ein Fehltipp nichts sperrt
-  const [askLock, setAskLock] = useState<string | null>(null)
   const [picked, setPicked] = useState<{ index: number; wasDone: boolean } | null>(null)
 
   useWakeLock(!editing)
@@ -726,32 +724,6 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                       <button type="button" onClick={() => void addSet(db, session.id, p.exerciseId)} className="ml-5 inline-flex min-h-9 items-center gap-1 text-xs text-gedimmt">
                         <Plus size={14} aria-hidden /> Satz
                       </button>
-                      {focusOn && ex.flex && askLock !== p.exerciseId && (
-                        <button type="button" className="taste w-full text-gelb" onClick={() => setAskLock(p.exerciseId)}>
-                          Beschwerden: abbrechen und Übung sperren
-                        </button>
-                      )}
-                      {focusOn && ex.flex && askLock === p.exerciseId && (
-                        <div className="space-y-2 rounded-2xl border border-gelb/50 p-3">
-                          <p className="text-sm">Die Übung wird übersprungen und für künftige Workouts gesperrt. Unter „Sperren und Zubehör“ gibst du sie wieder frei.</p>
-                          <div className="flex gap-2">
-                            <button type="button" className="taste flex-1" onClick={() => setAskLock(null)}>
-                              Doch nicht
-                            </button>
-                            <button
-                              type="button"
-                              className="taste-gefahr flex-1"
-                              onClick={() => {
-                                setAskLock(null)
-                                void skipExercise(db, session.id, p.exerciseId, true)
-                                void toggleFlexLock(db, 'exercises', p.exerciseId, true)
-                              }}
-                            >
-                              Abbrechen und sperren
-                            </button>
-                          </div>
-                        </div>
-                      )}
                     </div>
                   )}
                 </section>
