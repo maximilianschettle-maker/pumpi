@@ -3,7 +3,7 @@ import { FLEX_PHASES } from '../types.ts'
 import { FLEX_GEAR, flexNeeds, flexSeconds, flexSetSeconds } from './flex.ts'
 import { goalState, weakerSide, type FlexGoal } from './flexGoals.ts'
 import { FLEX_RECOVERY_LOAD } from './recovery.ts'
-import { HOUR_MS } from './time.ts'
+import { HOUR_MS, dayKey } from './time.ts'
 
 const DAY_MS = 24 * HOUR_MS
 
@@ -303,12 +303,17 @@ export function flexCandidates(templates: WorkoutTemplate[], goals: FlexGoal[], 
  * Belegt die offenen Flexibility-Termine der Woche mit Workouts: reihum, was am längsten nicht dran war, und in einen
  * Termin nur, was in seine Zeit passt (mit zehn Minuten Luft; passt nichts, das kürzeste). So kommt jedes Workout der
  * Schwerpunkte dran, bevor sich eines wiederholt.
+ *
+ * Mit `today` weicht der heutige Termin aus, wenn das Workout an der Reihe noch nicht erholte Muskeln fordert: Dann kommt
+ * das nächste in der Schlange, das passt und sie schont. Fordern alle müde Muskeln, bleibt es bei der Reihenfolge.
+ * Spätere Termine bleiben unberührt, bis dahin sind die Muskeln erholt. Start und Woche lesen beide dieses Ergebnis.
  */
 export function planFlexWeek(
   slots: { id: string; start: Date; maxMinutes: number }[],
   candidates: WorkoutTemplate[],
   sessions: Pick<Session, 'templateId' | 'startedAt' | 'status'>[],
   exerciseById: Map<string, Exercise>,
+  today?: { now: Date; blocked: ReadonlySet<MuscleId> },
 ): Map<string, WorkoutTemplate> {
   const out = new Map<string, WorkoutTemplate>()
   if (candidates.length === 0) return out
@@ -321,7 +326,9 @@ export function planFlexWeek(
   // Reihenfolge: nie gemacht zuerst, dann das am längsten zurückliegende
   const queue = [...candidates].sort((a, b) => (last.get(a.id) ?? '').localeCompare(last.get(b.id) ?? ''))
   for (const slot of [...slots].sort((a, b) => a.start.getTime() - b.start.getTime())) {
-    const fits = queue.find((t) => minutes(t) <= slot.maxMinutes + 10) ?? [...queue].sort((a, b) => minutes(a) - minutes(b))[0]
+    const inTime = (t: WorkoutTemplate) => minutes(t) <= slot.maxMinutes + 10
+    const rested = today && dayKey(slot.start) === dayKey(today.now) ? queue.find((t) => inTime(t) && tiredMuscles(t.exercises, exerciseById, today.blocked).length === 0) : undefined
+    const fits = rested ?? queue.find(inTime) ?? [...queue].sort((a, b) => minutes(a) - minutes(b))[0]
     out.set(slot.id, fits)
     // ans Ende der Schlange: erst wieder dran, wenn alle anderen durch sind
     queue.splice(queue.indexOf(fits), 1)

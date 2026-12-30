@@ -156,6 +156,20 @@ describe('Flexibility-Termine im Wochenplan', () => {
     expect(planFlexWeek(slots, [], [], FLEX_EXERCISE_BY_ID).size).toBe(0)
   })
 
+  it('heute weicht der Plan müden Muskeln aus, spätere Termine nicht', () => {
+    const basics = FLEX_TEMPLATES.find((t) => t.id === 'flex-compression-basics')!
+    const split = FLEX_TEMPLATES.find((t) => t.id === 'flex-laengsspagat-intensiv')!
+    const tired = new Set<MuscleId>(['hamstrings'])
+    const two = [{ id: 'heute', start: day(21), maxMinutes: 45 }, { id: 'spaeter', start: day(23), maxMinutes: 45 }]
+    // ohne müde Muskeln: der Spagat ist an der Reihe
+    expect(planFlexWeek(two, [split, basics], [], FLEX_EXERCISE_BY_ID, { now: day(21), blocked: new Set() }).get('heute')!.id).toBe(split.id)
+    const plan = planFlexWeek(two, [split, basics], [], FLEX_EXERCISE_BY_ID, { now: day(21), blocked: tired })
+    expect(plan.get('heute')!.id).toBe(basics.id)
+    expect(plan.get('spaeter')!.id).toBe(split.id)
+    // fordern alle müde Muskeln, bleibt die Reihenfolge
+    expect(planFlexWeek(two, [split], [], FLEX_EXERCISE_BY_ID, { now: day(21), blocked: tired }).get('heute')!.id).toBe(split.id)
+  })
+
   it('in einen kurzen Termin kommt nur, was in die Zeit passt', () => {
     const plan = planFlexWeek([{ id: 'kurz', start: day(21), maxMinutes: 20 }], FLEX_TEMPLATES, [], FLEX_EXERCISE_BY_ID)
     expect(flexMinutes(plan.get('kurz')!, FLEX_EXERCISE_BY_ID)).toBeLessThanOrEqual(30)

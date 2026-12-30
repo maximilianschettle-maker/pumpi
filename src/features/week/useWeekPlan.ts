@@ -11,6 +11,7 @@ import type { Session, SkipEvent, Slot, WorkoutTemplate } from '../../types.ts'
 import { EXPERIENCE_MAX_LEVEL } from '../../engine/flexGoals.ts'
 import { flexCandidates, planFlexWeek } from '../../engine/flexPlan.ts'
 import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
+import { blockedAt } from '../stretch/useBlocked.ts'
 
 export interface WeekSlot {
   slot: Slot
@@ -106,6 +107,8 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
       flexCandidates(flexTemplates, (settings.flexGoals ?? []).flatMap((g) => FLEX_GOAL_BY_ID.get(g) ?? []), exercises, experience ? EXPERIENCE_MAX_LEVEL[experience] : undefined),
       sessions,
       exercises,
+      // heute weicht der Plan müden Muskeln aus; mit den beendeten Trainings gerechnet, wie auf der Flexibility-Seite
+      { now, blocked: blockedAt(history, exercises, settings, now) },
     )
     const weekSlots = rows.map((r): WeekSlot => {
         const day = dayKey(r.start)

@@ -1,6 +1,3 @@
-import { suggestFlexWorkout, tiredMuscles } from '../../engine/flexPlan.ts'
-import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
-import { useBlockedMuscles } from '../stretch/useBlocked.ts'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronDown, ChevronRight, Lightbulb, Play, Plus } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
@@ -352,9 +349,6 @@ export default function StartPage() {
   const exercises = useExerciseMap()
   const templates = useTemplates()
   // Workouts aus Flexibility & Mobility, die auch unter einer anderen Sportart stehen (z. B. Ballet Conditioning unter Tanzen)
-  // alle Flexibility-Workouts: für den Vorschlag an einem Flexibility-Tag
-  const flexWorkouts = useLiveQuery(async () => (await db.templates.toArray()).filter((t) => t.sport === 'stretching'), [])
-  const blockedNow = useBlockedMuscles()
   const sharedWorkouts = useLiveQuery(async () => (await db.templates.toArray()).filter((t) => t.sport === 'stretching' && (t.sports?.length ?? 0) > 0), [])
   const targets = useTargets()
   const settings = useSettings()
@@ -379,9 +373,6 @@ export default function StartPage() {
   // weitere Vorschläge, Auslassen, andere Vorlage, freies Workout: erst auf Wunsch
   const [moreOpen, setMoreOpen] = useState(false)
   const profile = useProfile()
-  // Flexibility-Tag: aus den Workouts der eigenen Ziele das, was am längsten nicht dran war und keine müden Muskeln fordert
-  const focusIds = new Set((settings?.flexGoals ?? []).flatMap((g) => FLEX_GOAL_BY_ID.get(g)?.workouts ?? []))
-  const flexToday = exercises && blockedNow && history && flexWorkouts ? suggestFlexWorkout(flexWorkouts.filter((t) => focusIds.has(t.id)), history.sessions, exercises, blockedNow) : undefined
   const activities = (profile ?? []).map((p) => MODULE_BY_ID.get(p.sport)).filter((m): m is SportModule => !!m?.activity)
   // Einheit, die gerade eingetragen wird
   const [unit, setUnit] = useState<SportModule | null>(null)
@@ -552,7 +543,7 @@ export default function StartPage() {
             focus={!trainFirst && !running && (index === 0 || live?.slotId === row.slot.id)}
             row={row}
             module={module}
-            suggest={module.id === 'stretching' ? (row.flex && (row.flexPinned || (exercises && blockedNow && tiredMuscles(row.flex.exercises, exercises, blockedNow).length === 0)) ? row.flex : (flexToday ?? row.flex)) : undefined}
+            suggest={module.id === 'stretching' ? row.flex : undefined}
             now={now}
             live={live?.slotId === row.slot.id ? live : undefined}
             onStart={() => startUnit(row.slot.id)}
