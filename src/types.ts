@@ -129,6 +129,8 @@ export interface FlexLocks {
   patterns: string[]
   /** Zubehör, das nicht da ist (IDs aus `FLEX_GEAR`); fehlt: alles ist da */
   noGear?: string[]
+  /** gerade abgewählte Übungen („vorerst nicht“ / „nie mehr vorschlagen“). Wird nicht gespeichert: `flexLocksOf` trägt es aus `Settings.exerciseMutes` ein. */
+  muted?: string[]
 }
 
 export type FlexExperience = 'anfaenger' | 'mittel' | 'fortgeschritten'

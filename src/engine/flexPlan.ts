@@ -3,6 +3,7 @@ import { FLEX_PHASES } from '../types.ts'
 import { FLEX_GEAR, flexNeeds, flexSeconds, flexSetSeconds } from './flex.ts'
 import { goalState, weakerSide, type FlexGoal } from './flexGoals.ts'
 import { FLEX_RECOVERY_LOAD } from './recovery.ts'
+import { muteState } from './mute.ts'
 import { HOUR_MS, dayKey } from './time.ts'
 
 const DAY_MS = 24 * HOUR_MS
@@ -30,8 +31,11 @@ export const FLEX_GEAR_FROM_PROFILE: Record<string, string[]> = { klimmzug: ['st
  * Die Sperren, wie die Flexibility-Workouts sie sehen: die eigenen, dazu als fehlend, was laut Profil zu Hause nicht da ist.
  * Für Zubehör aus dem Profil gilt nur das Profil. Ohne Angabe im Profil (noch nie gefragt) bleiben die Sperren, wie sie sind.
  */
-export function flexLocksOf(settings: Pick<Settings, 'flexLocks' | 'homeGear'> | undefined): FlexLocks {
-  const locks = settings?.flexLocks ?? NO_LOCKS
+export function flexLocksOf(settings: Pick<Settings, 'flexLocks' | 'homeGear' | 'exerciseMutes'> | undefined, now: Date = new Date()): FlexLocks {
+  // abgewählte Übungen wirken wie gesperrte: Die App nimmt sie aus Workouts und Generator, von Hand bleiben sie wählbar
+  const muted = Object.keys(settings?.exerciseMutes ?? {}).filter((id) => muteState(id, settings?.exerciseMutes, now))
+  const stored = settings?.flexLocks ?? NO_LOCKS
+  const locks: FlexLocks = muted.length > 0 ? { ...stored, muted } : stored
   const gear = settings?.homeGear
   if (!gear) return locks
   const own = (locks.noGear ?? []).filter((g) => !(g in FLEX_GEAR_FROM_PROFILE))
@@ -43,6 +47,7 @@ export function flexLocksOf(settings: Pick<Settings, 'flexLocks' | 'homeGear'> |
 export function lockReason(ex: Exercise, locks: FlexLocks | undefined): string | undefined {
   if (!locks) return undefined
   if (locks.exercises.includes(ex.id)) return 'einzeln gesperrt'
+  if (locks.muted?.includes(ex.id)) return 'abgewählt'
   const pattern = FLEX_PATTERNS.find((p) => locks.patterns.includes(p.id) && p.test(ex))
   if (pattern) return `gesperrt: ${pattern.label}`
   // fehlt aus einer Gruppe alles, geht die Übung nicht
@@ -66,7 +71,8 @@ export function flexAlternative(ex: Exercise, pool: Exercise[], locks: FlexLocks
     const shared = c.flex.methods.filter((m) => methods.has(m)).length
     if (shared === 0) continue
     const overlap = [...c.flex.stretched, ...c.primaryMuscles].filter((m) => ex.flex!.stretched.includes(m) || ex.primaryMuscles.includes(m)).length
-    const score = overlap * 10 + shared * 3 + c.flex.level
+    // Favoriten gewinnen bei gleicher Ähnlichkeit
+    const score = overlap * 10 + shared * 3 + c.flex.level + (c.isStaple ? 2 : 0)
     if (!best || score > best.score) best = { ex: c, score }
   }
   return best?.ex
@@ -81,7 +87,7 @@ export interface LockChange {
 
 /** Nimmt gesperrte Übungen aus einem Workout: mit Ersatz, wo es einen gibt, sonst ersatzlos. */
 export function applyLocks<T extends TemplateExercise>(list: T[], exerciseById: Map<string, Exercise>, locks: FlexLocks | undefined): { list: T[]; changes: LockChange[] } {
-  if (!locks || (locks.exercises.length === 0 && locks.patterns.length === 0 && !locks.noGear?.length)) return { list, changes: [] }
+  if (!locks || (locks.exercises.length === 0 && locks.patterns.length === 0 && !locks.noGear?.length && !locks.muted?.length)) return { list, changes: [] }
   const pool = [...exerciseById.values()]
   const used = new Set(list.map((te) => te.exerciseId))
   const out: T[] = []
@@ -163,7 +169,8 @@ export function generateFlex(input: GenerateInput): Generated {
       }
       const have = pool.get(ex.id)
       if (have) have.score += weight(t)
-      else pool.set(ex.id, { te: { ...te }, score: weight(t) })
+      // Favoriten kommen in ihrer Phase zuerst dran
+      else pool.set(ex.id, { te: { ...te }, score: weight(t) + (ex.isStaple ? 1 : 0) })
     }
   }
 

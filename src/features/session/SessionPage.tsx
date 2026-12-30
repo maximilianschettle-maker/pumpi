@@ -26,7 +26,7 @@ import { setExerciseMute } from '../../db/mute.ts'
 import { setFavorite } from '../../db/exercises.ts'
 import { MUTE_ALWAYS, MUTE_WEEKS, muteState, muteUntil } from '../../engine/mute.ts'
 import { deloadWeight } from '../../engine/block.ts'
-import { FEEL_LABEL, FLEX_SWITCH_SECONDS, METHOD_LABEL, PHASE_LABEL, flexRest, isFlexSession } from '../../engine/flex.ts'
+import { FEEL_LABEL, FLEX_SWITCH_SECONDS, FLEX_WEIGHT_STEP, METHOD_LABEL, PHASE_LABEL, flexRest, flexTakesWeight, isFlexSession } from '../../engine/flex.ts'
 import { PLATEAU_TEXT, deloadHint, exerciseHistory, formatKg, hint, isPlateau, lastPerformance, prefill, weightStep, type SetValues } from '../../engine/progression.ts'
 import { REST_GUIDE, REST_SOURCE, clampRest, formatRest } from '../../engine/rest.ts'
 import { groupBySuperset, roundComplete } from '../../engine/superset.ts'
@@ -563,13 +563,10 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                         Ersetzen
                       </button>
                       {today.length > 0 && <p className="col-span-2 text-xs text-gedimmt">Ersetzen geht nur, solange noch kein Satz geloggt ist.</p>}
-                      {!ex.flex && (
-                        <button type="button" className="taste col-span-2" aria-pressed={ex.isStaple} onClick={() => void setFavorite(db, p.exerciseId, !ex.isStaple)}>
-                          <Star size={16} className={ex.isStaple ? 'fill-akzent text-akzent' : ''} aria-hidden /> {ex.isStaple ? 'Favorit entfernen' : 'Als Favorit markieren'}
-                        </button>
-                      )}
-                      {!ex.flex &&
-                        (muteState(p.exerciseId, settings?.exerciseMutes, new Date()) ? (
+                      <button type="button" className="taste col-span-2" aria-pressed={ex.isStaple} onClick={() => void setFavorite(db, p.exerciseId, !ex.isStaple)}>
+                        <Star size={16} className={ex.isStaple ? 'fill-akzent text-akzent' : ''} aria-hidden /> {ex.isStaple ? 'Favorit entfernen' : 'Als Favorit markieren'}
+                      </button>
+                      {muteState(p.exerciseId, settings?.exerciseMutes, new Date()) ? (
                           <button type="button" className="taste col-span-2" onClick={() => void setExerciseMute(db, p.exerciseId, undefined)}>
                             Wieder vorschlagen
                           </button>
@@ -582,8 +579,8 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                               Nie mehr vorschlagen
                             </button>
                           </>
-                        ))}
-                      {!ex.flex && (
+                        )}
+                      {
                         <p className="col-span-2 text-xs text-gedimmt">
                           {(() => {
                             const state = muteState(p.exerciseId, settings?.exerciseMutes, new Date())
@@ -592,7 +589,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                             return `„Vorerst" heißt ${MUTE_WEEKS} Wochen. Die Übung kommt dann in keinem vorgeschlagenen Workout mehr vor; von Hand kannst du sie weiter wählen.`
                           })()}
                         </p>
-                      )}
+                      }
                       {ex.flex && (
                         <button
                           type="button"
@@ -613,7 +610,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                     <div className="mt-3 space-y-2">
                       <div className="flex items-center gap-1 text-[11px] uppercase tracking-wider text-gedimmt">
                         <span className="w-4" />
-                        {!ex.flex && <span className="flex-[1.4] text-center">{weightLabel(ex)}</span>}
+                        {(!ex.flex || flexTakesWeight(ex)) && <span className="flex-[1.4] text-center">{weightLabel(ex)}</span>}
                         <span className="flex-1 text-center">{ex.unit === 'seconds' ? 'Sek.' : 'Wdh'}{ex.flex?.sides ? ' je Seite' : ''}</span>
                         <span className="w-12" />
                       </div>
@@ -650,7 +647,7 @@ function RunningSession({ session, onDone }: { session: Session; onDone?: () => 
                                 </button>
                               ) : (
                                 <>
-                                  {!ex.flex && <Stepper grow="flex-[1.4]" value={values.weightKg} step={weightStep(ex)} label={`${ex.name} Satz ${setNumber} Gewicht`} onChange={(weightKg) => change({ weightKg })} />}
+                                  {(!ex.flex || flexTakesWeight(ex)) && <Stepper grow="flex-[1.4]" value={values.weightKg} step={ex.flex ? FLEX_WEIGHT_STEP : weightStep(ex)} label={`${ex.name} Satz ${setNumber} Gewicht`} onChange={(weightKg) => change({ weightKg })} />}
                                   <Stepper
                                     value={values.reps}
                                     step={ex.unit === 'seconds' ? 5 : 1}

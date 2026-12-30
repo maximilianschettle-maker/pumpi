@@ -3,7 +3,7 @@ import { FLEX_EXERCISES, FLEX_EXERCISE_BY_ID, FLEX_TEMPLATES } from '../sports/f
 import { FLEX_GOAL_BY_ID } from '../sports/goals.ts'
 import { FLEX_PHASES, type FlexMeasure, type MuscleId } from '../types.ts'
 import { FLEX_GEAR, flexMinutes, flexNeeds, groupByPhase, usesGear } from './flex.ts'
-import { FLEX_PATTERNS, applyLocks, flexAlternative, flexCandidates, flexInsights, generateFlex, lockReason, planFlexWeek, suggestFlexWorkout, tiredMuscles } from './flexPlan.ts'
+import { FLEX_PATTERNS, applyLocks, flexAlternative, flexCandidates, flexInsights, flexLocksOf, generateFlex, lockReason, planFlexWeek, suggestFlexWorkout, tiredMuscles } from './flexPlan.ts'
 
 const gen = (minutes: number, goalIds: string[], extra: Partial<Parameters<typeof generateFlex>[0]> = {}) =>
   generateFlex({ minutes, goals: goalIds.map((g) => FLEX_GOAL_BY_ID.get(g)!), templates: FLEX_TEMPLATES, exercises: FLEX_EXERCISE_BY_ID, ...extra })
@@ -128,6 +128,23 @@ describe('Zubehör', () => {
     const r = applyLocks(split.exercises, FLEX_EXERCISE_BY_ID, locks)
     expect(r.changes.some((c) => c.reason.startsWith('braucht: '))).toBe(true)
     for (const te of [...r.list, ...gen(40, ['press-to-handstand'], { locks }).exercises]) expect(lockReason(FLEX_EXERCISE_BY_ID.get(te.exerciseId)!, locks), te.exerciseId).toBeUndefined()
+  })
+})
+
+describe('Abwählen und Favoriten', () => {
+  const split = FLEX_TEMPLATES.find((t) => t.id === 'flex-laengsspagat-intensiv')!
+  const now = new Date('2026-12-30T12:00:00.000Z')
+
+  it('abgewählte Übungen fallen aus Workout und Generator, abgelaufene Pausen nicht', () => {
+    const id = split.exercises[3].exerciseId
+    const locks = flexLocksOf({ exerciseMutes: { [id]: 'immer', 'flex-katze-kuh': '2026-12-01T00:00:00.000Z' } }, now)
+    expect(locks.muted).toEqual([id])
+    expect(lockReason(FLEX_EXERCISE_BY_ID.get(id)!, locks)).toBe('abgewählt')
+    const r = applyLocks(split.exercises, FLEX_EXERCISE_BY_ID, locks)
+    expect(r.list.some((te) => te.exerciseId === id)).toBe(false)
+    expect(r.changes).toHaveLength(1)
+    expect(gen(40, ['laengsspagat-links'], { locks }).exercises.some((te) => te.exerciseId === id)).toBe(false)
+    expect(flexLocksOf({}, now).muted).toBeUndefined()
   })
 })
 
