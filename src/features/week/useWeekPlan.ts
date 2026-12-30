@@ -9,7 +9,8 @@ import { dayRanks, planSlots, slotStatus, type Assignment, type Plan, type SlotS
 import { addDays, dayKey, weekStartOf } from '../../engine/time.ts'
 import type { Session, SkipEvent, Slot, WorkoutTemplate } from '../../types.ts'
 import { EXPERIENCE_MAX_LEVEL } from '../../engine/flexGoals.ts'
-import { flexCandidates, planFlexWeek } from '../../engine/flexPlan.ts'
+import { flexCandidates, planFlexWeek, tiredMuscles } from '../../engine/flexPlan.ts'
+import { MUSCLE_LABELS } from '../../seed/exercises.ts'
 import { FLEX_GOAL_BY_ID } from '../../sports/goals.ts'
 import { blockedAt } from '../stretch/useBlocked.ts'
 
@@ -20,6 +21,8 @@ export interface WeekSlot {
   assignment?: Assignment
   /** Flexibility-Termin: das Workout, das die App dafür vorschlägt */
   flex?: WorkoutTemplate
+  /** heute ausgewichen, weil das Workout an der Reihe müde Muskeln fordert: fertiger Hinweis mit dem Grund */
+  flexSwap?: string
   /** das Flexibility-Workout wurde für diesen Termin selbst gewählt */
   flexPinned?: boolean
   /** das Training dieses Tages, wenn erledigt */
@@ -102,14 +105,22 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
     // selbst gewählte Workouts stehen fest; die App belegt nur die übrigen Termine
     const flexById = new Map(flexTemplates.map((t) => [t.id, t]))
     const pinnedFlex = (r: { slot: Slot }) => (r.slot.sport === 'stretching' && r.slot.assignedTemplateId ? flexById.get(r.slot.assignedTemplateId) : undefined)
-    const flexPlan = planFlexWeek(
-      rows.filter((r) => r.slot.sport === 'stretching' && r.status === 'open' && !pinnedFlex(r)).map((r) => ({ id: r.slot.id, start: r.start, maxMinutes: r.slot.maxMinutes })),
-      flexCandidates(flexTemplates, (settings.flexGoals ?? []).flatMap((g) => FLEX_GOAL_BY_ID.get(g) ?? []), exercises, experience ? EXPERIENCE_MAX_LEVEL[experience] : undefined),
-      sessions,
-      exercises,
-      // heute weicht der Plan müden Muskeln aus; mit den beendeten Trainings gerechnet, wie auf der Flexibility-Seite
-      { now, blocked: blockedAt(history, exercises, settings, now) },
-    )
+    const flexSlots = rows.filter((r) => r.slot.sport === 'stretching' && r.status === 'open' && !pinnedFlex(r)).map((r) => ({ id: r.slot.id, start: r.start, maxMinutes: r.slot.maxMinutes }))
+    const flexPool = flexCandidates(flexTemplates, (settings.flexGoals ?? []).flatMap((g) => FLEX_GOAL_BY_ID.get(g) ?? []), exercises, experience ? EXPERIENCE_MAX_LEVEL[experience] : undefined)
+    // heute weicht der Plan müden Muskeln aus; mit den beendeten Trainings gerechnet, wie auf der Flexibility-Seite
+    const blocked = blockedAt(history, exercises, settings, now)
+    const flexPlan = planFlexWeek(flexSlots, flexPool, sessions, exercises, { now, blocked })
+    // der Plan ohne Rücksicht auf müde Muskeln: wo er abweicht, wurde ausgewichen, und der Hinweis nennt den Grund
+    const flexByTurn = planFlexWeek(flexSlots, flexPool, sessions, exercises)
+    const flexSwap = (slotId: string, start: Date): string | undefined => {
+      // nur heute: spätere Termine verschieben sich bloß in der Reihenfolge, dort wurde nicht ausgewichen
+      if (dayKey(start) !== dayKey(now)) return undefined
+      const turn = flexByTurn.get(slotId)
+      if (!turn || turn.id === flexPlan.get(slotId)?.id) return undefined
+      const muscles = tiredMuscles(turn.exercises, exercises, blocked).map((m) => MUSCLE_LABELS[m])
+      if (muscles.length === 0) return undefined
+      return `Ausgewichen: An der Reihe wäre „${turn.name}“. Noch nicht erholt: ${muscles.join(', ')}.`
+    }
     const weekSlots = rows.map((r): WeekSlot => {
         const day = dayKey(r.start)
         return {
@@ -117,6 +128,7 @@ export function useWeekPlan(now: Date): WeekPlanData | undefined {
           assignment: byId.get(r.slot.id),
           flex: pinnedFlex(r) ?? flexPlan.get(r.slot.id),
           flexPinned: !!pinnedFlex(r),
+          flexSwap: pinnedFlex(r) ? undefined : flexSwap(r.slot.id, r.start),
           session:
             r.status === 'done'
               ? sessions

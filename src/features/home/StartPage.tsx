@@ -261,6 +261,7 @@ function SportToday({ row, module, suggest, live, now, simple, focus, onStart, o
             <p className={text}>
               Heute im Plan: <span className="font-semibold">{suggest.name}</span>. Die aktiv arbeitenden Muskeln zählen in dein Wochenvolumen. Ein anderes Workout wählst du unter Woche am Termin.
             </p>
+            {row.flexSwap && <p className={warm ? 'text-sm opacity-80' : 'text-sm text-gedimmt'}>{row.flexSwap}</p>}
             <Link to={`/dehnen/workout/${suggest.id}`} className={main}>
               <Play size={22} className={playFill} aria-hidden /> Ansehen
             </Link>

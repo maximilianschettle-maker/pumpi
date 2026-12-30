@@ -55,7 +55,7 @@ export default function StretchPage() {
   const todayNote = planned
     ? planned.flexPinned
       ? 'Für den heutigen Termin selbst gewählt. Ändern kannst du das unter Woche am Termin.'
-      : 'Steht heute in deiner Woche. Ein anderes Workout wählst du unter Woche am Termin.'
+      : `Steht heute in deiner Woche. ${planned.flexSwap ? `${planned.flexSwap} ` : ''}Ein anderes Workout wählst du unter Woche am Termin.`
     : 'Passt zu deinen Zielen, war am längsten nicht dran und fordert keine Muskeln, die noch nicht erholt sind.'
   const locks = flexLocksOf(settings)
   const lockCount = locks.exercises.length + locks.patterns.length + (locks.noGear?.length ?? 0)

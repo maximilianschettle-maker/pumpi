@@ -269,6 +269,7 @@ function SlotSheet({ row, weekStart, onClose, onPreview }: { row: WeekSlot; week
               <div className="text-xs text-gedimmt">
                 {row.flexPinned ? 'Selbst gewählt' : 'Vorschlag der App'} · ca. {flexMinutes(row.flex, exercises)} Min. · {row.flex.exercises.length} Übungen
               </div>
+              {row.flexSwap && <div className="text-xs text-gedimmt">{row.flexSwap}</div>}
               <Link to={`/dehnen/workout/${row.flex.id}`} className="taste w-full">
                 Ansehen und anpassen (Länge, Übungen weglassen)
               </Link>
